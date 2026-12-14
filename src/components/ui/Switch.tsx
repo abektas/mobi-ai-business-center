@@ -4,10 +4,12 @@ export function Switch({
   checked = false,
   onCheckedChange,
   className,
+  label,
 }: {
   checked?: boolean
   onCheckedChange?: (checked: boolean) => void
   className?: string
+  label?: string
 }) {
   return (
     <button
@@ -18,6 +20,7 @@ export function Switch({
       )}
       data-state={checked ? 'checked' : 'unchecked'}
       aria-checked={checked}
+      aria-label={label}
       type="button"
     >
       <span

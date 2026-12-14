@@ -36,6 +36,70 @@ export interface Approval {
   decidedBy: string | null
 }
 
+export interface MemoryItem {
+  id: string
+  title: string
+  category: string
+  source: string
+  date: string
+  access: string
+}
+
+export interface Integration {
+  id: string
+  name: string
+  kind: string
+  status: 'connected' | 'available' | 'off'
+  note: string
+}
+
+export interface AuditEntry {
+  id: string
+  at: string
+  actor: string
+  action: string
+  target: string
+  result: string
+}
+
+export interface ApprovalLimit {
+  id: string
+  label: string
+  threshold: string
+  approver: string
+}
+
+/** Kurgusal demo işletmesi — gerçek bir firma değildir. */
+export const BUSINESS = {
+  name: 'Örnek Mobilya A.Ş. (kurgu)',
+  sector: 'Mobilya üretimi',
+  city: 'İnegöl, Bursa',
+  employees: 42,
+}
+
+export const INTEGRATIONS: Integration[] = [
+  { id: 'i1', name: 'ERP (üretim)', kind: 'Okuma', status: 'available', note: 'Demo — bağlantı yok' },
+  { id: 'i2', name: 'Muhasebe', kind: 'Okuma', status: 'available', note: 'Demo — bağlantı yok' },
+  { id: 'i3', name: 'WhatsApp Business', kind: 'Mesaj', status: 'available', note: 'Demo — bağlantı yok' },
+  { id: 'i4', name: 'E-posta (SMTP)', kind: 'Mesaj', status: 'available', note: 'Demo — bağlantı yok' },
+]
+
+export const AUDIT_LOG: AuditEntry[] = [
+  { id: 'l1', at: '2026-12-14T10:15:00Z', actor: 'Satış Sorumlusu', action: 'approval.request', target: 'a-1', result: 'İnsan onayı bekliyor' },
+  { id: 'l2', at: '2026-12-14T09:45:00Z', actor: 'Satın Alma Sorumlusu', action: 'approval.request', target: 'a-2', result: 'İnsan onayı bekliyor' },
+  { id: 'l3', at: '2026-12-13T17:10:00Z', actor: 'İşletme Yetkilisi', action: 'approval.approve', target: 'a-3', result: 'Onaylandı' },
+  { id: 'l4', at: '2026-12-13T15:45:00Z', actor: 'İşletme Yetkilisi', action: 'approval.reject', target: 'a-4', result: 'Reddedildi' },
+  { id: 'l5', at: '2026-12-13T14:00:00Z', actor: 'Danışman', action: 'rule.check', target: 'policy', result: 'İhlal yok' },
+]
+
+export const APPROVAL_LIMITS: ApprovalLimit[] = [
+  { id: 'p1', label: 'Teklif gönderme', threshold: 'Her tutar', approver: 'İşletme Yetkilisi' },
+  { id: 'p2', label: 'Satın alma siparişi', threshold: '10.000 TL üzeri', approver: 'İşletme Yetkilisi' },
+  { id: 'p3', label: 'Ödeme talimatı', threshold: '5.000 TL üzeri', approver: 'İşletme Yetkilisi' },
+  { id: 'p4', label: 'Dış iletişim', threshold: 'Her mesaj', approver: 'İşletme Yetkilisi' },
+  { id: 'p5', label: 'Kritik veri değişikliği', threshold: 'Her değişiklik', approver: 'Danışman + Yetkili' },
+]
+
 export const WORKERS: Worker[] = [
   {
     id: 'w-1',

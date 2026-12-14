@@ -1,4 +1,4 @@
-import { Suspense, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   LayoutDashboard,
   Users,
@@ -16,7 +16,7 @@ import {
   TrendingUp,
 } from 'lucide-react'
 import { DashboardPage } from '@/components/pages/Dashboard'
-import { WorkersPage } from '@/components/pages/Workers'
+import { WorkersPage, WorkerProfilePage } from '@/components/pages/Workers'
 import { TasksPage } from '@/components/pages/Tasks'
 import { ApprovalsPage } from '@/components/pages/Approvals'
 import { MemoryPage } from '@/components/pages/Memory'
@@ -37,63 +37,132 @@ const NAV: { id: Page; label: string; icon: React.ElementType }[] = [
   { id: 'settings', label: 'Ayarlar', icon: Settings },
 ]
 
-const DEMO_BANNER = (
-  <div className="bg-amber-50 border border-amber-200 text-amber-800 px-4 py-2 text-sm font-medium flex items-center gap-2">
-    <AlertCircle size={14} className="mr-1" />
-    DEMO MODU &mdash; Örnek veriler, gerçek işlem yok
-  </div>
-)
+const PAGE_IDS = NAV.map((n) => n.id)
+
+function readUrl(): { page: Page; worker: string | null } {
+  const params = new URLSearchParams(window.location.search)
+  const raw = params.get('page')
+  return {
+    page: PAGE_IDS.includes(raw as Page) ? (raw as Page) : 'dashboard',
+    worker: params.get('worker'),
+  }
+}
+
+function writeUrl(next: { page: Page; worker: string | null }) {
+  const url = new URL(window.location.href)
+  url.searchParams.set('page', next.page)
+  if (next.worker) url.searchParams.set('worker', next.worker)
+  else url.searchParams.delete('worker')
+  window.history.replaceState({}, '', url)
+}
 
 export default function App() {
-  const [page, setPage] = useState<Page>('dashboard')
-  const [open, setOpen] = useState(true)
+  const initial = readUrl()
+  const [page, setPage] = useState<Page>(initial.page)
+  const [workerId, setWorkerId] = useState<string | null>(initial.worker)
+  // Masaüstünde açık, mobilde kapalı başlar.
+  const [open, setOpen] = useState(() => window.innerWidth >= 1024)
   const searchRef = useRef<HTMLInputElement>(null)
 
-  const pages = {
-    dashboard: <DashboardPage />,
-    workers: <WorkersPage />,
-    tasks: <TasksPage />,
-    approvals: <ApprovalsPage />,
-    memory: <MemoryPage />,
-    reports: <ReportsPage />,
-    chat: <ChatPage />,
-    settings: <SettingsPage />,
+  const go = (next: Page, worker: string | null = null) => {
+    setPage(next)
+    setWorkerId(worker)
+    writeUrl({ page: next, worker })
+    setOpen(false)
   }
 
-  const PageComponent = pages[page] as unknown as React.ComponentType
+  const content = (() => {
+    if (page === 'workers' && workerId) {
+      return <WorkerProfilePage workerId={workerId} onBack={() => go('workers')} />
+    }
+    switch (page) {
+      case 'dashboard':
+        return <DashboardPage />
+      case 'workers':
+        return <WorkersPage onOpenWorker={(id) => go('workers', id)} />
+      case 'tasks':
+        return <TasksPage />
+      case 'approvals':
+        return <ApprovalsPage />
+      case 'memory':
+        return <MemoryPage />
+      case 'reports':
+        return <ReportsPage />
+      case 'chat':
+        return <ChatPage />
+      case 'settings':
+        return <SettingsPage />
+      default:
+        return <DashboardPage />
+    }
+  })()
 
   return (
-    <div className="flex h-screen overflow-hidden">
-      <div
+    <div className="min-h-screen bg-background">
+      {/* Mobil üst bar */}
+      <div className="lg:hidden sticky top-0 z-30 flex items-center justify-between h-14 px-4 border-b border-border bg-card">
+        <button
+          onClick={() => setOpen((v) => !v)}
+          className="p-2 -ml-2 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+          aria-label={open ? 'Menüyü kapat' : 'Menüyü aç'}
+          aria-expanded={open}
+        >
+          {open ? <X size={20} /> : <Menu size={20} />}
+        </button>
+        <div className="flex items-center gap-2">
+          <div className="h-7 w-7 rounded-lg bg-primary flex items-center justify-center text-xs font-bold text-white">
+            M
+          </div>
+          <span className="font-semibold tracking-tight text-sm">Mobi AI</span>
+        </div>
+        <div className="h-7 w-7 rounded-full bg-primary text-white flex items-center justify-center text-[11px] font-bold">
+          A
+        </div>
+      </div>
+
+      {open && (
+        <div
+          className="lg:hidden fixed inset-0 bg-black/40 z-30"
+          onClick={() => setOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Sol gezinme */}
+      <aside
         className={`
-          fixed inset-y-0 left-0 z-20 transition-all duration-300 w-64 border-r border-border bg-card
-          ${open ? 'translate-x-0' : '-translate-x-full'}
+          fixed inset-y-0 left-0 z-40 w-64 border-r border-border bg-card flex flex-col
+          transition-transform duration-300
+          ${open ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0
         `}
+        aria-label="Ana gezinme"
       >
         <div className="flex items-center justify-between h-14 px-4 border-b border-border">
           <div className="flex items-center gap-2">
             <div className="h-8 w-8 rounded-xl bg-primary flex items-center justify-center text-xs font-bold text-white">
               M
             </div>
-            <span className="font-semibold tracking-tight hidden sm:block">Mobi AI</span>
+            <span className="font-semibold tracking-tight">Mobi AI</span>
           </div>
           <button
             onClick={() => setOpen(false)}
-            className="p-2 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            className="lg:hidden p-2 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
             aria-label="Menüyü kapat"
           >
             <X size={18} />
           </button>
         </div>
-        <nav className="mt-4 space-y-1 px-3">
+
+        <nav className="mt-4 space-y-1 px-3 flex-1 overflow-y-auto">
           {NAV.map((item) => {
             const Icon = item.icon
             const active = page === item.id
             return (
               <button
                 key={item.id}
-                onClick={() => setPage(item.id)}
-                className={`flex items-center gap-3 px-3 py-2.5 text-sm rounded-lg transition-colors ${
+                onClick={() => go(item.id)}
+                aria-current={active ? 'page' : undefined}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   active
                     ? 'bg-primary text-white shadow-sm'
                     : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -105,9 +174,10 @@ export default function App() {
             )
           })}
         </nav>
-        <div className="mt-auto border-t border-border pt-4 px-3 space-y-1">
-          <div className="flex items-center gap-3 px-2 text-xs text-muted-foreground">
-            <ShieldAlert size={14} className="mr-1" />
+
+        <div className="border-t border-border p-3 space-y-1">
+          <div className="flex items-center gap-2 px-2 py-1 text-xs text-muted-foreground">
+            <ShieldAlert size={14} />
             <span>MAI-01 Politikası etkin</span>
           </div>
           <button
@@ -117,46 +187,41 @@ export default function App() {
             <LogOut size={16} /> Çıkış
           </button>
         </div>
-      </div>
+      </aside>
 
-      <div className="flex-1 flex flex-col overflow-hidden relative">
-        {!open && (
-          <button
-            onClick={() => setOpen(true)}
-            className="absolute left-4 top-4 z-30 p-2 rounded-md bg-card border border-border shadow-sm"
-            aria-label="Menüyü aç"
-          >
-            <Menu size={18} />
-          </button>
-        )}
-        <header className="h-16 border-b border-border bg-card/95 backdrop-blur flex items-center justify-between px-6 sticky top-0 z-10">
-          <div className="flex items-center gap-3">
+      {/* İçerik */}
+      <div className="lg:pl-64 flex flex-col min-h-screen">
+        <header className="hidden lg:flex h-16 border-b border-border bg-card/95 backdrop-blur items-center justify-between px-6 sticky top-0 z-20">
+          <label className="flex items-center gap-3">
             <Search className="h-4 w-4 text-muted-foreground" />
             <input
               ref={searchRef}
-              type="text"
-              placeholder="Ara&hellip;"
+              type="search"
+              placeholder="Ara…"
+              aria-label="Uygulamada ara"
               className="border-none bg-transparent focus:ring-0 text-sm text-foreground placeholder:text-muted-foreground w-48 sm:w-64"
               autoComplete="off"
             />
-          </div>
+          </label>
           <div className="flex items-center gap-4">
-            <span className="text-xs font-medium text-muted-foreground hidden sm:inline">İşletme Merkezi &middot; Demo</span>
+            <span className="text-xs font-medium text-muted-foreground">İşletme Merkezi · Demo</span>
             <div className="h-8 w-8 rounded-full bg-primary text-white flex items-center justify-center text-xs font-bold shadow-sm">
               A
             </div>
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto bg-background p-6 md:p-8">
-          {DEMO_BANNER}
-          <Suspense fallback={<div className="animate-pulse h-40 w-full rounded-lg bg-muted/50" />}>
-            <PageComponent />
-          </Suspense>
+        <div className="bg-amber-50 border-b border-amber-200 text-amber-800 px-4 lg:px-8 py-2 text-xs sm:text-sm font-medium flex items-center gap-2">
+          <AlertCircle size={14} className="shrink-0" />
+          DEMO MODU — kurgusal örnek veriler. Gerçek ödeme, sipariş, mesaj veya Hermes bağlantısı yoktur.
+        </div>
+
+        <main className="flex-1 bg-background p-4 sm:p-6 lg:p-8">
+          <div className="max-w-[1400px] mx-auto">{content}</div>
         </main>
 
-        <footer className="h-10 border-t border-border bg-card/80 text-[10px] text-muted-foreground flex items-center px-6">
-          Mobi AI İşletme Merkezi &middot; Demo prototip &middot; Gerçek veri yok
+        <footer className="border-t border-border bg-card/80 text-[11px] text-muted-foreground px-4 lg:px-8 py-3">
+          Mobi AI İşletme Merkezi · Demo prototip · Gerçek müşteri verisi içermez
         </footer>
       </div>
     </div>
