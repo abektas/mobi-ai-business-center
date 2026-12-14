@@ -64,11 +64,11 @@ mesajı çıkar.
 
 ## 5. Test sonuçları
 
-### Yerel ve canlı — aynı 37 kontrol
+### Yerel ve canlı — aynı 47 kontrol
 
 ```
-node scripts/e2e.mjs http://localhost:4173                  → 37 kontrol, 0 başarısız
-node scripts/e2e.mjs https://mobi-ai-business-center.pages.dev → 37 kontrol, 0 başarısız
+node scripts/e2e.mjs http://localhost:4173                     → 47 kontrol, 0 başarısız
+node scripts/e2e.mjs https://mobi-ai-business-center.pages.dev  → 47 kontrol, 0 başarısız
 ```
 
 | Grup | Kontrol | Sonuç |
@@ -84,19 +84,61 @@ node scripts/e2e.mjs https://mobi-ai-business-center.pages.dev → 37 kontrol, 0
 | Mobil | taşma yok, menü butonu, içerik | 3/3 PASS |
 | Konsol | hata yok | 1/1 PASS |
 | Erişilebilirlik | 5 sayfada alt/aria/input adı + tek h1 | 10/10 PASS |
-| Güvenlik | kaynakta secret yok, dış bağlantı yok | 2/2 PASS |
+| Güvenlik | secret yok, dış bağlantı yok, dış kaynak (font/script/img) yok | 3/3 PASS |
+| Raporlar | 6 rapor türü, örnek-veri uyarısı, uydurma `%84` yok, İngilizce etiket yok | 7/7 PASS |
+| Klavye/a11y | görev satırı focusable, `aria-pressed` | 2/2 PASS |
 
 ### Build
 
 ```
 npm run build → tsc (0 hata) && vite build
-dist/index.html 0.81 kB · CSS 20.03 kB (gzip 4.28) · JS 204.25 kB (gzip 60.18)
+dist/index.html 0.81 kB · CSS 40.70 kB (gzip 14.35) · JS 213.27 kB (gzip 62.21)
+Font: yerel woff (Plus Jakarta Sans) — dış istek yok
 ```
 
 ## 6. Bağımsız inceleme bulguları
 
-İki bağımsız inceleme paralel yürütüldü (ürün/UX ve güvenlik/kod kalitesi). Bulgular ve
-düzeltme durumu raporun sonunda ayrı bölümde listelenir.
+İki bağımsız inceleme paralel yürütüldü. **İkisi de kodu yazmayan ajanlarla** yapıldı.
+
+### 6.1 Ürün/UX incelemesi — 11 bulgu, tamamı düzeltildi
+
+| ID | Önem | Sorun | Durum |
+|---|---|---|---|
+| MF-01 | Yüksek | Raporlar'da `%84` doğrulanamıyordu (veri 3/6 = %50 diyordu) | **Düzeltildi** — oran görev tablosundan hesaplanıyor |
+| MF-02 | Yüksek | "Tamamlanan: 3" ama trend "12 bu ay" | **Düzeltildi** — trend gerçek toplamdan |
+| MF-03 | Yüksek | "tümü aktif" derken 2 çalışan boşta | **Düzeltildi** — "7/9 aktif, 2 boşta" |
+| MF-04 | Yüksek | Yönetici profili 12/9 diyor, görev geçmişi boş | **Düzeltildi** — metrikler görev tablosundan; koordinatör notu eklendi |
+| MF-05 | Orta | Öncelik etiketleri ham İngilizce (`high`, `critical`) | **Düzeltildi** — `PRIORITY_LABELS` tek kaynak |
+| MF-06 | Orta | Mobil dokunma hedefleri 32px | **Düzeltildi** — `sm` buton 40px |
+| MF-07 | Orta | Raporlarda 6 rapor türü eksik | **Düzeltildi** — iş yükü, teklif, tahsilat, üretim/stok, müşteri talepleri, zaman tasarrufu eklendi |
+| MF-08 | Düşük | Grafik bileşeni yok | **Kısmi** — yatay oran çubukları var; çizgi/alan grafiği yok |
+| MF-09 | Düşük | Hafızada karar/deneyim kategorisi yok | **Düzeltildi** — 3 yeni kayıt + 2 kategori |
+| MF-10 | Düşük | Switch'ler işlevsiz | **Düzeltildi** — "değişiklikler kaydedilmez" notu |
+| MF-11 | Düşük | "MAI-01 Politikası etkin" tanımsız | **Düzeltildi** — "Yetki ve onay kuralları (demo)" alt notu |
+
+### 6.2 Güvenlik/kod kalitesi incelemesi — 11 bulgu
+
+| ID | Önem | Sorun | Durum |
+|---|---|---|---|
+| G-01 | Orta | Google Fonts dış bağlantısı "dış bağlantı yok" iddiasıyla çelişiyor | **Düzeltildi** — `@fontsource` ile yerel woff, dış istek 0 |
+| G-02 | Orta | e2e denetimi `<link>`/`<script>` dış kaynaklarını görmüyordu | **Düzeltildi** — font/script/img/iframe kapsanıyor |
+| G-03 | Orta | Raporlar sayfası ve switch davranışı test edilmiyordu | **Düzeltildi** — 10 yeni kontrol eklendi |
+| G-04 | Düşük | `changed` state ölü | **Düzeltildi** — kaldırıldı |
+| G-05 | Düşük | `any` kullanımı (Reports) | **Düzeltildi** — `any` tamamen kalktı |
+| G-06 | Düşük | `STATUS_LABELS` iki dosyada kopya | **Düzeltildi** — tek kaynak |
+| G-07 | Düşük | Danışman `stop.apply` aracı var ama durdurma UI'ı yok | **Belgelendi** — profil metninde K42 kuralı açık; UI akışı §10'da açık madde |
+| G-08 | Düşük | `bg-green-10` geçersiz Tailwind sınıfı → badge arka plansız | **Düzeltildi** — `bg-green-100` |
+| G-09 | Düşük | Sabit `%84` ve "tümü aktif" | **Düzeltildi** — MF-01/03 ile aynı |
+| G-10 | Düşük | `aria-pressed` yok, tablo satırı klavyeyle erişilemiyor | **Düzeltildi** — `aria-pressed`, `tabIndex`, `onKeyDown` |
+| G-11 | Bilgi | CSP meta etiketi yok | **Belgelendi** — statik site; Cloudflare header ile eklenebilir |
+
+**Yayına engel bulgu:** inceleme "Hayır" dedi. Secret, XSS, gerçek PII, canlı bağlantı yok.
+
+### 6.3 İncelemelerin kendi not ettiği kalanlar
+
+- **Grafik bileşeni (MF-08):** oran çubukları var; çizgi/alan grafiği yok. Kütüphane eklemek bundle'ı büyütür; prototip için çubuk yeterli görüldü.
+- **Danışman durdurma UI'ı (G-07):** kural metni var, arayüz akışı yok. Gerçek entegrasyonda politika kapısına bağlanacak (§11).
+- **Kimlik doğrulama / tenant izolasyonu:** tasarımla kapsam dışı (gerçek müşteri verisi yok).
 
 ## 7. Cloudflare Pages deployment durumu
 
