@@ -105,7 +105,9 @@ export function SettingsPage() {
         <Card>
           <CardHeader>
             <CardTitle>Bildirim tercihleri</CardTitle>
-            <CardDescription>Onay istekleri ve uyarılar nereden gelsin</CardDescription>
+            <CardDescription>
+              Demo — değişiklikler kaydedilmez, gerçek bildirim gönderilmez
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             {[

@@ -176,9 +176,12 @@ export default function App() {
         </nav>
 
         <div className="border-t border-border p-3 space-y-1">
-          <div className="flex items-center gap-2 px-2 py-1 text-xs text-muted-foreground">
-            <ShieldAlert size={14} />
-            <span>MAI-01 Politikası etkin</span>
+          <div className="flex items-start gap-2 px-2 py-1 text-xs text-muted-foreground">
+            <ShieldAlert size={14} className="mt-0.5 shrink-0" />
+            <span>
+              MAI-01 politikası etkin
+              <span className="block text-[10px] opacity-70">Yetki ve onay kuralları (demo)</span>
+            </span>
           </div>
           <button
             onClick={() => setOpen(false)}

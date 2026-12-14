@@ -4,15 +4,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Input } from '@/components/ui/Input'
 import { Badge } from '@/components/ui/Badge'
 import { Search } from 'lucide-react'
+import { MEMORY_CATEGORY_LABELS } from '@/data/demoData'
 import { useDemo } from '@/store/DemoStore'
 
-const CATEGORY_LABELS: Record<string, string> = {
-  tedarikci: 'Tedarikçi',
-  prosedur: 'Prosedür',
-  urun: 'Ürün',
-}
-
-const CATEGORIES = ['all', 'tedarikci', 'prosedur', 'urun']
+const CATEGORIES = ['all', 'tedarikci', 'urun', 'prosedur', 'karar', 'deneyim']
 
 export function MemoryPage() {
   const { memory } = useDemo()
@@ -65,13 +60,14 @@ export function MemoryPage() {
                 <button
                   key={c}
                   onClick={() => setCategory(c)}
-                  className={`px-3 py-2 rounded-md text-xs font-medium border transition-colors ${
+                  aria-pressed={category === c}
+                  className={`px-3 py-2 rounded-md text-xs font-medium border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                     category === c
                       ? 'bg-primary text-white border-primary'
                       : 'bg-card text-muted-foreground border-border hover:bg-muted'
                   }`}
                 >
-                  {c === 'all' ? 'Hepsi' : CATEGORY_LABELS[c]}
+                  {c === 'all' ? 'Hepsi' : MEMORY_CATEGORY_LABELS[c]}
                 </button>
               ))}
             </div>
@@ -103,7 +99,7 @@ export function MemoryPage() {
                 <TableRow key={m.id}>
                   <TableCell className="font-medium">{m.title}</TableCell>
                   <TableCell className="text-right">
-                    <Badge variant="secondary">{CATEGORY_LABELS[m.category] ?? m.category}</Badge>
+                    <Badge variant="secondary">{MEMORY_CATEGORY_LABELS[m.category] ?? m.category}</Badge>
                   </TableCell>
                   <TableCell className="text-right">{m.source}</TableCell>
                   <TableCell className="text-right text-muted-foreground text-xs">{m.date}</TableCell>

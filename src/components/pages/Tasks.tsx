@@ -3,19 +3,14 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { Badge } from '@/components/ui/Badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/Table'
 import { Button } from '@/components/ui/Button'
+import { PRIORITY_LABELS, STATUS_LABELS } from '@/data/demoData'
 import { useDemo } from '@/store/DemoStore'
 
-const STATUS_LABELS: Record<string, string> = {
+const FILTER_LABELS: Record<string, string> = {
   all: 'Hepsi',
-  open: 'Açık',
-  done: 'Tamamlandı',
-  pending: 'Beklemede',
-}
-const PRIORITY_LABELS: Record<string, string> = {
-  low: 'Düşük',
-  medium: 'Orta',
-  high: 'Yüksek',
-  critical: 'Kritik',
+  open: STATUS_LABELS.open,
+  done: STATUS_LABELS.done,
+  pending: STATUS_LABELS.pending,
 }
 
 function fmt(iso: string | null): string {
@@ -47,8 +42,9 @@ export function TasksPage() {
             variant={statusFilter === s ? 'primary' : 'outline'}
             size="sm"
             onClick={() => setStatusFilter(s)}
+            aria-pressed={statusFilter === s}
           >
-            {STATUS_LABELS[s]}
+            {FILTER_LABELS[s]}
           </Button>
         ))}
       </div>
@@ -70,7 +66,16 @@ export function TasksPage() {
                 <TableRow
                   key={t.id}
                   onClick={() => setOpenId(openId === t.id ? null : t.id)}
-                  className="cursor-pointer"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      setOpenId(openId === t.id ? null : t.id)
+                    }
+                  }}
+                  tabIndex={0}
+                  role="button"
+                  aria-expanded={openId === t.id}
+                  className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <TableCell className="font-medium">{t.title}</TableCell>
                   <TableCell className="text-right">{t.ownerName}</TableCell>

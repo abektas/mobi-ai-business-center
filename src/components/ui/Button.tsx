@@ -18,7 +18,7 @@ export function Button({
     destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
   }
   const sizes = {
-    sm: 'h-8 px-2 text-xs',
+    sm: 'h-10 px-3 text-xs',
     md: 'h-10 px-4 text-sm',
     lg: 'h-11 px-6 text-sm',
   }

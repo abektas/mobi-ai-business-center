@@ -28,7 +28,6 @@ interface DemoStore extends DemoState {
   approve: (id: string) => void
   reject: (id: string) => void
   reset: () => void
-  changed: boolean
 }
 
 const DemoContext = createContext<DemoStore | null>(null)
@@ -37,7 +36,6 @@ const DECIDER = 'İşletme Yetkilisi'
 
 export function DemoProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<DemoState>(INITIAL)
-  const [changed, setChanged] = useState(false)
 
   const decide = useCallback((id: string, status: 'approved' | 'rejected') => {
     const stamp = new Date().toISOString()
@@ -47,20 +45,15 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         a.id === id ? { ...a, status, decidedAt: stamp, decidedBy: DECIDER } : a
       ),
     }))
-    setChanged(true)
   }, [])
 
   const approve = useCallback((id: string) => decide(id, 'approved'), [decide])
   const reject = useCallback((id: string) => decide(id, 'rejected'), [decide])
-
-  const reset = useCallback(() => {
-    setState(INITIAL)
-    setChanged(false)
-  }, [])
+  const reset = useCallback(() => setState(INITIAL), [])
 
   const value = useMemo(
-    () => ({ ...state, approve, reject, reset, changed }),
-    [state, approve, reject, reset, changed]
+    () => ({ ...state, approve, reject, reset }),
+    [state, approve, reject, reset]
   )
 
   return <DemoContext.Provider value={value}>{children}</DemoContext.Provider>

@@ -106,8 +106,8 @@ export const WORKERS: Worker[] = [
     name: 'Yönetici',
     role: 'Ana koordinatör',
     status: 'active',
-    tasks: 12,
-    completed: 9,
+    tasks: 2,
+    completed: 2,
     tools: ['task.create', 'task.assign', 'report.read'],
     dataAccess: ['customer.memory', 'task.history'],
     avatar: 'W1',
@@ -353,6 +353,30 @@ export const MEMORY_ITEMS = [
     date: '2026-09-15',
     access: 'satis, uretim',
   },
+  {
+    id: 'm-4',
+    title: 'Karar: 10.000 TL üzeri satın almada iki imza',
+    category: 'karar',
+    source: 'İşletme Yetkilisi',
+    date: '2026-08-22',
+    access: 'yonetici, satin-alma',
+  },
+  {
+    id: 'm-5',
+    title: "Deneyim: gecikmeli teslimatların %70'i hammadde gecikmesinden",
+    category: 'deneyim',
+    source: 'Üretim Planlama Sorumlusu',
+    date: '2026-07-30',
+    access: 'uretim, satin-alma, yonetici',
+  },
+  {
+    id: 'm-6',
+    title: 'Karar: yeni müşteriye ilk teklifte %5 esneklik',
+    category: 'karar',
+    source: 'Satış Sorumlusu',
+    date: '2026-06-11',
+    access: 'satis, yonetici',
+  },
 ]
 
 export const CHAT_EXAMPLES = [
@@ -362,3 +386,52 @@ export const CHAT_EXAMPLES = [
   'Üretimdeki kritik sorunları bildir.',
   'Satış Sorumlusu\'na yeni görev ver.',
 ]
+
+/** Rapor ekranı için kurgusal operasyon verileri. */
+export const REPORT_DATA = {
+  workload: [
+    { name: 'Satış Sorumlusu', open: 3, done: 6 },
+    { name: 'Finans Sorumlusu', open: 2, done: 8 },
+    { name: 'Üretim Planlama', open: 1, done: 5 },
+    { name: 'Satın Alma', open: 1, done: 4 },
+    { name: 'Müşteri İlişkileri', open: 0, done: 3 },
+  ],
+  customerRequests: { open: 7, answered: 23, avgHours: '4,5' },
+  quotes: { sent: 12, accepted: 7, pending: 3, rejected: 2 },
+  collections: { overdueCount: 3, overdueAmount: 128500, upcomingCount: 5 },
+  production: {
+    activeOrders: 4,
+    delayed: 1,
+    lowStock: [
+      { item: 'Sünger (30 dansite)', level: '3 gün', critical: true },
+      { item: 'Kumaş — bej', level: '12 gün', critical: false },
+    ],
+  },
+  timeSaved: { hoursThisMonth: 46, tasksAutomated: 118 },
+}
+
+/** Öncelik anahtarı → Türkçe etiket. Tek kaynak. */
+export const PRIORITY_LABELS: Record<string, string> = {
+  low: 'Düşük',
+  medium: 'Orta',
+  high: 'Yüksek',
+  critical: 'Kritik',
+}
+
+/** Görev/onay durumu → Türkçe etiket. Tek kaynak. */
+export const STATUS_LABELS: Record<string, string> = {
+  open: 'Açık',
+  done: 'Tamamlandı',
+  pending: 'Beklemede',
+  approved: 'Onaylandı',
+  rejected: 'Reddedildi',
+}
+
+/** Hafıza kategorisi → Türkçe etiket. */
+export const MEMORY_CATEGORY_LABELS: Record<string, string> = {
+  tedarikci: 'Tedarikçi',
+  prosedur: 'Prosedür',
+  urun: 'Ürün',
+  karar: 'Karar',
+  deneyim: 'Deneyim',
+}

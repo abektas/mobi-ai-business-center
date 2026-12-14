@@ -198,14 +198,70 @@ try {
     const html = document.documentElement.outerHTML
     const externalLinks = [...document.querySelectorAll('a[href^="http"]')]
       .filter((a) => !a.href.startsWith(location.origin))
+    // Font, stylesheet, script, preconnect ve img src dahil TÜM dış kaynaklar
+    const externalResources = [...document.querySelectorAll(
+      'link[href^="http"], script[src^="http"], img[src^="http"], iframe[src^="http"]'
+    )].filter((el) => {
+      const url = el.getAttribute('href') || el.getAttribute('src') || ''
+      return url.startsWith('http') && !url.startsWith(location.origin)
+    })
     return {
       secrets: /(api[_-]?key|secret|token|password)\s*[:=]\s*["'][^"']{8,}/i.test(html),
       externalLinks: externalLinks.length,
+      externalResources: externalResources.map((el) => el.getAttribute('href') || el.getAttribute('src')),
       totalLinks: document.querySelectorAll('a').length,
     }
   })
   record('Kaynakta gizli anahtar/token yok', !sec.secrets)
   record('Dış bağlantı yok (demo)', sec.externalLinks === 0, `${sec.totalLinks} bağlantı`)
+  record(
+    'Dış kaynak (font/script/img) yok',
+    sec.externalResources.length === 0,
+    sec.externalResources.slice(0, 3).join(', ')
+  )
+
+  // ---------- 15. Raporlar sayfası ----------
+  await page.goto(BASE + '/?page=reports', { waitUntil: 'networkidle2' })
+  t = await textOf()
+  record('Raporlar render', t.includes('Raporlar ve Performans'))
+  record(
+    'Raporlar: eksik türler mevcut',
+    ['İş yükü dağılımı', 'Satış ve teklif takibi', 'Tahsilat takibi',
+     'Üretim ve stok uyarıları', 'Müşteri talepleri', 'Zaman tasarrufu']
+      .every((s) => t.includes(s))
+  )
+  record('Raporlar: örnek veri uyarısı', t.includes('gerçek işletme performansı değildir'))
+
+  const kpi = await page.evaluate(() => {
+    const body = document.body.innerText
+    // "%84" gibi hesaplanmamış sabit metrik kalmadı mı
+    return {
+      hardcoded84: body.includes('%84'),
+      hasComputed: /%\d+/.test(body),
+      allActiveLie: body.includes('tümü aktif'),
+      englishPriority: /\b(high|critical|medium|low)\b/.test(body),
+    }
+  })
+  record('Raporlar: uydurma %84 kaldırıldı', !kpi.hardcoded84)
+  record('Raporlar: hesaplanmış oran var', kpi.hasComputed)
+  record('Raporlar: "tümü aktif" yanlış ifadesi yok', !kpi.allActiveLie)
+  record('İngilizce öncelik etiketi yok', !kpi.englishPriority)
+
+  // ---------- 16. Klavye erişimi (görev satırı) ----------
+  await page.goto(BASE + '/?page=tasks', { waitUntil: 'networkidle2' })
+  const rowFocusable = await page.evaluate(() => {
+    const row = document.querySelector('tbody tr')
+    return row ? row.getAttribute('tabindex') === '0' && row.getAttribute('role') === 'button' : false
+  })
+  record('Görev satırı klavyeyle erişilebilir', rowFocusable)
+
+  // ---------- 17. Filtre butonlarında aria-pressed ----------
+  await page.goto(BASE + '/?page=memory', { waitUntil: 'networkidle2' })
+  const pressed = await page.evaluate(() => {
+    const btns = [...document.querySelectorAll('button[aria-pressed]')]
+    return btns.length > 0 && btns.some((b) => b.getAttribute('aria-pressed') === 'true')
+  })
+  record('Filtre butonlarında aria-pressed', pressed)
 } catch (err) {
   record('TEST ÇALIŞMASI', false, String(err))
 } finally {

@@ -4,12 +4,7 @@ import { Badge } from '@/components/ui/Badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/Table'
 import { Button } from '@/components/ui/Button'
 import { useDemo } from '@/store/DemoStore'
-
-const STATUS_LABELS: Record<string, string> = {
-  open: 'Beklemede',
-  approved: 'Onaylandı',
-  rejected: 'Reddedildi',
-}
+import { STATUS_LABELS } from '@/data/demoData'
 
 export function ApprovalsPage() {
   const { approvals, approve, reject } = useDemo()

@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/Button'
 import {
   CheckCircle2, Clock, AlertTriangle, Users2, RefreshCw,
 } from 'lucide-react'
-import { BUSINESS } from '@/data/demoData'
+import { BUSINESS, PRIORITY_LABELS, STATUS_LABELS } from '@/data/demoData'
 import { useDemo } from '@/store/DemoStore'
 
 export function DashboardPage() {
@@ -103,12 +103,12 @@ export function DashboardPage() {
                     <TableCell className="text-right">{t.ownerName}</TableCell>
                     <TableCell className="text-right">
                       <Badge variant={t.priority === 'critical' ? 'destructive' : t.priority === 'high' ? 'warning' : 'secondary'}>
-                        {t.priority}
+                        {PRIORITY_LABELS[t.priority]}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
                       <Badge variant={t.status === 'done' ? 'success' : 'warning'}>
-                        {t.status === 'done' ? 'Tamamlandı' : t.status === 'open' ? 'Açık' : 'Beklemede'}
+                        {STATUS_LABELS[t.status]}
                       </Badge>
                     </TableCell>
                   </TableRow>

@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/Table'
 import { ArrowLeft } from 'lucide-react'
+import { PRIORITY_LABELS, STATUS_LABELS } from '@/data/demoData'
 import { useDemo } from '@/store/DemoStore'
 
 const STATUS_LABEL: Record<string, string> = {
@@ -98,6 +99,7 @@ export function WorkerProfilePage({
   }
 
   const ownTasks = tasks.filter((t) => t.ownerId === w.id)
+  const ownDone = ownTasks.filter((t) => t.status === 'done').length
   const isManager = w.role === 'Ana koordinatör'
   const isAdvisor = w.role === 'Bağımsız güvenlik ve kural denetçisi'
 
@@ -133,9 +135,15 @@ export function WorkerProfilePage({
           <CardContent className="space-y-4 text-sm text-muted-foreground">
             <p>
               <span className="font-medium text-foreground">{w.name}</span>, bu işletmede
-              &ldquo;{w.role}&rdquo; rolünde tanımlıdır. Açık görev sayısı {w.tasks},
-              tamamlanan {w.completed}.
+              &ldquo;{w.role}&rdquo; rolünde tanımlıdır. Bu çalışana atanmış {ownTasks.length} görev var
+              ({ownDone} tamamlandı).
             </p>
+            {isManager && (
+              <p className="rounded-md border border-border bg-muted/50 p-3">
+                Yönetici görevleri dağıtır; kendisi yalnızca koordinasyon görevlerini yürütür.
+                Bu yüzden doğrudan atanmış görev sayısı düşüktür.
+              </p>
+            )}
             <div>
               <h4 className="font-medium text-foreground mb-2">Yetkiler ve araçlar</h4>
               <ul className="space-y-1 list-disc pl-5">
@@ -175,12 +183,14 @@ export function WorkerProfilePage({
             <div>
               <div className="flex justify-between text-sm mb-1">
                 <span>Tamamlanan</span>
-                <span>{w.completed} / {w.tasks}</span>
+                <span>{ownDone} / {ownTasks.length}</span>
               </div>
               <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
                 <div
                   className="h-full bg-primary"
-                  style={{ width: `${Math.round((w.completed / Math.max(w.tasks, 1)) * 100)}%` }}
+                  style={{
+                    width: `${ownTasks.length ? Math.round((ownDone / ownTasks.length) * 100) : 0}%`,
+                  }}
                 />
               </div>
             </div>
@@ -219,12 +229,12 @@ export function WorkerProfilePage({
                   <TableCell className="font-medium">{t.title}</TableCell>
                   <TableCell className="text-right">
                     <Badge variant={t.priority === 'critical' ? 'destructive' : 'secondary'}>
-                      {t.priority}
+                      {PRIORITY_LABELS[t.priority]}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right">
                     <Badge variant={t.status === 'done' ? 'success' : 'warning'}>
-                      {t.status === 'done' ? 'Tamamlandı' : t.status === 'open' ? 'Açık' : 'Beklemede'}
+                      {STATUS_LABELS[t.status]}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right text-xs text-muted-foreground">

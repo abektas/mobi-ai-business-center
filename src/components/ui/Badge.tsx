@@ -10,7 +10,7 @@ export function Badge({
   const variants = {
     default: 'bg-primary text-primary-foreground',
     secondary: 'bg-secondary text-secondary-foreground',
-    success: 'bg-green-10 text-green-900',
+    success: 'bg-green-100 text-green-900',
     warning: 'bg-amber-100 text-amber-800',
     destructive: 'bg-destructive text-destructive-foreground',
   }
