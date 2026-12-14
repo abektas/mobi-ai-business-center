@@ -1,0 +1,300 @@
+export interface Worker {
+  id: string
+  name: string
+  role: string
+  status: 'active' | 'idle' | 'stopped'
+  tasks: number
+  completed: number
+  tools: string[]
+  dataAccess: string[]
+  avatar: string
+}
+
+export interface Task {
+  id: string
+  title: string
+  ownerId: string
+  ownerName: string
+  status: 'open' | 'done' | 'pending'
+  priority: 'low' | 'medium' | 'high' | 'critical'
+  startedAt: string
+  completedAt: string | null
+  description: string
+  result: string | null
+}
+
+export interface Approval {
+  id: string
+  title: string
+  requestedBy: string
+  requestedByRole: string
+  amount: number | null
+  scope: string
+  status: 'open' | 'approved' | 'rejected'
+  requestedAt: string
+  decidedAt: string | null
+  decidedBy: string | null
+}
+
+export const WORKERS: Worker[] = [
+  {
+    id: 'w-1',
+    name: 'Yönetici',
+    role: 'Ana koordinatör',
+    status: 'active',
+    tasks: 12,
+    completed: 9,
+    tools: ['task.create', 'task.assign', 'report.read'],
+    dataAccess: ['customer.memory', 'task.history'],
+    avatar: 'W1',
+  },
+  {
+    id: 'w-2',
+    name: 'Danışman',
+    role: 'Bağımsız güvenlik ve kural denetçisi',
+    status: 'active',
+    tasks: 4,
+    completed: 4,
+    tools: ['rule.check', 'stop.apply', 'audit.read'],
+    dataAccess: ['policy.log', 'approval.log'],
+    avatar: 'W2',
+  },
+  {
+    id: 'w-3',
+    name: 'Satış Sorumlusu',
+    role: 'Teklif ve satış takibi',
+    status: 'active',
+    tasks: 7,
+    completed: 6,
+    tools: ['quote.create', 'customer.write'],
+    dataAccess: ['customer.contract', 'quote.history'],
+    avatar: 'W3',
+  },
+  {
+    id: 'w-4',
+    name: 'Müşteri İlişkileri Sorumlusu',
+    role: 'Müşteri deneyimi ve support',
+    status: 'idle',
+    tasks: 3,
+    completed: 3,
+    tools: ['ticket.read', 'customer.message'],
+    dataAccess: ['customer.profile', 'ticket.history'],
+    avatar: 'W4',
+  },
+  {
+    id: 'w-5',
+    name: 'Üretim Planlama Sorumlusu',
+    role: 'Üretim akışı ve stok',
+    status: 'active',
+    tasks: 6,
+    completed: 5,
+    tools: ['production.schedule', 'stock.write'],
+    dataAccess: ['production.order', 'stock.level'],
+    avatar: 'W5',
+  },
+  {
+    id: 'w-6',
+    name: 'Finans Sorumlusu',
+    role: 'Tahsilat ve geciken alacak',
+    status: 'active',
+    tasks: 8,
+    completed: 8,
+    tools: ['payment.read', 'invoice.create'],
+    dataAccess: ['finance.ledger', 'receivable.list'],
+    avatar: 'W6',
+  },
+  {
+    id: 'w-7',
+    name: 'Satın Alma Sorumlusu',
+    role: 'Tedarikçi ve sipariş',
+    status: 'active',
+    tasks: 5,
+    completed: 4,
+    tools: ['po.create', 'supplier.write'],
+    dataAccess: ['supplier.contract', 'po.history'],
+    avatar: 'W7',
+  },
+  {
+    id: 'w-8',
+    name: 'Pazarlama Sorumlusu',
+    role: 'Kampanya ve lead',
+    status: 'idle',
+    tasks: 2,
+    completed: 2,
+    tools: ['campaign.create', 'lead.write'],
+    dataAccess: ['campaign.metrics', 'lead.list'],
+    avatar: 'W8',
+  },
+  {
+    id: 'w-9',
+    name: 'Yönetim Raporlama Sorumlusu',
+    role: 'Yönetim raporları ve KPI',
+    status: 'active',
+    tasks: 3,
+    completed: 3,
+    tools: ['report.generate', 'kpi.read'],
+    dataAccess: ['finance.summary', 'production.summary'],
+    avatar: 'W9',
+  },
+]
+
+export const TASKS: Task[] = [
+  {
+    id: 't-1',
+    title: 'Teklif hazırla — Akme Mobilya',
+    ownerId: 'w-3',
+    ownerName: 'Satış Sorumlusu',
+    status: 'done',
+    priority: 'high',
+    startedAt: '2026-12-13T09:00:00Z',
+    completedAt: '2026-12-13T11:20:00Z',
+    description: 'İnegöl mobilya üreticisi için quarterly teklif.',
+    result: 'Teklif gönderildi, onay bekliyor.',
+  },
+  {
+    id: 't-2',
+    title: 'Geciken tahsilat takibi — 3 fatura',
+    ownerId: 'w-6',
+    ownerName: 'Finans Sorumlusu',
+    status: 'open',
+    priority: 'critical',
+    startedAt: '2026-12-14T08:30:00Z',
+    completedAt: null,
+    description: 'Müşteri A, B ve C faturaları 15 gün üzeri.',
+    result: null,
+  },
+  {
+    id: 't-3',
+    title: 'Üretim emri #4821 planla',
+    ownerId: 'w-5',
+    ownerName: 'Üretim Planlama Sorumlusu',
+    status: 'done',
+    priority: 'medium',
+    startedAt: '2026-12-13T14:00:00Z',
+    completedAt: '2026-12-14T08:00:00Z',
+    description: 'Sandalye serisi üretim emri.',
+    result: 'Planlandı, montaj hattına düşüldü.',
+  },
+  {
+    id: 't-4',
+    title: 'Tedarikçi sözleşmesi yenile — Orman Ahşap',
+    ownerId: 'w-7',
+    ownerName: 'Satın Alma Sorumlusu',
+    status: 'pending',
+    priority: 'high',
+    startedAt: '2026-12-14T10:00:00Z',
+    completedAt: null,
+    description: 'Ahşap tedariki sözleşmesi 30 gün içinde bitiyor.',
+    result: null,
+  },
+  {
+    id: 't-5',
+    title: 'Müşteri şikayeti yanıtla — Müşteri D',
+    ownerId: 'w-4',
+    ownerName: 'Müşteri İlişkileri Sorumlusu',
+    status: 'done',
+    priority: 'medium',
+    startedAt: '2026-12-13T16:00:00Z',
+    completedAt: '2026-12-13T16:45:00Z',
+    description: 'Koltuk kumaş rengi talebi.',
+    result: 'Kumaş örneği gönderildi, onay bekliyor.',
+  },
+  {
+    id: 't-6',
+    title: 'Haftalık yönetim raporu',
+    ownerId: 'w-9',
+    ownerName: 'Yönetim Raporlama Sorumlusu',
+    status: 'open',
+    priority: 'high',
+    startedAt: '2026-12-14T09:00:00Z',
+    completedAt: null,
+    description: 'H1 haftalık işletme özeti.',
+    result: null,
+  },
+]
+
+export const APPROVALS: Approval[] = [
+  {
+    id: 'a-1',
+    title: 'Müşteriye teklif gönder — Akme Mobilya',
+    requestedBy: 'Satış Sorumlusu',
+    requestedByRole: 'Uzman AI çalışan',
+    amount: 84500,
+    scope: 'quote.send',
+    status: 'open',
+    requestedAt: '2026-12-14T10:15:00Z',
+    decidedAt: null,
+    decidedBy: null,
+  },
+  {
+    id: 'a-2',
+    title: 'Satın alma siparişi — Orman Ahşap',
+    requestedBy: 'Satın Alma Sorumlusu',
+    requestedByRole: 'Uzman AI çalışan',
+    amount: 27000,
+    scope: 'po.create',
+    status: 'open',
+    requestedAt: '2026-12-14T09:45:00Z',
+    decidedAt: null,
+    decidedBy: null,
+  },
+  {
+    id: 'a-3',
+    title: 'Kritik müşteri iletişimi — Müşteri E',
+    requestedBy: 'Müşteri İlişkileri Sorumlusu',
+    requestedByRole: 'Uzman AI çalışan',
+    amount: null,
+    scope: 'customer.message.external',
+    status: 'approved',
+    requestedAt: '2026-12-13T17:00:00Z',
+    decidedAt: '2026-12-13T17:10:00Z',
+    decidedBy: 'İşletme Yetkilisi',
+  },
+  {
+    id: 'a-4',
+    title: 'Üretim veri değişikliği — Stok #112',
+    requestedBy: 'Üretim Planlama Sorumlusu',
+    requestedByRole: 'Uzman AI çalışan',
+    amount: null,
+    scope: 'stock.critical.change',
+    status: 'rejected',
+    requestedAt: '2026-12-13T15:30:00Z',
+    decidedAt: '2026-12-13T15:45:00Z',
+    decidedBy: 'İşletme Yetkilisi',
+  },
+]
+
+export const MEMORY_ITEMS = [
+  {
+    id: 'm-1',
+    title: 'Tedarikçi tercihi — Orman Ahşap',
+    category: 'tedarikci',
+    source: 'Satın Alma Sorumlusu',
+    date: '2026-11-20',
+    access: 'satın-alma, yonetici',
+  },
+  {
+    id: 'm-2',
+    title: 'Müşteri ödeme kuralı — 30 gün vade',
+    category: 'prosedur',
+    source: 'Finans Sorumlusu',
+    date: '2026-10-05',
+    access: 'finans, yonetici',
+  },
+  {
+    id: 'm-3',
+    title: 'Kumaş rengi standarı — İnegöl serisi',
+    category: 'urun',
+    source: 'Satış Sorumlusu',
+    date: '2026-09-15',
+    access: 'satis, uretim',
+  },
+]
+
+export const CHAT_EXAMPLES = [
+  'Bugünkü işletme raporunu hazırla.',
+  'Geciken müşteri tekliflerini göster.',
+  'Tahsilatı geciken faturaları listele.',
+  'Üretimdeki kritik sorunları bildir.',
+  'Satış Sorumlusu\'na yeni görev ver.',
+]
