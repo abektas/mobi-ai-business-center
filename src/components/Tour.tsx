@@ -17,7 +17,7 @@ export const TOUR_STEPS: TourStep[] = [
     title: '1. Genel Bakış — bugün ne oldu?',
     body:
       'İşletmenin günlük fotoğrafı. Kaç AI çalışanı var, kaç iş sürüyor, kaç iş sizin onayınızı bekliyor. ' +
-      'Bütün sayılar aşağıdaki kayıtlardan hesaplanır; sabit yazılmış bir oran yok.',
+      'Bütün sayılar görev, çalışan ve onay kayıtlarından hesaplanır; sabit yazılmış bir oran yok.',
     cue: 'Dikkat edin: “Onayınızı bekleyen” sayısı ile Onay Merkezi’ndeki kayıt sayısı aynıdır.',
   },
   {
@@ -48,9 +48,10 @@ export const TOUR_STEPS: TourStep[] = [
     page: 'reports',
     title: '5. Raporlar — ne kazandınız?',
     body:
-      'İş yükü, teklif durumu, tahsilat, üretim ve stok tek ekranda. Zaman tasarrufu tahmin olarak işaretlidir; ' +
-      'gerçekleşmiş sonuç gibi sunulmaz.',
-    cue: 'Tahmin ile gerçek ölçüm bu üründe ayrı etiketlenir — karıştırılmaz.',
+      'Görev yükü, tamamlanma oranı ve çalışan performansı kayıtlardan hesaplanır. Teklif, tahsilat, üretim ve stok ' +
+      'kartları ayrı örnek işletme verisidir — her kartın üstünde hangisi olduğu yazar. Zaman tasarrufu tahmin ' +
+      'olarak işaretlidir; gerçekleşmiş sonuç gibi sunulmaz.',
+    cue: 'Her kartın üstündeki etikete bakın: “kayıtlardan hesaplandı” mı, “örnek işletme verisi” mi?',
   },
   {
     page: 'security',

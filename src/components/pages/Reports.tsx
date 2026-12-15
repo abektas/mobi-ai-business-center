@@ -5,10 +5,24 @@ import { Stat } from '@/components/ui/Stat'
 import { Badge } from '@/components/ui/Badge'
 import {
   CheckCircle2, Clock, Users2, TrendingUp, AlertTriangle, Banknote,
-  FileText, Package, Timer,
+  FileText, Package, Timer, Info,
 } from 'lucide-react'
-import { PRIORITY_LABELS, REPORT_DATA } from '@/data/demoData'
+import { PRIORITY_LABELS, SAMPLE_OPERATIONS } from '@/data/demoData'
 import { useDemo } from '@/store/DemoStore'
+
+/** Türetilmiş değer taşıyan kartların üstünde gösterilen kaynak etiketi. */
+function SourceTag({ real }: { real: boolean }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
+        real ? 'bg-green-100 text-green-900' : 'bg-amber-100 text-amber-900'
+      }`}
+    >
+      <Info size={10} />
+      {real ? 'kayıtlardan hesaplandı' : 'örnek işletme verisi'}
+    </span>
+  )
+}
 
 export function ReportsPage() {
   const { workers, tasks } = useDemo()
@@ -21,14 +35,27 @@ export function ReportsPage() {
 
   const activeWorkers = workers.filter((w) => w.status === 'active').length
   const idleWorkers = workers.filter((w) => w.status === 'idle').length
-  const collections = REPORT_DATA.collections
+  const collections = SAMPLE_OPERATIONS.collections
+
+  // Görev yükü — görev kayıtlarından türetilir, sabit yazılmaz.
+  const workload = workers
+    .map((w) => {
+      const own = tasks.filter((t) => t.ownerId === w.id)
+      return {
+        name: w.name,
+        open: own.filter((t) => t.status !== 'done').length,
+        done: own.filter((t) => t.status === 'done').length,
+      }
+    })
+    .filter((w) => w.open + w.done > 0)
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-foreground">Raporlar ve Performans</h1>
         <p className="text-muted-foreground">
-          Değerler kurgusal demo verisinden hesaplanır; gerçek işletme performansı değildir
+          Görev, çalışan ve onay değerleri kayıtlardan hesaplanır. Tahsilat, teklif, üretim ve
+          stok kartları ayrı örnek işletme verisidir — her kartta kaynağı yazılıdır.
         </p>
       </div>
 
@@ -63,7 +90,9 @@ export function ReportsPage() {
         <Card>
           <CardHeader>
             <CardTitle>Görev durumu</CardTitle>
-            <CardDescription>Durum bazında görev sayısı ve oranı</CardDescription>
+            <CardDescription className="flex flex-wrap items-center gap-2">
+              Durum bazında görev sayısı ve oranı <SourceTag real />
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             {[
@@ -98,7 +127,7 @@ export function ReportsPage() {
             <CardDescription>Çalışan başına açık ve tamamlanan görev</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            {REPORT_DATA.workload.map((w) => {
+            {workload.map((w) => {
               const span = Math.max(w.open + w.done, 1)
               return (
                 <div key={w.name} className="space-y-1">
@@ -115,21 +144,25 @@ export function ReportsPage() {
                 </div>
               )
             })}
-            <p className="text-xs text-muted-foreground pt-2">Sarı: açık · Mavi: tamamlanan</p>
+            <p className="text-xs text-muted-foreground pt-2">
+              Sarı: açık · Mavi: tamamlanan · <SourceTag real />
+            </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
             <CardTitle>Satış ve teklif takibi</CardTitle>
-            <CardDescription>Teklif yaşam döngüsü</CardDescription>
+            <CardDescription className="flex flex-wrap items-center gap-2">
+              Teklif yaşam döngüsü <SourceTag real={false} />
+            </CardDescription>
           </CardHeader>
           <CardContent className="grid grid-cols-2 gap-3">
             {[
-              { label: 'Gönderilen', value: REPORT_DATA.quotes.sent, tone: 'text-foreground' },
-              { label: 'Kabul edilen', value: REPORT_DATA.quotes.accepted, tone: 'text-green-600' },
-              { label: 'Bekleyen', value: REPORT_DATA.quotes.pending, tone: 'text-amber-600' },
-              { label: 'Reddedilen', value: REPORT_DATA.quotes.rejected, tone: 'text-destructive' },
+              { label: 'Gönderilen', value: SAMPLE_OPERATIONS.quotes.sent, tone: 'text-foreground' },
+              { label: 'Kabul edilen', value: SAMPLE_OPERATIONS.quotes.accepted, tone: 'text-green-600' },
+              { label: 'Bekleyen', value: SAMPLE_OPERATIONS.quotes.pending, tone: 'text-amber-600' },
+              { label: 'Reddedilen', value: SAMPLE_OPERATIONS.quotes.rejected, tone: 'text-destructive' },
             ].map((q) => (
               <div key={q.label} className="rounded-lg border border-border p-3">
                 <div className={`text-2xl font-bold ${q.tone}`}>{q.value}</div>
@@ -137,7 +170,7 @@ export function ReportsPage() {
               </div>
             ))}
             <p className="col-span-2 text-xs text-muted-foreground">
-              Kabul oranı: %{Math.round((REPORT_DATA.quotes.accepted / REPORT_DATA.quotes.sent) * 100)}
+              Kabul oranı: %{Math.round((SAMPLE_OPERATIONS.quotes.accepted / SAMPLE_OPERATIONS.quotes.sent) * 100)}
             </p>
           </CardContent>
         </Card>
@@ -145,7 +178,9 @@ export function ReportsPage() {
         <Card>
           <CardHeader>
             <CardTitle>Tahsilat takibi</CardTitle>
-            <CardDescription>Geciken ve yaklaşan vadeler</CardDescription>
+            <CardDescription className="flex flex-wrap items-center gap-2">
+              Geciken ve yaklaşan vadeler <SourceTag real={false} />
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3">
@@ -174,25 +209,27 @@ export function ReportsPage() {
         <Card>
           <CardHeader>
             <CardTitle>Üretim ve stok uyarıları</CardTitle>
-            <CardDescription>Aktif üretim emirleri ve kritik stok</CardDescription>
+            <CardDescription className="flex flex-wrap items-center gap-2">
+              Aktif üretim emirleri ve kritik stok <SourceTag real={false} />
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-lg border border-border p-3">
                 <div className="text-2xl font-bold text-foreground">
-                  {REPORT_DATA.production.activeOrders}
+                  {SAMPLE_OPERATIONS.production.activeOrders}
                 </div>
                 <div className="text-xs text-muted-foreground">Aktif üretim emri</div>
               </div>
               <div className="rounded-lg border border-border p-3">
                 <div className="text-2xl font-bold text-amber-600">
-                  {REPORT_DATA.production.delayed}
+                  {SAMPLE_OPERATIONS.production.delayed}
                 </div>
                 <div className="text-xs text-muted-foreground">Geciken emir</div>
               </div>
             </div>
             <div className="space-y-2">
-              {REPORT_DATA.production.lowStock.map((s) => (
+              {SAMPLE_OPERATIONS.production.lowStock.map((s) => (
                 <div
                   key={s.item}
                   className="flex items-center justify-between gap-2 rounded-md border border-border p-2 text-sm"
@@ -211,13 +248,15 @@ export function ReportsPage() {
         <Card>
           <CardHeader>
             <CardTitle>Müşteri talepleri</CardTitle>
-            <CardDescription>Talep karşılama durumu</CardDescription>
+            <CardDescription className="flex flex-wrap items-center gap-2">
+              Talep karşılama durumu <SourceTag real={false} />
+            </CardDescription>
           </CardHeader>
           <CardContent className="grid grid-cols-3 gap-3">
             {[
-              { label: 'Açık', value: String(REPORT_DATA.customerRequests.open) },
-              { label: 'Yanıtlanan', value: String(REPORT_DATA.customerRequests.answered) },
-              { label: 'Ort. süre', value: `${REPORT_DATA.customerRequests.avgHours} sa` },
+              { label: 'Açık', value: String(SAMPLE_OPERATIONS.customerRequests.open) },
+              { label: 'Yanıtlanan', value: String(SAMPLE_OPERATIONS.customerRequests.answered) },
+              { label: 'Ort. süre', value: `${SAMPLE_OPERATIONS.customerRequests.avgHours} sa` },
             ].map((r) => (
               <div key={r.label} className="rounded-lg border border-border p-3 text-center">
                 <div className="text-xl font-bold text-foreground">{r.value}</div>
@@ -230,7 +269,9 @@ export function ReportsPage() {
         <Card>
           <CardHeader>
             <CardTitle>Zaman tasarrufu</CardTitle>
-            <CardDescription>Kurgusal tahmin — gerçek ölçüm değildir</CardDescription>
+            <CardDescription className="flex flex-wrap items-center gap-2">
+              Kurgusal tahmin — gerçek ölçüm değildir <SourceTag real={false} />
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="flex items-center justify-between rounded-lg border border-border p-3">
@@ -238,7 +279,7 @@ export function ReportsPage() {
                 <Timer size={14} /> Bu ay kazanılan
               </span>
               <span className="font-bold text-foreground">
-                {REPORT_DATA.timeSaved.hoursThisMonth} saat
+                {SAMPLE_OPERATIONS.timeSaved.hoursThisMonth} saat
               </span>
             </div>
             <div className="flex items-center justify-between rounded-lg border border-border p-3">
@@ -246,7 +287,7 @@ export function ReportsPage() {
                 <FileText size={14} /> Otomatikleşen görev
               </span>
               <span className="font-bold text-foreground">
-                {REPORT_DATA.timeSaved.tasksAutomated}
+                {SAMPLE_OPERATIONS.timeSaved.tasksAutomated}
               </span>
             </div>
             <p className="text-xs text-muted-foreground">Bu değerler örnek veridir.</p>

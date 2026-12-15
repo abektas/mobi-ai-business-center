@@ -227,13 +227,16 @@ export default function App() {
                       <Icon size={17} strokeWidth={2} className="shrink-0" />
                       <span className={`truncate ${active ? 'font-medium' : 'font-normal'}`}>
                         {item.label}
+                        {item.id === 'approvals' && pendingCount > 0 && (
+                          <span className="sr-only">, {pendingCount} onay bekliyor</span>
+                        )}
                       </span>
                       {item.id === 'approvals' && pendingCount > 0 && (
                         <span
+                          aria-hidden="true"
                           className={`ml-auto text-[11px] font-bold rounded-full min-w-5 h-5 px-1.5 flex items-center justify-center ${
-                            active ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-800'
+                            active ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-900'
                           }`}
-                          aria-label={`${pendingCount} onay bekliyor`}
                         >
                           {pendingCount}
                         </span>

@@ -1,7 +1,13 @@
 /**
  * KURGUSAL DEMO VERİSİ — gerçek bir işletme, müşteri veya sonuç temsil etmez.
- * Tüm sayılar bu dosyadaki kayıtlardan hesaplanır; uydurma metrik yoktur.
  * Gerçek entegrasyon, kimlik doğrulama veya kalıcı veri yoktur.
+ *
+ * İki tür veri vardır ve arayüzde AYRI etiketlenir:
+ *  1. Kayıt verisi (WORKERS, TASKS, APPROVALS, MEMORY_ITEMS, APPROVAL_LIMITS, AUDIT_LOG)
+ *     — ekranlardaki sayılar bunlardan hesaplanır.
+ *  2. SAMPLE_OPERATIONS — görev kayıtlarından türetilmeyen, kurgusal işletmenin ayrı
+ *     örnek operasyon verisidir (tahsilat, teklif, üretim, stok, zaman tasarrufu).
+ *     Arayüzde "örnek işletme verisi" olarak işaretlenir, hesaplanmış gibi sunulmaz.
  */
 
 export type OrgRole = 'manager' | 'advisor' | 'specialist'
@@ -548,15 +554,12 @@ export const CHAT_EXAMPLES = [
   'Satış Sorumlusu’na yeni görev ver.',
 ]
 
-/** Rapor ekranı için kurgusal operasyon verileri. */
-export const REPORT_DATA = {
-  workload: [
-    { name: 'Satış Sorumlusu', open: 3, done: 6 },
-    { name: 'Finans Sorumlusu', open: 2, done: 8 },
-    { name: 'Üretim Planlama', open: 1, done: 5 },
-    { name: 'Satın Alma', open: 1, done: 4 },
-    { name: 'Müşteri İlişkileri', open: 0, done: 3 },
-  ],
+/**
+ * ÖRNEK İŞLETME VERİSİ — görev kayıtlarından TÜRETİLMEZ.
+ * Kurgusal işletmenin ayrı operasyon verisidir; arayüzde bu şekilde etiketlenir.
+ * Türetilebilen sayılar (görev yükü, tamamlanma oranı) ilgili kayıtlardan hesaplanır.
+ */
+export const SAMPLE_OPERATIONS = {
   customerRequests: { open: 7, answered: 23, avgHours: '4,5' },
   quotes: { sent: 12, accepted: 7, pending: 3, rejected: 2 },
   collections: { overdueCount: 3, overdueAmount: 128500, upcomingCount: 5 },

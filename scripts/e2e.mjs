@@ -231,7 +231,7 @@ try {
      'Üretim ve stok uyarıları', 'Müşteri talepleri', 'Zaman tasarrufu']
       .every((s) => t.includes(s))
   )
-  record('Raporlar: örnek veri uyarısı', t.includes('gerçek işletme performansı değildir'))
+  record('Raporlar: örnek veri uyarısı', t.includes('örnek işletme verisidir'))
 
   const kpi = await page.evaluate(() => {
     const body = document.body.innerText
@@ -381,7 +381,65 @@ try {
   }
   record('İngilizce arayüz etiketi yok', leaks.length === 0, leaks.join(' | '))
 
-  // ---------- 26. Mobil: tur ve yeni sayfalar taşmıyor ----------
+  // ---------- 27. İddia doğruluğu: rapor kaynak etiketleri ----------
+  await page.goto(BASE + '/?page=reports', { waitUntil: 'networkidle2' })
+  t = await textOf()
+  record('Raporlar: türetilmiş kart etiketi var', t.includes('kayıtlardan hesaplandı'))
+  record('Raporlar: örnek veri kartı etiketli', t.includes('örnek işletme verisi'))
+  record(
+    'Raporlar: sabit iddia kaldırıldı',
+    !t.includes('Değerler kurgusal demo verisinden hesaplanır; gerçek işletme')
+  )
+
+  // İş yükü görev kayıtlarıyla tutarlı mı?
+  const workloadOk = await page.evaluate(() => {
+    const txt = document.body.innerText
+    // Satış Sorumlusu'na ait gerçek: t-1 done => 0 açık, 1 bitti
+    const m = txt.match(/Satış Sorumlusu\s*(\d+) açık · (\d+) bitti/)
+    return m ? Number(m[1]) === 0 && Number(m[2]) === 1 : false
+  })
+  record('Raporlar: iş yükü görev kayıtlarıyla tutarlı', workloadOk)
+
+  // ---------- 28. Chat erişilebilirliği ----------
+  await page.goto(BASE + '/?page=chat', { waitUntil: 'networkidle2' })
+  const chatA11y = await page.evaluate(() => ({
+    h1: document.querySelectorAll('h1').length,
+    inputLabel:
+      !!document.querySelector('#chat-input') &&
+      !!document.querySelector('label[for="chat-input"]'),
+    sendLabel: !!document.querySelector('button[aria-label="Mesajı gönder"]'),
+    clearLabel: !!document.querySelector('button[aria-label="Yazılanı temizle"]'),
+  }))
+  record('Chat: tek h1', chatA11y.h1 === 1, `h1=${chatA11y.h1}`)
+  record('Chat: input etiketli', chatA11y.inputLabel)
+  record('Chat: gönder/temizle butonları etiketli', chatA11y.sendLabel && chatA11y.clearLabel)
+
+  // Chat yanıtı veriden mi geliyor?
+  await page.type('#chat-input', 'Bugünkü işletme raporunu hazırla.')
+  await page.keyboard.press('Enter')
+  await new Promise((r) => setTimeout(r, 900))
+  const chatReply = await textOf()
+  record('Chat: yanıt gerçek sayı içeriyor', /\d+ görev tamamlandı/.test(chatReply))
+
+  // ---------- 29. Nav rozeti ekran okuyucuya birleşmiyor ----------
+  await page.goto(BASE + '/?page=dashboard', { waitUntil: 'networkidle2' })
+  const navBadge = await page.evaluate(() => {
+    const btn = [...document.querySelectorAll('nav button')].find((b) =>
+      b.textContent.includes('Onay Merkezi')
+    )
+    if (!btn) return { ok: false, reason: 'buton yok' }
+    const badge = btn.querySelector('span[aria-hidden="true"]')
+    const sr = btn.querySelector('.sr-only')
+    return { ok: !!badge && !!sr, reason: `badge=${!!badge} sr=${!!sr}` }
+  })
+  record('Gezinme rozeti ekran okuyucudan gizli, anlam sr-only', navBadge.ok, navBadge.reason)
+
+  // ---------- 30. İşlem kayıtları / kullanıcılar demo etiketli ----------
+  await page.goto(BASE + '/?page=settings', { waitUntil: 'networkidle2' })
+  t = await textOf()
+  record('Ayarlar: kullanıcı listesi örnek olarak etiketli', t.includes('kurgusal örnek liste'))
+  record('Ayarlar: işlem kayıtları örnek olarak etiketli', t.includes('kurgusal örnek kayıtlar'))
+
   await page.setViewport({ width: 390, height: 844 })
   for (const p of ['overview', 'security', 'workers']) {
     await page.goto(BASE + '/?page=' + p, { waitUntil: 'networkidle2' })
