@@ -132,8 +132,12 @@ Tur açıkken söylenecek tek cümle:
 **Ekran:** **Raporlar** (kısaca) → **Başlangıç**
 
 **Söyle:**
-> "Raporlarda iş yükü, teklif durumu, tahsilat, üretim tek ekranda. Zaman tasarrufu
-> **tahmin** olarak işaretli — gerçekleşmiş sonuç gibi sunmuyoruz."
+> "Raporlarda görev yükü, tamamlanma oranı ve çalışan performansı kayıtlardan **hesaplanır** —
+> her kartın üstünde 'kayıtlardan hesaplandı' yazar. Teklif, tahsilat, üretim ve stok kartları
+> ise ayrı **örnek işletme verisidir**; onların üstünde de bu yazar. Zaman tasarrufu tahmin
+> olarak işaretli. Hangisinin ne olduğunu kartın kendisi söylüyor."
+
+**Göster:** Bir "kayıtlardan hesaplandı" etiketine, sonra bir "örnek işletme verisi" etiketine işaret et.
 
 **Kapanış cümlesi:**
 > "Özet: işi yapan bir ekip kuruyoruz, karar sizde kalıyor, her işlem kayda geçiyor. İlk adım

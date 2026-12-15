@@ -297,7 +297,9 @@ export function ReportsPage() {
         <Card>
           <CardHeader>
             <CardTitle>Çalışan performansı</CardTitle>
-            <CardDescription>Tamamlanan / toplam görev</CardDescription>
+            <CardDescription className="flex flex-wrap items-center gap-2">
+              Tamamlanan / toplam görev <SourceTag real />
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             {workers.map((w) => (
@@ -315,7 +317,9 @@ export function ReportsPage() {
       <Card>
         <CardHeader>
           <CardTitle>Öncelik dağılımı</CardTitle>
-          <CardDescription>Tamamlanmamış görevlerin önceliği</CardDescription>
+          <CardDescription className="flex flex-wrap items-center gap-2">
+            Tamamlanmamış görevlerin önceliği <SourceTag real />
+          </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-3">
           {(['critical', 'high', 'medium', 'low'] as const).map((p) => {
