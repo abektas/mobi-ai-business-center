@@ -11,4 +11,9 @@ export default defineConfig({
       '@': __dirname + '/src',
     },
   },
+  build: {
+    // Varsayılan 'modules' hedefi Chrome 87+/Edge 88+ ister. Genişletildi:
+    // önizleme bağlantısı müşterinin kendi (eski olabilecek) tarayıcısında da açılsın.
+    target: 'es2017',
+  },
 })
