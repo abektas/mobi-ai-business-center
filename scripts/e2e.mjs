@@ -46,9 +46,9 @@ try {
   // ---------- 1. Genel Bakış ----------
   await page.goto(BASE + '/?page=dashboard', { waitUntil: 'networkidle2' })
   let t = await textOf()
-  record('Genel Bakış render', t.includes('Örnek Mobilya') && t.includes('Günlük işletme özeti'))
+  record('Genel Bakış render', t.includes('Örnek Mobilya') && t.includes('Bugünün özeti'))
 
-  const beforeCount = (t.match(/Bekleyen onay/g) || []).length
+  const beforeCount = (t.match(/Onayınızı bekleyen/g) || []).length
   record('Bekleyen onaylar listeleniyor', t.includes('Akme Mobilya'), `başlık sayısı ${beforeCount}`)
 
   // ---------- 2. Onay akışı ----------
@@ -64,13 +64,13 @@ try {
 
   await clickText('Demoyu sıfırla')
   t = await textOf()
-  record('Sıfırlama çalışıyor', t.includes('Demo verisi sıfırlandı'))
+  record('Sıfırlama çalışıyor', t.includes('Demo verisi başlangıç durumuna döndürüldü'))
 
   // ---------- 3. Onay Merkezi ----------
   await page.goto(BASE + '/?page=approvals', { waitUntil: 'networkidle2' })
   t = await textOf()
   const pendingBefore = (t.match(/Beklemede/g) || []).length
-  record('Onay Merkezi render', t.includes('Bekleyen işlemler') && t.includes('Gerekçe'))
+  record('Onay Merkezi render', t.includes('Bekleyen işlemler') && t.includes('Neden onayınıza geldi'))
   await clickText('Reddet')
   t = await textOf()
   record('Reddet akışı çalışıyor', t.includes('reddedildi'), 'karar geçmişi güncellendi')
@@ -86,8 +86,9 @@ try {
   await new Promise((r) => setTimeout(r, 350))
   t = await textOf()
   record('Görev satırı tıklanabilir', opened)
-  record('Görev detayı açılıyor', t.includes('Açıklama') && t.includes('Sonuç'))
-  record('Görev zaman bilgisi var', t.includes('Tamamlanma'))
+  record('Görev detayı açılıyor', t.includes('Bu görev ne yapıyor') && t.includes('Sonuç'))
+  record('Görev zaman bilgisi var', t.includes('Bitiş'))
+  record('Görevde sıradaki adım görünür', t.includes('Sıradaki adım'))
 
   // ---------- 5. Filtre ----------
   await clickText('Beklemede')
@@ -137,10 +138,10 @@ try {
 
   // ---------- 9. Çalışan profili ----------
   await page.goto(BASE + '/?page=workers', { waitUntil: 'networkidle2' })
-  await clickText('Profili görüntüle')
+  await clickText('Detayı gör')
   await new Promise((r) => setTimeout(r, 400))
   t = await textOf()
-  record('Profil sayfası açılıyor', t.includes('Görev tanımı ve sorumluluklar'))
+  record('Profil sayfası açılıyor', t.includes('Görev tanımı') && t.includes('Yetki sınırı'))
   record('Profilde görev geçmişi var', t.includes('Görev geçmişi'))
 
   // ---------- 10. Gezinme (menü) ----------
@@ -262,6 +263,134 @@ try {
     return btns.length > 0 && btns.some((b) => b.getAttribute('aria-pressed') === 'true')
   })
   record('Filtre butonlarında aria-pressed', pressed)
+
+  // ---------- 18. P0: Başlangıç ekranı (ürün anlatısı) ----------
+  await page.goto(BASE + '/?page=overview', { waitUntil: 'networkidle2' })
+  t = await textOf()
+  record('Başlangıç: ürün anlatısı var', t.includes('AI çalışan ekibi'))
+  record('Başlangıç: "Nasıl çalışır" 3 adım', ['analiz ederiz', 'tasarlarız', 'devreye alırız'].every((s) => t.includes(s)))
+  record('Başlangıç: Yönetici–Danışman ayrımı anlatılıyor',
+    t.includes('Danışman') && t.includes('tek başına kaldıramaz'))
+  record('Başlangıç: demo turu butonu var', t.includes('6 adımlık demoyu başlat'))
+  record('Başlangıç: örnek veri uyarısı', t.toLowerCase().includes('kurgusal'))
+
+  // ---------- 19. P0: Yönlendirmeli demo turu ----------
+  await clickText('6 adımlık demoyu başlat')
+  await new Promise((r) => setTimeout(r, 500))
+  t = await textOf()
+  record('Tur başlıyor', t.includes('Demo turu') && t.includes('Adım 1 / 6'))
+  record('Tur ilk adımı Genel Bakış', t.includes('bugün ne oldu'))
+
+  await clickText('İleri')
+  await new Promise((r) => setTimeout(r, 450))
+  t = await textOf()
+  record('Tur 2. adım AI Çalışanlar', t.includes('Adım 2 / 6') && t.includes('kim ne yapıyor'))
+  record('Tur sayfa değiştiriyor', page.url().includes('page=workers'))
+
+  await clickText('Geri')
+  await new Promise((r) => setTimeout(r, 450))
+  t = await textOf()
+  record('Tur geri gidebiliyor', t.includes('Adım 1 / 6'))
+
+  // 6. adıma kadar ilerle
+  for (let i = 0; i < 5; i++) {
+    await clickText(i === 4 ? 'Turu bitir' : 'İleri')
+    await new Promise((r) => setTimeout(r, 400))
+  }
+  t = await textOf()
+  record('Tur 6. adımda bitiyor', !t.includes('Adım 6 / 6') && t.includes('Güvenlik ve Kontrol'))
+
+  // Tur kapatma: Esc
+  await page.goto(BASE + '/?page=dashboard', { waitUntil: 'networkidle2' })
+  await clickText('Demo turu')
+  await new Promise((r) => setTimeout(r, 400))
+  await page.keyboard.press('Escape')
+  await new Promise((r) => setTimeout(r, 300))
+  t = await textOf()
+  record('Tur Esc ile kapanıyor', !t.includes('Adım 1 / 6'))
+
+  // ---------- 20. P0: AI Çalışanlar katalog düzeni ----------
+  await page.goto(BASE + '/?page=workers', { waitUntil: 'networkidle2' })
+  t = await textOf()
+  record('Çalışanlar: örnek yapılandırma etiketi', t.includes('Örnek yapılandırma'))
+  record('Çalışanlar: yetki sınırı gösteriliyor', (t.match(/Yetki sınırı/g) || []).length >= 5)
+  record('Çalışanlar: insana devir noktası', (t.match(/İnsana devrettiği nokta/g) || []).length >= 5)
+  record('Çalışanlar: rol grupları ayrı', t.includes('Yönetim') && t.includes('Uzman çalışanlar'))
+
+  // ---------- 21. P0: Güvenlik ve Kontrol ----------
+  await page.goto(BASE + '/?page=security', { waitUntil: 'networkidle2' })
+  t = await textOf()
+  record('Güvenlik sayfası render', t.includes('Güvenlik ve Kontrol'))
+  record('Güvenlik: izolasyon anlatılıyor', t.includes('Her işletme ayrı ortamda'))
+  record('Güvenlik: Danışman kuralı', t.includes('tek başına kaldıramaz'))
+  record('Güvenlik: gerçek olmayan işaretli', t.includes('Tasarım kararı'))
+  record('Güvenlik: denetim kaydı örneği', t.includes('Denetim kaydı'))
+  record('Güvenlik: yerel model önceliği', t.includes('Yerel model önceliği'))
+
+  // ---------- 22. P0: sıfırlama ve yenileme davranışı ----------
+  await page.goto(BASE + '/?page=approvals', { waitUntil: 'networkidle2' })
+  await clickText('Onayla')
+  await new Promise((r) => setTimeout(r, 300))
+  let afterApprove = await textOf()
+  record('Onay kararı uygulanıyor', afterApprove.includes('demo kaydı'))
+
+  await page.reload({ waitUntil: 'networkidle2' })
+  await new Promise((r) => setTimeout(r, 400))
+  const afterReload = await textOf()
+  const pendingAfterReload = await page.evaluate(
+    () => document.body.innerText.includes('Bekleyen işlemler (2)')
+  )
+  record('Yenilemede demo başlangıç durumuna döner', pendingAfterReload)
+
+  // ---------- 23. Tutarlılık: onay sayısı iki ekranda aynı ----------
+  await page.goto(BASE + '/?page=dashboard', { waitUntil: 'networkidle2' })
+  const dashPending = await page.evaluate(() => {
+    const matched = document.body.innerText.match(/Onayınızı bekleyen\s*(\d+)/)
+    return matched ? Number(matched[1]) : -1
+  })
+  await page.goto(BASE + '/?page=approvals', { waitUntil: 'networkidle2' })
+  const apprPending = await page.evaluate(() => {
+    const matched = document.body.innerText.match(/Bekleyen işlemler \((\d+)\)/)
+    return matched ? Number(matched[1]) : -1
+  })
+  record(
+    'Onay sayısı iki ekranda tutarlı',
+    dashPending === apprPending && dashPending === 2,
+    `dashboard=${dashPending}, onay=${apprPending}`
+  )
+
+  // ---------- 24. P1: sıfırla kontrolü her ekranda erişilebilir ----------
+  await page.goto(BASE + '/?page=workers', { waitUntil: 'networkidle2' })
+  const resetVisible = await page.evaluate(() =>
+    [...document.querySelectorAll('button')].some((b) =>
+      b.textContent.includes('Demoyu sıfırla')
+    )
+  )
+  record('Sıfırla kontrolü üst çubukta (her ekran)', resetVisible)
+
+  // ---------- 25. İngilizce etiket sızıntısı (tüm sayfalar) ----------
+  const leaks = []
+  for (const p of ['overview', 'dashboard', 'workers', 'tasks', 'approvals', 'memory', 'reports', 'security', 'settings']) {
+    await page.goto(BASE + '/?page=' + p, { waitUntil: 'networkidle2' })
+    const found = await page.evaluate(() => {
+      const txt = document.body.innerText
+      const bad = ['Pending', 'Approved', 'Rejected', 'Worker', 'Task ', 'Approval ', 'Settings', 'Dashboard']
+      return bad.filter((w) => txt.includes(w))
+    })
+    if (found.length) leaks.push(`${p}: ${found.join(',')}`)
+  }
+  record('İngilizce arayüz etiketi yok', leaks.length === 0, leaks.join(' | '))
+
+  // ---------- 26. Mobil: tur ve yeni sayfalar taşmıyor ----------
+  await page.setViewport({ width: 390, height: 844 })
+  for (const p of ['overview', 'security', 'workers']) {
+    await page.goto(BASE + '/?page=' + p, { waitUntil: 'networkidle2' })
+    const ov = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+    )
+    record(`Mobil taşma yok: ${p}`, ov <= 1, `${ov}px`)
+  }
+  await page.setViewport({ width: 1440, height: 900 })
 } catch (err) {
   record('TEST ÇALIŞMASI', false, String(err))
 } finally {

@@ -8,11 +8,12 @@ export function Badge({
   variant?: 'default' | 'secondary' | 'success' | 'warning' | 'destructive'
 }) {
   const variants = {
-    default: 'bg-primary text-primary-foreground',
-    secondary: 'bg-secondary text-secondary-foreground',
+    // Tüm varyantlar WCAG AA (>=4.5:1) kontrast sağlar — açık zemin + koyu metin.
+    default: 'bg-primary text-white',
+    secondary: 'bg-muted text-foreground',
     success: 'bg-green-100 text-green-900',
-    warning: 'bg-amber-100 text-amber-800',
-    destructive: 'bg-destructive text-destructive-foreground',
+    warning: 'bg-amber-100 text-amber-900',
+    destructive: 'bg-red-100 text-red-900',
   }
   return (
     <span
