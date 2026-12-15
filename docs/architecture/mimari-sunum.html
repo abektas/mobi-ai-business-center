@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mobi AI — Nihai Mimari (Aşama 2)</title>
+<style>
+  :root{
+    --ink:#12181f;
+    --ink-2:#3d4a57;
+    --ink-3:#6b7885;
+    --line:#dde3e9;
+    --line-2:#eef2f6;
+    --bg:#fbfcfd;
+    --card:#ffffff;
+    --accent:#0f6b5c;
+    --accent-soft:#e6f2ef;
+    --warn:#a35700;
+    --warn-soft:#fdf1e3;
+    --stop:#9b2c2c;
+    --stop-soft:#fbeaea;
+    --ok:#1f6f43;
+    --ok-soft:#e8f4ed;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{overflow-x:clip}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+    font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:48px 28px 96px}
+  header.top{border-bottom:2px solid var(--ink);padding-bottom:24px;margin-bottom:40px}
+  .kicker{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+  h1{font-size:34px;line-height:1.2;margin:10px 0 12px;letter-spacing:-.02em}
+  .sub{color:var(--ink-2);font-size:17px;max-width:64ch;margin:0}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+  .chip{
+    font-size:12px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;
+    color:var(--ink-2);background:var(--card)
+  }
+  .chip.ok{border-color:#bfe0cd;background:var(--ok-soft);color:var(--ok);font-weight:600}
+  .chip.prop{border-color:#f0d6b6;background:var(--warn-soft);color:var(--warn);font-weight:600}
+
+  section{margin:56px 0}
+  h2{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);
+     font-weight:700;margin:0 0 6px;padding-bottom:0}
+  h3{font-size:22px;letter-spacing:-.01em;margin:0 0 14px}
+  p{margin:0 0 14px;color:var(--ink-2);max-width:76ch}
+  strong{color:var(--ink)}
+  code{font-family:var(--mono);font-size:.88em;background:var(--line-2);padding:1px 5px;border-radius:4px;color:var(--ink)}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px 22px}
+  .grid{display:grid;gap:14px}
+  .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  @media(max-width:820px){.g2,.g3,.g4{grid-template-columns:minmax(0,1fr)}}
+
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+  .kpi .n{font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+  .kpi .l{font-size:13px;color:var(--ink-3);margin-top:4px}
+  .kpi .d{font-size:12px;color:var(--ink-2);margin-top:6px}
+
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);font-weight:700;
+     border-bottom:1px solid var(--ink);white-space:nowrap}
+  tbody tr:last-child td{border-bottom:none}
+  td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .t-wrap{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow-x:auto}
+
+  .yes{color:var(--ok);font-weight:700}
+  .no{color:var(--stop);font-weight:700}
+  .mid{color:var(--warn);font-weight:700}
+
+  /* diagram */
+  .diagram{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:22px;overflow-x:auto}
+  svg{display:block;max-width:100%;height:auto}
+  .dlabel{font-family:var(--sans);font-size:11px;fill:var(--ink-3)}
+  .dbox{fill:#fff;stroke:var(--line);rx:6}
+  .dtitle{font-family:var(--sans);font-size:12.5px;font-weight:700;fill:var(--ink)}
+  .dsub{font-family:var(--mono);font-size:10px;fill:var(--ink-3)}
+
+  .note{border-left:3px solid var(--accent);background:var(--accent-soft);padding:14px 18px;border-radius:0 8px 8px 0;margin:18px 0}
+  .note.warn{border-left-color:var(--warn);background:var(--warn-soft)}
+  .note.stop{border-left-color:var(--stop);background:var(--stop-soft)}
+  .note p{margin:0;color:var(--ink)}
+  .note .h{font-weight:700;font-size:13px;display:block;margin-bottom:4px}
+
+  .adr{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+  .adr .id{font-family:var(--mono);font-size:11px;color:var(--ink-3);letter-spacing:.05em}
+  .adr .t{font-weight:700;font-size:15px;margin:4px 0 6px;line-height:1.35}
+  .adr .v{font-size:13px;color:var(--ink-2)}
+  .adr .v b{color:var(--accent)}
+
+  ol.states{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px}
+  ol.states li{font-family:var(--mono);font-size:11.5px;border:1px solid var(--line);border-radius:5px;
+                padding:4px 8px;background:var(--card);color:var(--ink-2)}
+  ol.states li.s{border-color:#bfe0cd;background:var(--ok-soft);color:var(--ok)}
+  ol.states li.f{border-color:#eec6c6;background:var(--stop-soft);color:var(--stop)}
+  ol.states li.w{border-color:#f0d6b6;background:var(--warn-soft);color:var(--warn)}
+
+  .road{position:relative;padding-left:26px}
+  .road::before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:2px;background:var(--line)}
+  .road .step{position:relative;margin-bottom:20px}
+  .road .step::before{content:"";position:absolute;left:-24px;top:6px;width:10px;height:10px;border-radius:50%;
+                      background:var(--accent);border:2px solid var(--bg)}
+  .road .step.pending::before{background:var(--card);border-color:var(--line)}
+  .road .step h4{margin:0 0 4px;font-size:15px}
+  .road .step .acc{font-size:13px;color:var(--ink-3)}
+
+  footer{margin-top:72px;padding-top:22px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-3)}
+  footer p{color:var(--ink-3);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="kicker">Mobi AI · Aşama 2 · Mimari tasarım</div>
+  <h1>Nihai Ürün ve Teknik Mimari</h1>
+  <p class="sub">
+    Müşteriye yazılım değil, iş yapan dijital çalışan ekibi satılıyor. Bu yüzden ürünün
+    merkezinde sohbet ekranı değil; <strong>görev + yetki + onay + denetim</strong> zinciri var.
+  </p>
+  <div class="meta">
+    <span class="chip prop">PROPOSAL — onay bekliyor</span>
+    <span class="chip">2026-12-15</span>
+    <span class="chip">Hermes Agent v1.0.3 (2026.9.24)</span>
+    <span class="chip">Prototip: 0bc40b3</span>
+    <span class="chip ok">Kod yazılmadı</span>
+  </div>
+</header>
+
+<section>
+  <h2>Özet</h2>
+  <h3>Üç cümle</h3>
+  <div class="grid g3">
+    <div class="card">
+      <div style="font-family:var(--mono);font-size:11px;color:var(--accent);font-weight:700">01 · AYIR</div>
+      <p style="margin:8px 0 0"><strong>Kontrol düzlemi ile veri düzlemi ayrılır.</strong>
+      Mobi AI müşteri içeriğini tutmaz; yalnızca meta veri, lisans, sağlık, sürüm.</p>
+    </div>
+    <div class="card">
+      <div style="font-family:var(--mono);font-size:11px;color:var(--accent);font-weight:700">02 · İZOLE ET</div>
+      <p style="margin:8px 0 0"><strong>Her müşteri kendi ortamında çalışır.</strong>
+      Ortak uygulama üzerinde <code>tenant_id</code> yeterli değil — Hermes profilleri güvenlik sınırı değil.</p>
+    </div>
+    <div class="card">
+      <div style="font-family:var(--mono);font-size:11px;color:var(--accent);font-weight:700">03 · TEK KAPI</div>
+      <p style="margin:8px 0 0"><strong>Her işçi eylemi tek karar noktasından geçer.</strong>
+      Politika motoru hazır: 16 kural, 277 test, 5 inceleme turu. Execution path'e bağlanır.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Doğrulama</h2>
+  <h3>Hermes v1.0.3 gerçekleri — neden profil yeterli değil</h3>
+  <p>Bu makinede 2026-12-15'te yapılan doğrulama. v0.23.1'de profiller arasında paylaşılan tek
+  <code>state.db</code> vardı; v1.0.3'te profil başına ayrı dosya var. Ama iki kritik paylaşım sürüyor.</p>
+  <div class="t-wrap">
+    <table>
+      <thead>
+        <tr><th>Bulgu</th><th>Sonuç</th><th>Kanıt</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Profil başına ayrı <code>state.db</code></td><td class="yes">VAR</td>
+            <td><code>~/.hermes/profiles/{beyin,cindenalsat,kod,ocr}/state.db</code></td></tr>
+        <tr><td>Profil başına ayrı kanban veritabanı</td><td class="no">YOK</td>
+            <td>Tek dosya: <code>~/.hermes/kanban.db</code></td></tr>
+        <tr><td>Profil başına ayrı MCP kimlik bilgisi</td><td class="no">YOK</td>
+            <td>Tek dizin: <code>~/.hermes/mcp-tokens/</code></td></tr>
+        <tr><td>Profiller arası OS kullanıcı ayrımı</td><td class="no">YOK</td>
+            <td>Tüm profiller uid 1000 (<code>selam</code>)</td></tr>
+        <tr><td>Tenant kapsamlı REST API</td><td class="no">YOK</td>
+            <td><code>hermes --help</code>: böyle bir komut yok</td></tr>
+        <tr><td>Tek seferlik komut</td><td class="yes">VAR</td><td><code>hermes -z "PROMPT"</code></td></tr>
+        <tr><td>Gelen webhook aboneliği</td><td class="yes">VAR</td><td><code>hermes webhook subscribe</code></td></tr>
+        <tr><td>Acil durdurma</td><td class="mid">VAR (global)</td><td><code>hermes pause</code> / <code>resume</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="note stop">
+    <span class="h">Sonuç</span>
+    <p>Hermes profilleri <strong>oturum ayrımı</strong> sağlar, <strong>güvenlik sınırı</strong> sağlamaz.
+    Paylaşılan <code>kanban.db</code> ve <code>mcp-tokens/</code>, tek bir profilin ele geçirilmesiyle
+    diğer müşterilere yatay hareket imkânı verir. Ayrıştırma OS seviyesinde yapılmalı.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Mimari</h2>
+  <h3>Katmanlar ve güven sınırları</h3>
+  <div class="diagram">
+    <svg viewBox="0 0 960 620" role="img" aria-label="Mobi AI katmanlı mimari diyagramı">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#6b7885"/>
+        </marker>
+        <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#0f6b5c"/>
+        </marker>
+        <marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#9b2c2c"/>
+        </marker>
+      </defs>
+
+      <!-- control plane -->
+      <rect x="20" y="16" width="920" height="86" rx="8" fill="#f4f8f7" stroke="#bfd8d1"/>
+      <text x="36" y="40" class="dtitle">KATMAN 0 — MOBI AI KONTROL DÜZLEMİ</text>
+      <text x="36" y="60" class="dsub">müşteri kaydı · kurulum · lisans · sürüm · sağlık · destek erişimi</text>
+      <text x="36" y="80" class="dsub" fill="#9b2c2c">müşteri içeriği YOK · kimlik bilgisi YOK · görev metni YOK</text>
+
+      <!-- arrows down -->
+      <line x1="250" y1="102" x2="250" y2="140" stroke="#6b7885" stroke-width="1.4" marker-end="url(#ar)"/>
+      <line x1="710" y1="102" x2="710" y2="140" stroke="#6b7885" stroke-width="1.4" marker-end="url(#ar)"/>
+      <text x="258" y="126" class="dlabel">mTLS · imzalı komut</text>
+      <text x="718" y="126" class="dlabel">mTLS · imzalı komut</text>
+
+      <!-- tenant A -->
+      <rect x="20" y="146" width="450" height="446" rx="8" fill="#fff" stroke="#dde3e9"/>
+      <text x="36" y="170" class="dtitle">KATMAN 1 — MÜŞTERİ A ORTAMI</text>
+      <text x="36" y="188" class="dsub">kendi sunucusu / kendi VPS'i · ayrı OS kullanıcısı</text>
+
+      <rect x="40" y="204" width="410" height="40" rx="6" fill="#fff" stroke="#dde3e9"/>
+      <text x="54" y="222" class="dtitle">Yönetim Paneli + Tenant API</text>
+      <text x="54" y="237" class="dsub">OIDC · rol · oturum</text>
+      <line x1="245" y1="244" x2="245" y2="268" stroke="#6b7885" stroke-width="1.4" marker-end="url(#ar)"/>
+
+      <rect x="40" y="272" width="410" height="46" rx="6" fill="#fff" stroke="#dde3e9"/>
+      <text x="54" y="290" class="dtitle">Orkestratör</text>
+      <text x="54" y="306" class="dsub">görev · onay · iş akışı · hafıza · denetim</text>
+      <line x1="245" y1="318" x2="245" y2="342" stroke="#0f6b5c" stroke-width="1.8" marker-end="url(#ar2)"/>
+      <text x="252" y="336" class="dlabel" fill="#0f6b5c">her eylem</text>
+
+      <rect x="40" y="346" width="410" height="46" rx="6" fill="#e6f2ef" stroke="#0f6b5c" stroke-width="1.6"/>
+      <text x="54" y="364" class="dtitle">PDP — mobi_platform</text>
+      <text x="54" y="380" class="dsub">16 kural · fail-closed · snapshot izolasyonu</text>
+      <line x1="245" y1="392" x2="245" y2="416" stroke="#0f6b5c" stroke-width="1.8" marker-end="url(#ar2)"/>
+      <text x="252" y="410" class="dlabel" fill="#0f6b5c">ALLOW / DENY</text>
+
+      <rect x="40" y="420" width="410" height="42" rx="6" fill="#fff" stroke="#dde3e9"/>
+      <text x="54" y="438" class="dtitle">Hermes Konnektörü</text>
+      <text x="54" y="453" class="dsub">6 uç · doğrudan DB erişimi yok</text>
+      <line x1="245" y1="462" x2="245" y2="486" stroke="#6b7885" stroke-width="1.4" marker-end="url(#ar)"/>
+
+      <rect x="40" y="490" width="410" height="42" rx="6" fill="#fff" stroke="#dde3e9"/>
+      <text x="54" y="508" class="dtitle">Hermes Agent</text>
+      <text x="54" y="523" class="dsub">hermes -z · webhook · kanban</text>
+      <line x1="245" y1="532" x2="245" y2="556" stroke="#6b7885" stroke-width="1.4" marker-end="url(#ar)"/>
+
+      <rect x="40" y="560" width="410" height="26" rx="5" fill="#f4f8f7" stroke="#dde3e9"/>
+      <text x="54" y="577" class="dsub">PostgreSQL (tenant) · MinIO · Qdrant · Vault</text>
+
+      <!-- tenant B (collapsed) -->
+      <rect x="490" y="146" width="450" height="446" rx="8" fill="#fbfcfd" stroke="#dde3e9" stroke-dasharray="5 4"/>
+      <text x="506" y="170" class="dtitle" fill="#6b7885">KATMAN 1 — MÜŞTERİ B ORTAMI</text>
+      <text x="506" y="188" class="dsub">aynı yığın · ayrı kullanıcı · ayrı DB · ayrı kova</text>
+
+      <rect x="510" y="204" width="410" height="40" rx="6" fill="#fff" stroke="#eef2f6"/>
+      <text x="524" y="228" class="dsub">Yönetim Paneli + Tenant API</text>
+      <rect x="510" y="252" width="410" height="40" rx="6" fill="#fff" stroke="#eef2f6"/>
+      <text x="524" y="276" class="dsub">Orkestratör</text>
+      <rect x="510" y="300" width="410" height="40" rx="6" fill="#f7fbfa" stroke="#bfd8d1"/>
+      <text x="524" y="324" class="dsub">PDP — mobi_platform</text>
+      <rect x="510" y="348" width="410" height="40" rx="6" fill="#fff" stroke="#eef2f6"/>
+      <text x="524" y="372" class="dsub">Hermes Konnektörü · Hermes Agent</text>
+      <rect x="510" y="396" width="410" height="34" rx="6" fill="#fff" stroke="#eef2f6"/>
+      <text x="524" y="417" class="dsub">PostgreSQL · MinIO · Qdrant · Vault</text>
+
+      <text x="510" y="470" class="dlabel" fill="#9b2c2c">⟂ A ile B arasında ağ yolu yok</text>
+      <text x="510" y="490" class="dlabel">ortak tahta yok · ortak token dizini yok</text>
+      <text x="510" y="510" class="dlabel">ortak veritabanı yok</text>
+
+      <rect x="510" y="540" width="410" height="46" rx="6" fill="#fdf1e3" stroke="#f0d6b6"/>
+      <text x="524" y="558" class="dtitle" fill="#a35700">Katman 2 — AI Çalışanı Çalışma Alanı</text>
+      <text x="524" y="574" class="dsub">ayrı dağıtım değil: aynı orkestratörün işçi-bazlı görünümü</text>
+    </svg>
+  </div>
+</section>
+
+<section>
+  <h2>Karar 1</h2>
+  <h3>Müşteri izolasyonu — neden ayrı dağıtım</h3>
+  <div class="t-wrap">
+    <table>
+      <thead>
+        <tr><th>Seçenek</th><th>İzolasyon</th><th>Maliyet</th><th>Operasyon</th><th>Karar</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Ortak uygulama + <code>tenant_id</code></td><td class="no">Zayıf</td><td>En düşük</td><td>Tek kurulum</td><td class="no">Reddedildi</td></tr>
+        <tr><td>Ortak uygulama + Hermes profilleri</td><td class="no">Zayıf</td><td>Düşük</td><td>Orta</td><td class="no">Reddedildi</td></tr>
+        <tr><td><strong>Müşteri başına dağıtım (container)</strong></td><td class="yes">Güçlü</td><td>Orta-yüksek</td><td>Otomasyon şart</td><td class="yes">Kabul</td></tr>
+        <tr><td>Müşteri başına fiziksel sunucu</td><td class="yes">En güçlü</td><td>Yüksek</td><td>Yüksek</td><td class="mid">Talep üzerine</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="note">
+    <span class="h">Gerekçe</span>
+    <p>Tek sorgu hatası tüm müşterileri açan bir yapıda MAI-01'in "müşteriler birbirinin verisine
+    erişemez" ilkesi savunulamaz. Ayrıca müşteri verisini kendi sunucusunda tutma sözü ancak
+    ayrı dağıtımla tutulabilir.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Karar 2</h2>
+  <h3>Yönetici — Danışman — Uzman ve tek karar noktası</h3>
+  <div class="diagram">
+    <svg viewBox="0 0 940 360" role="img" aria-label="Yönetici, danışman, uzman işçiler ve PDP ilişkisi">
+      <rect x="345" y="10" width="272" height="62" rx="7" fill="#fff" stroke="#12181f" stroke-width="1.6"/>
+      <text x="374" y="34" class="dtitle">Yönetici (Manager)</text>
+      <text x="374" y="50" class="dsub">koordinatör · görev dağıtır</text>
+      <text x="374" y="64" class="dsub" fill="#9b2c2c">yetki genişletemez · politika yazamaz</text>
+
+      <line x1="470" y1="72" x2="470" y2="96" stroke="#6b7885" stroke-width="1.4"/>
+      <line x1="110" y1="96" x2="830" y2="96" stroke="#6b7885" stroke-width="1.4"/>
+      <line x1="110" y1="96" x2="110" y2="118" stroke="#6b7885" stroke-width="1.4" marker-end="url(#ar)"/>
+      <line x1="290" y1="96" x2="290" y2="118" stroke="#6b7885" stroke-width="1.4" marker-end="url(#ar)"/>
+      <line x1="650" y1="96" x2="650" y2="118" stroke="#6b7885" stroke-width="1.4" marker-end="url(#ar)"/>
+      <line x1="830" y1="96" x2="830" y2="118" stroke="#6b7885" stroke-width="1.4" marker-end="url(#ar)"/>
+      <text x="300" y="90" class="dlabel">görev atama — yalnızca daraltır (R12)</text>
+
+      <rect x="30" y="122" width="160" height="44" rx="6" fill="#fff" stroke="#dde3e9"/>
+      <text x="44" y="142" class="dtitle">Satış</text><text x="44" y="156" class="dsub">uzman</text>
+      <rect x="210" y="122" width="160" height="44" rx="6" fill="#fff" stroke="#dde3e9"/>
+      <text x="224" y="142" class="dtitle">Üretim</text><text x="224" y="156" class="dsub">uzman</text>
+      <rect x="570" y="122" width="160" height="44" rx="6" fill="#fff" stroke="#dde3e9"/>
+      <text x="584" y="142" class="dtitle">Finans</text><text x="584" y="156" class="dsub">uzman</text>
+      <rect x="750" y="122" width="160" height="44" rx="6" fill="#fff" stroke="#dde3e9"/>
+      <text x="764" y="142" class="dtitle">Satın Alma</text><text x="764" y="156" class="dsub">uzman</text>
+
+      <!-- collector bus: her kutunun merkezinden aşağı, sonra PDP'ye -->
+      <line x1="110" y1="166" x2="110" y2="192" stroke="#6b7885" stroke-width="1.2"/>
+      <line x1="290" y1="166" x2="290" y2="192" stroke="#6b7885" stroke-width="1.2"/>
+      <line x1="650" y1="166" x2="650" y2="192" stroke="#6b7885" stroke-width="1.2"/>
+      <line x1="830" y1="166" x2="830" y2="192" stroke="#6b7885" stroke-width="1.2"/>
+      <line x1="110" y1="192" x2="830" y2="192" stroke="#6b7885" stroke-width="1.2"/>
+      <line x1="435" y1="192" x2="435" y2="218" stroke="#0f6b5c" stroke-width="1.8" marker-end="url(#ar2)"/>
+      <text x="443" y="212" class="dlabel" fill="#0f6b5c">her eylem sorulur</text>
+
+      <rect x="300" y="224" width="270" height="56" rx="7" fill="#e6f2ef" stroke="#0f6b5c" stroke-width="1.6"/>
+      <text x="314" y="246" class="dtitle">PDP — 16 kural</text>
+      <text x="314" y="259" class="dsub">R07 advisor_not_operator</text>
+      <text x="314" y="271" class="dsub">R09 advisor_stop · R12 delegation</text>
+
+      <line x1="572" y1="252" x2="588" y2="252" stroke="#9b2c2c" stroke-width="1.8" marker-end="url(#ar3)"/>
+
+      <rect x="590" y="224" width="320" height="56" rx="7" fill="#fff" stroke="#9b2c2c" stroke-width="1.6"/>
+      <text x="604" y="246" class="dtitle" fill="#9b2c2c">Danışman (Advisor)</text>
+      <text x="604" y="262" class="dsub">bağımsız denetçi · durdurabilir</text>
+      <text x="604" y="274" class="dsub" fill="#9b2c2c">yetki veremez · politika yazamaz</text>
+
+      <text x="300" y="296" class="dlabel" fill="#9b2c2c">stop bayrağı PDP state'ine yazılır → sonraki tüm eylemler DENY</text>
+
+      <rect x="300" y="308" width="560" height="44" rx="6" fill="#fdf1e3" stroke="#f0d6b6"/>
+      <text x="314" y="327" class="dtitle" fill="#a35700">Kaldırma yalnızca insan onayıyla</text>
+      <text x="314" y="342" class="dsub">Yönetici tek başına kaldıramaz (K42) · yedek danışman devralabilir (K12)</text>
+    </svg>
+  </div>
+</section>
+
+<section>
+  <h2>Karar 3</h2>
+  <h3>Hermes haberleşmesi — konnektör arkasında</h3>
+  <p>Hermes v1.0.3'te tenant kapsamlı, kimlik doğrulamalı bir görev REST API'si yok. Uydurma bir
+  API varmış gibi tasarlamak yerine, gerçekten var olan arayüzler dar bir sözleşme arkasına alınır.</p>
+  <div class="grid g2">
+    <div class="card">
+      <div style="font-family:var(--mono);font-size:11px;color:var(--stop);font-weight:700">REDDEDİLDİ</div>
+      <p style="margin:8px 0 0;font-size:14px"><code>state.db</code> / <code>kanban.db</code> doğrudan okuma-yazma —
+      bugün çalışır ama Hermes iç şemasına bağlanır ve <strong>politika kararını devre dışı bırakır</strong>.</p>
+    </div>
+    <div class="card">
+      <div style="font-family:var(--mono);font-size:11px;color:var(--accent);font-weight:700">KABUL</div>
+      <p style="margin:8px 0 0;font-size:14px">6 uçlu konnektör → içeride <code>hermes -z</code>,
+      <code>hermes kanban</code>, <code>hermes webhook</code>. Tek kapı: politika atlanamaz.</p>
+    </div>
+  </div>
+  <div class="t-wrap" style="margin-top:14px">
+    <table>
+      <thead><tr><th>Uç</th><th>Yön</th><th>Amaç</th></tr></thead>
+      <tbody>
+        <tr><td><code>POST /v1/agents/{id}/task</code></td><td>Orkestratör → Hermes</td><td>Görev gönder</td></tr>
+        <tr><td><code>GET /v1/tasks/{id}</code></td><td>Orkestratör → Hermes</td><td>Durum oku</td></tr>
+        <tr><td><code>POST /v1/tasks/{id}/cancel</code></td><td>Orkestratör → Hermes</td><td>İptal</td></tr>
+        <tr><td><code>POST /v1/agents/{id}/message</code></td><td>Orkestratör → Hermes</td><td>İşçiler arası mesaj</td></tr>
+        <tr><td><code>POST /v1/events</code></td><td>Hermes → Orkestratör</td><td>Olay bildir</td></tr>
+        <tr><td><code>GET /v1/health</code></td><td>Kontrol düzlemi</td><td>Sağlık meta verisi</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>Görev yaşam döngüsü</h2>
+  <h3>Bugün 3 durum, hedef 11</h3>
+  <p>Geçişler kod içinde değil <code>task_transition</code> tablosunda veri olarak tutulur;
+  tanımsız geçiş reddedilir ve denetim kaydına yazılır.</p>
+  <ol class="states">
+    <li>taslak</li><li>planlandı</li><li class="w">çalışıyor</li>
+    <li>başka çalışandan yanıt bekliyor</li><li>insan onayı bekliyor</li>
+    <li>danışman incelemesi bekliyor</li><li>duraklatıldı</li>
+    <li class="s">başarılı</li><li class="s">uyarıyla tamamlandı</li>
+    <li class="f">başarısız</li><li class="f">iptal edildi</li>
+  </ol>
+</section>
+
+<section>
+  <h2>Onay motoru</h2>
+  <h3>Onay bir kez ve yalnızca yazıldığı içerik için</h3>
+  <div class="grid g4">
+    <div class="kpi"><div class="n">R14</div><div class="l">kritik onay kuralı</div>
+      <div class="d">eylem + kapsam + tutar + süre eşleşmesi</div></div>
+    <div class="kpi"><div class="n">1×</div><div class="l">kullanım</div>
+      <div class="d">tüketilen onay tekrar kullanılamaz</div></div>
+    <div class="kpi"><div class="n">6</div><div class="l">onay durumu</div>
+      <div class="d">bekliyor · onaylandı · reddedildi · bilgi · durduruldu · süresi doldu</div></div>
+    <div class="kpi"><div class="n">0</div><div class="l">sessiz geçiş</div>
+      <div class="d">süresi dolan onay eylemi reddeder (fail-closed)</div></div>
+  </div>
+  <div class="note warn">
+    <span class="h">Sınır</span>
+    <p>Onay vermek, işçiye genel serbestlik vermek değildir. Onay yalnızca <strong>belirtilen işlem ve
+    kapsam</strong> için geçerlidir; kapsam dışına çıkan eylem yeniden onay ister.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Mimari kararlar</h2>
+  <h3>10 ADR · her biri alternatifleriyle</h3>
+  <div class="grid g2">
+    <div class="adr"><div class="id">ADR-001</div><div class="t">Müşteri başına ayrı dağıtım</div>
+      <div class="v"><b>Kabul:</b> container yığını / müşteri. <b>Ret:</b> ortak uygulama + <code>tenant_id</code>.</div></div>
+    <div class="adr"><div class="id">ADR-002</div><div class="t">Müşteri OIDC birincil, yerel hesap yedek</div>
+      <div class="v"><b>Ret:</b> Mobi AI merkezi IdP — izolasyon ilkesini kimlik katmanında delerdi.</div></div>
+    <div class="adr"><div class="id">ADR-003</div><div class="t">DB-per-tenant + kova-per-tenant</div>
+      <div class="v"><b>Gerekçe:</b> temiz offboarding, bağımsız yedek, yol öneki hatası imkânsız.</div></div>
+    <div class="adr"><div class="id">ADR-004</div><div class="t">Konnektör + CLI/webhook</div>
+      <div class="v"><b>Gerekçe:</b> tek kapı; Hermes yükseltmesi konnektör içinde kalır.</div></div>
+    <div class="adr"><div class="id">ADR-005</div><div class="t">Politika kararı tek noktada (PDP)</div>
+      <div class="v"><b>Gerekçe:</b> motor hazır ve saldırı testinden geçti; OPA aynı kuralları sıfırdan yazmak olurdu.</div></div>
+    <div class="adr"><div class="id">ADR-006</div><div class="t">Vault birincil kasa</div>
+      <div class="v"><b>Gerekçe:</b> sır model bağlamına girmemeli; erişim kaydı zorunlu.</div></div>
+    <div class="adr"><div class="id">ADR-007</div><div class="t">Üç düğümlü iş akışı, BPMN değil</div>
+      <div class="v"><b>Gerekçe:</b> kullanıcı süreç modelleyicisi değil; bütçe yetki zincirine gitmeli.</div></div>
+    <div class="adr"><div class="id">ADR-008</div><div class="t">Yerel varsayılan, sınıf tabanlı yönlendirme</div>
+      <div class="v"><b>Kural:</b> <code>restricted</code> → yerel zorunlu; bulut yalnızca müşteri onayıyla.</div></div>
+    <div class="adr"><div class="id">ADR-009</div><div class="t">İmzalı imaj, müşteri onaylı güncelleme</div>
+      <div class="v"><b>Ret:</b> merkezi otomatik push — müşteri kendi sunucusunda zamanı bilmeli.</div></div>
+    <div class="adr"><div class="id">ADR-010</div><div class="t">Süreli destek erişimi (break-glass)</div>
+      <div class="v"><b>Ret:</b> kalıcı tam erişim ve sıfır erişim. <b>Kabul:</b> 4 saat, kapsamlı, kayıtlı.</div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Tehdit modeli</h2>
+  <h3>20 tehdit · en kritik beşi</h3>
+  <div class="t-wrap">
+    <table>
+      <thead><tr><th>ID</th><th>Tehdit</th><th>Kontrol</th><th>Durum</th></tr></thead>
+      <tbody>
+        <tr><td><code>T-01</code></td><td>Müşteriler arası veri sızıntısı</td>
+            <td>Ayrı dağıtım · ayrı DB · ayrı kova · ayrı token dizini</td><td class="yes">Tasarım</td></tr>
+        <tr><td><code>T-02</code></td><td>Yöneticinin Danışman durdurmasını kaldırması</td>
+            <td>R09 + insan onayı zorunlu (K42)</td><td class="yes">Test edildi</td></tr>
+        <tr><td><code>T-03</code></td><td>Onayın kapsam genişletilerek yeniden kullanımı</td>
+            <td>R14 + tek kullanımlık kayıt</td><td class="yes">Test edildi</td></tr>
+        <tr><td><code>T-04</code></td><td>Belge içeriğinden prompt injection</td>
+            <td><code>untrusted_context</code> ayrımı + araç izin listesi</td><td class="mid">Tasarım</td></tr>
+        <tr><td><code>T-05</code></td><td>Delegasyonla yetki genişletme</td>
+            <td>R12 — yalnızca daraltır</td><td class="yes">Test edildi</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="note">
+    <span class="h">Dürüst sınır</span>
+    <p>PDP beş olguyu doğrulayamaz: danışman kimliğinin gerçekliği, onaylayanın kimliği, manifest'in
+    insan onayı, model çıktısının doğruluğu, araç çağrısının gerçek hedefi. Bunlar başka katmanda
+    (kimlik sağlayıcı, onay kaydı, ağ politikası) kontrol edilir. PDP'ye "doğruluyor" dedirtmek
+    yanlış güven üretir.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Yol haritası</h2>
+  <h3>Aşama 3–7 · bağımlılık zinciri</h3>
+  <div class="road">
+    <div class="step">
+      <h4>Aşama 3 — Tasarım ve prototip</h4>
+      <div class="acc">11 ekran · tasarım sistemi · her sayının kaynağı işaretli · İngilizce etiket 0</div>
+    </div>
+    <div class="step pending">
+      <h4>Aşama 4 — Fonksiyonel geliştirme</h4>
+      <div class="acc">kimlik · görev · onay · denetim · PDP execution path'te · demo/prod ayrı anahtar</div>
+    </div>
+    <div class="step pending">
+      <h4>Aşama 5 — Hermes entegrasyonu</h4>
+      <div class="acc">konnektör · gerçek görev gönderimi · DENY'de Hermes hiç çağrılmıyor</div>
+    </div>
+    <div class="step pending">
+      <h4>Aşama 6 — Güvenlik ve bağımsız inceleme</h4>
+      <div class="acc">12 saldırı senaryosu · 36 rol durumu · prompt injection · kodu yazmayan ajan incelemesi</div>
+    </div>
+    <div class="step pending">
+      <h4>Aşama 7 — Test ve canlıya alma</h4>
+      <div class="acc">47 kontrol korunur + 60 yeni · geri dönüş planı · kullanıcı onayı ayrıca</div>
+    </div>
+  </div>
+  <div class="note warn">
+    <span class="h">Öncelik sırası</span>
+    <p>Kimlik → PDP bağlantısı → görev/onay → denetim → Danışman arayüzü → hafıza → Hermes → sektör paketi.
+    Sektör paketi satış hikâyesidir; çekirdek olgunlaşmadan erken.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Açık sorular</h2>
+  <h3>Karar gerekiyor</h3>
+  <div class="t-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Soru</th><th>Neyi etkiler</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><code>owner</code> iki kişi kuralı KOBİ'de uygulanabilir mi, yoksa 24 saat itiraz penceresi mi?</td><td>ADR-002, Aşama 3–4</td></tr>
+        <tr><td>2</td><td>Müşteri kendi IdP'sini kurmazsa yerel hesapta MFA zorunlu mu?</td><td>Aşama 4</td></tr>
+        <tr><td>3</td><td>Yerel model donanımı yoksa <code>restricted</code> sınıfı nasıl işlenecek?</td><td>ADR-008, Aşama 5</td></tr>
+        <tr><td>4</td><td>Mobi AI destek erişimi hangi ekran ve onayla verilecek?</td><td>ADR-010, Aşama 3</td></tr>
+        <tr><td>5</td><td>Mobilya paketleri ayrı ürün mü, aynı panelde modül mü?</td><td>Aşama 3, satış</td></tr>
+        <tr><td>6</td><td>Kontrol düzlemi nerede: kendi VPS mi, Cloudflare mi?</td><td>ADR-009</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer>
+  <p><strong>Durum:</strong> PROPOSAL — hiçbir karar uygulanmadı, hiçbir kod değişmedi, canlı sistem
+  etkilenmedi. Dokümanlar: <code>docs/architecture/</code> (platform-architecture, adr, data-model,
+  security-threat-model, furniture-workflows, roadmap).</p>
+  <p>Doğrulanan sürüm: Hermes Agent v1.0.3 (2026.9.24) · stable · local <code>0d1146454c1f</code>.
+  Doğrulanmamış hiçbir Hermes yeteneği "var" sayılmadı.</p>
+</footer>
+
+</div>
+</body>
+</html>
