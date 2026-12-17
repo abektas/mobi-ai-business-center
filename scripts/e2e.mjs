@@ -327,6 +327,72 @@ try {
   record('Güvenlik: denetim kaydı örneği', t.includes('Denetim kaydı'))
   record('Güvenlik: yerel model önceliği', t.includes('Yerel model önceliği'))
 
+  // ---------- 21.1. P1: Danışman durdurma demosu ----------
+  const openStopConfirm = await clickText('Durdurmayı simüle et')
+  record('Durdurma: başlatma onayı açılıyor', openStopConfirm)
+  if (!openStopConfirm) throw new Error('Danışman durdurma demosu henüz arayüzde yok')
+  t = await textOf()
+  record('Durdurma: demo açıklaması görünür', t.includes('gerçek işçi veya sistemleri durdurmaz'))
+  await clickText('Vazgeç')
+  t = await textOf()
+  record('Durdurma: başlatma iptali pasif bırakır',
+    t.includes('Durdurma pasif (demo)') && !t.includes('Durdurma aktif (demo)'))
+  await clickText('Durdurmayı simüle et')
+  await clickText('Durdurmayı başlat (demo)')
+  t = await textOf()
+  record('Durdurma: aktif demo durumu görünür', t.includes('Durdurma aktif (demo)'))
+  record('Durdurma: durum mesajı bağlam veriyor', t.includes('Onay Merkezi kararları durduruldu (demo)'))
+
+  await clickText('Onay Merkezi')
+  t = await textOf()
+  const approvalsBlocked = await page.evaluate(() => {
+    const buttons = [...document.querySelectorAll('button')]
+    return ['Onayla', 'Reddet'].every((label) => {
+      const matches = buttons.filter((button) => button.textContent?.trim() === label)
+      return matches.length > 0 && matches.every((button) => button.disabled)
+    })
+  })
+  record('Durdurma: Onay Merkezi kararları devre dışı', approvalsBlocked)
+  record('Durdurma: Onay Merkezi uyarısı görünür', t.includes('Danışman durdurması açık (demo)'))
+
+  await clickText('Güvenlik ve Kontrol')
+  await clickText('Kaldırma adımını aç')
+  // Puppeteer runs this fixed local callback in the page; no user-controlled code is evaluated.
+  const removerRoles = await page.$$eval(
+    'select[aria-label="Durdurmayı kaldıracak demo rolü"] option',
+    (options) => options.map((option) => option.textContent?.trim())
+  )
+  record('Durdurma: iki demo rolü seçilebilir',
+    removerRoles.includes('Operatör') && removerRoles.includes('Yönetici'))
+  await page.select('select[aria-label="Durdurmayı kaldıracak demo rolü"]', 'manager')
+  await clickText('Kaldırma onayını göster')
+  await clickText('Vazgeç')
+  t = await textOf()
+  record('Durdurma: kaldırma iptali aktif bırakır', t.includes('Durdurma aktif (demo)'))
+  await clickText('Kaldırma onayını göster')
+  await clickText('Durdurmayı kaldır (demo)')
+  t = await textOf()
+  record('Durdurma: Yönetici rolüyle demo kaldırma',
+    t.includes('Durdurma kaldırıldı (demo)') && t.includes('Yönetici (demo)'))
+  record('Durdurma: iki demo olayı denetim kaydında',
+    t.includes('advisor_stop.apply (demo)') && t.includes('advisor_stop.clear (demo)'))
+
+  await clickText('Onay Merkezi')
+  const approvalsResumed = await page.evaluate(() => {
+    const buttons = [...document.querySelectorAll('button')]
+    return ['Onayla', 'Reddet'].every((label) => {
+      const matches = buttons.filter((button) => button.textContent?.trim() === label)
+      return matches.length > 0 && matches.every((button) => !button.disabled)
+    })
+  })
+  record('Durdurma: kaldırma sonrası onay kararları açılıyor', approvalsResumed)
+
+  await clickText('Demoyu sıfırla')
+  await clickText('Güvenlik ve Kontrol')
+  t = await textOf()
+  record('Durdurma: sıfırlama başlangıç durumuna döner',
+    t.includes('Durdurmayı simüle et') && !t.includes('advisor_stop.apply (demo)'))
+
   // ---------- 22. P0: sıfırlama ve yenileme davranışı ----------
   await page.goto(BASE + '/?page=approvals', { waitUntil: 'networkidle2' })
   await clickText('Onayla')

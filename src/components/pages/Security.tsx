@@ -1,14 +1,17 @@
+import { useState } from 'react'
 import {
   Card, CardContent, CardHeader, CardTitle, CardDescription,
 } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
+import { Button } from '@/components/ui/Button'
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/Table'
+import { useDemo, type DemoRemovalRole } from '@/store/DemoStore'
 import {
   ShieldCheck, Lock, ServerOff, UserCheck, ScrollText, Cpu, Eye, KeyRound,
 } from 'lucide-react'
-import { APPROVAL_LIMITS, AUDIT_LOG } from '@/data/demoData'
+import { APPROVAL_LIMITS } from '@/data/demoData'
 
 const PRINCIPLES = [
   {
@@ -25,7 +28,7 @@ const PRINCIPLES = [
     title: 'Yönetici ile Danışman ayrı',
     body:
       'Danışman Yönetici’den bağımsız çalışır ve riskli işlemi durdurabilir. ' +
-      'Yönetici bu durdurmayı tek başına kaldıramaz; yalnızca yetkilendirilmiş insan kaldırabilir.',
+      'Yönetici adlı AI işçi bu durdurmayı tek başına kaldıramaz. Aşağıdaki Operatör/Yönetici rol seçimi insan yetkisinin demo simülasyonudur; gerçek kimlik veya yetki kontrolü yoktur.',
     status: 'Kural tanımlı',
     real: true,
   },
@@ -68,6 +71,23 @@ const PRINCIPLES = [
 ]
 
 export function SecurityPage() {
+  const { advisorStop, auditLog, startAdvisorStop, clearAdvisorStop } = useDemo()
+  const [stopFlow, setStopFlow] = useState<'start' | 'clear' | 'confirm-clear' | null>(null)
+  const [removerRole, setRemoverRole] = useState<DemoRemovalRole>('operator')
+  const [stopNotice, setStopNotice] = useState('')
+
+  const handleStartStop = () => {
+    startAdvisorStop()
+    setStopFlow(null)
+    setStopNotice('Onay Merkezi kararları durduruldu (demo)')
+  }
+
+  const handleClearStop = () => {
+    clearAdvisorStop(removerRole)
+    setStopFlow(null)
+    setStopNotice('Durdurma kaldırıldı (demo)')
+  }
+
   return (
     <div className="space-y-6">
       <div>
@@ -88,6 +108,131 @@ export function SecurityPage() {
               tasarlandığını söyler — çalışan bir sistem olduğunu değil.
             </div>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card className={advisorStop ? 'border-destructive/30 bg-destructive/5' : undefined}>
+        <CardHeader>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <CardTitle>Danışman güvenlik durdurması</CardTitle>
+              <CardDescription>
+                Riskli veya yetkisiz işlem senaryosunu güvenli demo verisiyle gösterir
+              </CardDescription>
+            </div>
+            <Badge variant={advisorStop ? 'destructive' : 'secondary'}>
+              {advisorStop ? 'Durdurma aktif (demo)' : 'Durdurma pasif (demo)'}
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
+            {stopNotice || (advisorStop
+              ? 'Onay Merkezi kararları bu demo boyunca devre dışıdır.'
+              : 'Durdurmayı başlatmak, Onay Merkezi kararlarını yalnızca bu demo oturumunda askıya alır.')}
+          </p>
+
+          {!advisorStop ? (
+            <div className="space-y-3">
+              <Button
+                size="lg"
+                onClick={() => {
+                  setStopNotice('')
+                  setStopFlow('start')
+                }}
+                aria-expanded={stopFlow === 'start'}
+              >
+                Durdurmayı simüle et
+              </Button>
+              {stopFlow === 'start' && (
+                <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-4" role="group" aria-labelledby="advisor-stop-start-title">
+                  <h3 id="advisor-stop-start-title" className="text-sm font-semibold text-foreground">
+                    Durdurma başlatma onayı
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    Örnek neden: Danışman, yetki sınırını aşan bir işlem tespit etti. Onay Merkezi’ndeki Onayla/Reddet kararları bu demo boyunca askıya alınacak.
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Bu demo, gerçek işçi veya sistemleri durdurmaz; gerçek işlem ya da bildirim göndermez.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button size="lg" variant="destructive" onClick={handleStartStop}>
+                      Durdurmayı başlat (demo)
+                    </Button>
+                    <Button size="lg" variant="outline" onClick={() => setStopFlow(null)}>
+                      Vazgeç
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="rounded-lg border border-destructive/20 bg-card p-4">
+                <p className="text-sm font-semibold text-foreground">Örnek neden</p>
+                <p className="text-sm text-muted-foreground">{advisorStop.reason}</p>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Başlatılma zamanı: {new Date(advisorStop.startedAt).toLocaleString('tr-TR')}
+                </p>
+              </div>
+
+              <Button
+                size="lg"
+                variant="outline"
+                onClick={() => {
+                  setStopNotice('')
+                  setStopFlow(stopFlow === 'clear' || stopFlow === 'confirm-clear' ? null : 'clear')
+                }}
+                aria-expanded={stopFlow === 'clear' || stopFlow === 'confirm-clear'}
+              >
+                Kaldırma adımını aç
+              </Button>
+
+              {(stopFlow === 'clear' || stopFlow === 'confirm-clear') && (
+                <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-4" role="group" aria-labelledby="advisor-stop-clear-title">
+                  <h3 id="advisor-stop-clear-title" className="text-sm font-semibold text-foreground">
+                    Durdurma kaldırma adımı
+                  </h3>
+                  <label htmlFor="advisor-stop-remover" className="block text-sm font-medium text-foreground">
+                    Durdurmayı kaldıracak demo rolü
+                  </label>
+                  <select
+                    id="advisor-stop-remover"
+                    aria-label="Durdurmayı kaldıracak demo rolü"
+                    value={removerRole}
+                    onChange={(event) => setRemoverRole(event.target.value as DemoRemovalRole)}
+                    disabled={stopFlow === 'confirm-clear'}
+                    className="h-11 w-full max-w-xs rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+                  >
+                    <option value="operator">Operatör</option>
+                    <option value="manager">Yönetici</option>
+                  </select>
+                  <p className="text-xs text-muted-foreground">
+                    Rol seçimi yalnızca demo içindir; gerçek kimlik ve yetki doğrulaması yapılmaz.
+                  </p>
+                  {stopFlow === 'clear' ? (
+                    <Button size="lg" onClick={() => setStopFlow('confirm-clear')}>
+                      Kaldırma onayını göster
+                    </Button>
+                  ) : (
+                    <div className="space-y-3 rounded-md border border-destructive/20 bg-card p-3">
+                      <p className="text-sm text-foreground">
+                        {removerRole === 'operator' ? 'Operatör' : 'Yönetici'} rolüyle durdurma kaldırma simülasyonu yapılacak.
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        <Button size="lg" variant="destructive" onClick={handleClearStop}>
+                          Durdurmayı kaldır (demo)
+                        </Button>
+                        <Button size="lg" variant="outline" onClick={() => setStopFlow('clear')}>
+                          Vazgeç
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -162,7 +307,7 @@ export function SecurityPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {AUDIT_LOG.map((e) => (
+              {auditLog.map((e) => (
                 <TableRow key={e.id}>
                   <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
                     {new Date(e.at).toLocaleString('tr-TR', {

@@ -14,13 +14,14 @@ const RISK_VARIANT: Record<string, 'secondary' | 'warning' | 'destructive'> = {
 }
 
 export function ApprovalsPage() {
-  const { approvals, approve, reject } = useDemo()
+  const { approvals, approve, reject, advisorStop } = useDemo()
   const [notice, setNotice] = useState('')
 
   const pending = approvals.filter((a) => a.status === 'open')
   const decided = approvals.filter((a) => a.status !== 'open')
 
   const handle = (id: string, title: string, kind: 'approve' | 'reject') => {
+    if (advisorStop) return
     if (kind === 'approve') approve(id)
     else reject(id)
     setNotice(
@@ -46,6 +47,15 @@ export function ApprovalsPage() {
           Gerçek ödeme, sipariş veya dış mesaj gönderilmez.
         </p>
       </div>
+
+      {advisorStop && (
+        <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3" role="alert">
+          <p className="text-sm font-semibold text-destructive">Danışman durdurması açık (demo)</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Onayla ve Reddet kararları durdurma kaldırılana kadar devre dışıdır. Bu demo, gerçek bir sistemi veya işlemi durdurmaz.
+          </p>
+        </div>
+      )}
 
       {notice && (
         <div className="rounded-lg border border-primary/30 bg-primary/5 px-4 py-2 text-sm" role="status">
@@ -123,10 +133,11 @@ export function ApprovalsPage() {
                   </div>
 
                   <div className="flex items-center gap-2 pt-1">
-                    <Button onClick={() => handle(a.id, a.title, 'approve')}>Onayla</Button>
+                    <Button disabled={Boolean(advisorStop)} onClick={() => handle(a.id, a.title, 'approve')}>Onayla</Button>
                     <Button
                       variant="outline"
                       className="text-destructive"
+                      disabled={Boolean(advisorStop)}
                       onClick={() => handle(a.id, a.title, 'reject')}
                     >
                       Reddet
