@@ -13,6 +13,7 @@ import {
   Search,
   TrendingUp,
   ShieldCheck,
+  ShieldAlert,
   Home,
   PlayCircle,
   RefreshCw,
@@ -26,6 +27,7 @@ import { TasksPage } from '@/components/pages/Tasks'
 import { ApprovalsPage } from '@/components/pages/Approvals'
 import { MemoryPage } from '@/components/pages/Memory'
 import { ReportsPage } from '@/components/pages/Reports'
+import { Mai01Page } from '@/components/pages/Mai01'
 import { ChatPage } from '@/components/pages/Chat'
 import { SettingsPage } from '@/components/pages/Settings'
 import { SecurityPage } from '@/components/pages/Security'
@@ -37,7 +39,7 @@ import { useDemo } from '@/store/DemoStore'
 
 type Page =
   | 'overview' | 'dashboard' | 'workers' | 'tasks' | 'approvals'
-  | 'memory' | 'reports' | 'chat' | 'security' | 'settings' | 'studio' | 'workflow'
+  | 'memory' | 'reports' | 'chat' | 'security' | 'settings' | 'studio' | 'workflow' | 'mai01'
 
 const NAV: { id: Page; label: string; icon: React.ElementType; group: string }[] = [
   { id: 'overview', label: 'Başlangıç', icon: Home, group: 'Genel' },
@@ -52,6 +54,7 @@ const NAV: { id: Page; label: string; icon: React.ElementType; group: string }[]
   { id: 'settings', label: 'Ayarlar', icon: Settings, group: 'Yönetim' },
   { id: 'studio', label: 'Ajan Stüdyosu', icon: Cpu, group: 'Yönetim' },
   { id: 'workflow', label: 'İş Akışları', icon: Activity, group: 'Operasyon' },
+  { id: 'mai01', label: 'MAI-01 Konnektör', icon: ShieldAlert, group: 'Yönetim' },
 ]
 
 const PAGE_IDS = NAV.map((n) => n.id)
@@ -173,6 +176,8 @@ export default function App() {
         return <StudioPage />
       case 'workflow':
         return <WorkflowPage />
+      case 'mai01':
+        return <Mai01Page />
       default:
         return <OverviewPage onStart={startTour} onGo={go} />
     }
