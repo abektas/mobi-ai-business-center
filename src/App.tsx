@@ -28,6 +28,7 @@ import { ReportsPage } from '@/components/pages/Reports'
 import { ChatPage } from '@/components/pages/Chat'
 import { SettingsPage } from '@/components/pages/Settings'
 import { SecurityPage } from '@/components/pages/Security'
+import LoginPage from '@/components/pages/Login'
 import { TourOverlay, TOUR_STEPS } from '@/components/Tour'
 import { useDemo } from '@/store/DemoStore'
 
@@ -70,6 +71,14 @@ function writeUrl(next: { page: Page; worker: string | null }) {
 
 export default function App() {
   const initial = readUrl()
+  const [isAuthenticated, setIsAuthenticated] = useState(() => {
+    if (typeof window === 'undefined') return false
+    return localStorage.getItem('mobi-auth') === '1'
+  })
+  const [selectedBusiness, setSelectedBusiness] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null
+    return localStorage.getItem('mobi-business') || null
+  })
   const [page, setPage] = useState<Page>(initial.page)
   const [workerId, setWorkerId] = useState<string | null>(initial.worker)
   const [open, setOpen] = useState(() => window.innerWidth >= 1024)
@@ -87,6 +96,19 @@ export default function App() {
     setOpen(false)
     window.scrollTo({ top: 0 })
   }, [])
+
+  if (!isAuthenticated) {
+    return (
+      <LoginPage
+        onLogin={(businessId) => {
+          localStorage.setItem('mobi-auth', '1')
+          localStorage.setItem('mobi-business', businessId)
+          setSelectedBusiness(businessId)
+          setIsAuthenticated(true)
+        }}
+      />
+    )
+  }
 
   const startTour = () => {
     setTour(0)
@@ -264,7 +286,13 @@ export default function App() {
             </span>
           </div>
           <button
-            onClick={() => setOpen(false)}
+            onClick={() => {
+              localStorage.removeItem('mobi-auth')
+              localStorage.removeItem('mobi-business')
+              setIsAuthenticated(false)
+              setSelectedBusiness(null)
+              setOpen(false)
+            }}
             className="w-full flex items-center gap-3 px-3 py-2 text-sm text-muted-foreground hover:bg-muted rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <LogOut size={16} /> Çıkış

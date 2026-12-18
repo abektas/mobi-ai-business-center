@@ -10,6 +10,22 @@ const browser = await puppeteer.launch({
 const page = await browser.newPage()
 await page.setViewport({ width: 1440, height: 1000 })
 
+// ---------- Giriş ----------
+await page.goto(BASE, { waitUntil: 'networkidle2' })
+const isLogin = await page.evaluate(() => !!document.querySelector('#login-password'))
+if (isLogin) {
+  await page.type('#login-password', 'demo123')
+  await page.select('#business-select', 'b-1')
+  const clicked = await page.evaluate(() => {
+    const els = [...document.querySelectorAll('button')]
+    const el = els.find((e) => e.textContent?.includes('İşletmeye gir'))
+    if (!el) return false
+    el.click()
+    return true
+  })
+  await new Promise((r) => setTimeout(r, 500))
+}
+
 const pages = ['overview', 'dashboard', 'workers', 'tasks', 'approvals', 'memory', 'reports', 'security', 'settings']
 
 const report = []
