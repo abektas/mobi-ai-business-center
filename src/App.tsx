@@ -18,6 +18,7 @@ import {
   PlayCircle,
   RefreshCw,
   AlertCircle,
+  AlertTriangle,
   Cpu,
 } from 'lucide-react'
 import { OverviewPage } from '@/components/pages/Overview'
@@ -34,12 +35,14 @@ import { SecurityPage } from '@/components/pages/Security'
 import LoginPage from '@/components/pages/Login'
 import WorkflowPage from '@/components/pages/Workflow'
 import StudioPage from '@/components/pages/Studio'
+import HealthPage from '@/components/pages/Health'
+import EventSecurityPage from '@/components/pages/EventSecurity'
 import { TourOverlay, TOUR_STEPS } from '@/components/Tour'
 import { useDemo } from '@/store/DemoStore'
 
 type Page =
   | 'overview' | 'dashboard' | 'workers' | 'tasks' | 'approvals'
-  | 'memory' | 'reports' | 'chat' | 'security' | 'settings' | 'studio' | 'workflow' | 'mai01'
+  | 'memory' | 'reports' | 'chat' | 'security' | 'settings' | 'studio' | 'workflow' | 'health' | 'event-security' | 'mai01'
 
 const NAV: { id: Page; label: string; icon: React.ElementType; group: string }[] = [
   { id: 'overview', label: 'Başlangıç', icon: Home, group: 'Genel' },
@@ -54,7 +57,9 @@ const NAV: { id: Page; label: string; icon: React.ElementType; group: string }[]
   { id: 'settings', label: 'Ayarlar', icon: Settings, group: 'Yönetim' },
   { id: 'studio', label: 'Ajan Stüdyosu', icon: Cpu, group: 'Yönetim' },
   { id: 'workflow', label: 'İş Akışları', icon: Activity, group: 'Operasyon' },
-  { id: 'mai01', label: 'MAI-01 Konnektör', icon: ShieldAlert, group: 'Yönetim' },
+  { id: 'health', label: 'Sistem Sağlığı', icon: ShieldCheck, group: 'Yönetim' },
+  { id: 'event-security', label: 'Olay ve Güvenlik', icon: AlertTriangle, group: 'Yönetim' },
+  { id: 'mai01', label: 'MAI-01 Kontrol', icon: AlertCircle, group: 'Yönetim' },
 ]
 
 const PAGE_IDS = NAV.map((n) => n.id)
@@ -176,6 +181,10 @@ export default function App() {
         return <StudioPage />
       case 'workflow':
         return <WorkflowPage />
+      case 'health':
+        return <HealthPage />
+      case 'event-security':
+        return <EventSecurityPage />
       case 'mai01':
         return <Mai01Page />
       default:

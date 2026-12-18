@@ -567,6 +567,22 @@ try {
   record('İş akışı: durum rozetleri var', t.includes('Tamamlandı') || t.includes('Devam ediyor') || t.includes('Beklemede'))
   record('İş akışı: koşul görünür', t.includes('onay') || t.includes('Koşul'))
 
+  // ---------- 33. Sistem Sağlığı -----------
+  await page.goto(BASE + '/?page=health', { waitUntil: 'networkidle2' })
+  t = await textOf()
+  record('Sağlık: genel durum gösteriliyor', t.includes('Genel durum') && t.includes('Bileşenler'))
+  record('Sağlık: Hermes bileşeni var', t.includes('Hermes Agent'))
+  record('Sağlık: MAI-01 bileşeni var', t.includes('MAI-01 PDP'))
+  record('Sağlık: sürüm bilgisi var', t.includes('Sürüm') && t.includes('1.0.0'))
+  record('Sağlık: hassas bilgi yok', !t.includes('customer_name') && !t.includes('credit_card') && !t.includes('message_content'))
+
+  // ---------- 34. Olay ve Güvenlik Merkezi -----------
+  await page.goto(BASE + '/?page=event-security', { waitUntil: 'networkidle2' })
+  t = await textOf()
+  record('Güvenlik: olay akışı gösteriliyor', t.includes('Olay akışı') && t.includes('Zaman'))
+  record('Güvenlik: Danışman durdurma kartsı var', t.includes('Danışman durdurma kuralı'))
+  record('Güvenlik: MAI-01 R09 işleniyor', t.includes('MAI-01 R09') || t.includes('R09'))
+
   await page.setViewport({ width: 390, height: 844 })
   for (const p of ['overview', 'security', 'workers']) {
     await page.goto(BASE + '/?page=' + p, { waitUntil: 'networkidle2' })
