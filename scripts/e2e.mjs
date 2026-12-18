@@ -86,6 +86,7 @@ try {
   await clickText('Reddet')
   t = await textOf()
   record('Reddet akışı çalışıyor', t.includes('reddedildi'), 'karar geçmişi güncellendi')
+  record('Onay Merkezi: bekleme süresi görünür', t.includes('saat önce') || t.includes('dk önce'))
 
   // ---------- 4. Görev detayı ----------
   await page.goto(BASE + '/?page=tasks', { waitUntil: 'networkidle2' })

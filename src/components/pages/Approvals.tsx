@@ -13,6 +13,24 @@ const RISK_VARIANT: Record<string, 'secondary' | 'warning' | 'destructive'> = {
   high: 'destructive',
 }
 
+function waitTime(requestedAt: string): string {
+  const diff = Date.now() - new Date(requestedAt).getTime()
+  const minutes = Math.floor(diff / 60000)
+  if (minutes < 1) return 'Şimdi'
+  if (minutes < 60) return `${minutes} dk önce`
+  const hours = Math.floor(minutes / 60)
+  return `${hours} saat önce`
+}
+
+function processTime(requestedAt: string, decidedAt: string | null): string {
+  if (!decidedAt) return '—'
+  const diff = new Date(decidedAt).getTime() - new Date(requestedAt).getTime()
+  const minutes = Math.floor(diff / 60000)
+  if (minutes < 1) return '<1 dk'
+  if (minutes < 60) return `${minutes} dk`
+  return `${Math.floor(minutes / 60)} sa`
+}
+
 export function ApprovalsPage() {
   const { approvals, approve, reject, advisorStop } = useDemo()
   const [notice, setNotice] = useState('')
@@ -92,6 +110,9 @@ export function ApprovalsPage() {
                   <div className="flex items-center gap-2 shrink-0">
                     <Badge variant={RISK_VARIANT[a.risk]}>{RISK_LABELS[a.risk]}</Badge>
                     <Badge variant="warning">{STATUS_LABELS[a.status]}</Badge>
+                    <Badge variant="secondary" className="text-xs">
+                      {waitTime(a.requestedAt)}
+                    </Badge>
                   </div>
                 </div>
 
@@ -164,12 +185,13 @@ export function ApprovalsPage() {
                 <TableHead className="text-right">Tutar</TableHead>
                 <TableHead className="text-right">Durum</TableHead>
                 <TableHead className="text-right">Karar</TableHead>
+                <TableHead className="text-right">Süre</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {decided.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center text-muted-foreground py-6">
+                  <TableCell colSpan={6} className="text-center text-muted-foreground py-6">
                     Henüz karar verilmedi.
                   </TableCell>
                 </TableRow>
@@ -193,6 +215,9 @@ export function ApprovalsPage() {
                           day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
                         })}`
                       : ''}
+                  </TableCell>
+                  <TableCell className="text-right text-muted-foreground text-xs whitespace-nowrap">
+                    {processTime(a.requestedAt, a.decidedAt)}
                   </TableCell>
                 </TableRow>
               ))}
