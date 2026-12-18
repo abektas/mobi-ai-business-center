@@ -4,7 +4,7 @@
 **Durum:** `PROPOSAL` — kullanıcı onayı bekliyor
 **Tarih:** 2026-12-15
 **Kod tabanı referansı:** `mobi-ai-business-center@0bc40b3` (canlı prototip), `mobi-ai-workers@work/mobi-ai-architecture-review` (politika motoru)
-**Doğrulanan Hermes sürümü:** Hermes Agent v1.0.3 (2026.9.24) · stable · local `0d1146454c1f` · Linux, OS kullanıcısı `selam` (uid 1000)
+**Doğrulanan Hermes sürümü:** Hermes Agent v0.23.1 (2026-12-18) · stable · lokal `~/.hermes` (git) · Linux, OS kullanıcısı `selam` (uid 1000)
 
 > Bu belge kod yazmaz. Yalnızca mimariyi, sınırları ve kararları tanımlar.
 > Her kararın gerekçesi ve en az bir alternatifi `adr.md` dosyasındadır.
@@ -99,19 +99,21 @@ için tek veritabanı kullanılır.
 
 ### 2.2 Gerekçe — Hermes'in profil izolasyonu neden yeterli değil
 
-Hermes v1.0.3'te yapılan doğrulama (2026-12-15, bu makine):
+### 2.2 Gerekçe — Hermes'in profil izolasyonu neden yeterli değil
 
-| Bulgu | Durum | Kanıt |
+Hermes v0.23.1'de yapılan doğrulama (2026-12-18, bu makine):
+
+| Bulgular | Değer | Kanıt |
 |---|---|---|
-| Profil başına ayrı `state.db` | **VAR** (v0.23.1'de yoktu) | `/home/selam/.hermes/profiles/{beyin,cindenalsat,kod,ocr}/state.db` dosyaları ayrı ayrı mevcut |
-| Profil başına ayrı kanban veritabanı | **YOK** | Tek dosya: `~/.hermes/kanban.db` — tüm profiller aynı tahtayı görür |
-| Profil başına ayrı MCP kimlik bilgisi dizini | **YOK** | Tek dizin: `~/.hermes/mcp-tokens/` — OAuth tokenları paylaşımlı |
-| Profiller arası OS kullanıcı ayrımı | **YOK** | Tüm profiller `selam` (uid 1000) altında koşar |
-| Container/VM ayrımı | **YOK** (varsayılan) | Docker kurulu ama profil başına otomatik izolasyon yok |
+| Veritabanı | Tek ve paylaşılan `state.db` | `/home/selam/.hermes/state.db` (1.1 GB), tüm profil ve session kaydı tek yerde |
+| Oturum ismi | Tüm sessionlar `profile_name='default'` | `state.db` `sessions` tablosu |
+| MCP kimlik bilgisi | Tek ve paylaşılan dizin | `~/.hermes/mcp-tokens/` — tüm profillerce erişilebilir |
+| Görev tahtası | Tek ve paylaşılan `kanban.db` | `~/.hermes/kanban.db` — tüm profiller aynı tahtayı görür |
+| İşletim sistemi kullanıcısı | Tek | Tüm profiller `selam` (uid 1000) altında koşar |
+| Container / VM | Yok (varsayılan) | Docker kurulu ama profil başına otomatik izolasyon yok |
+| Profil sayısı | 13 (ayrı `config.yaml`, `.env`, `skills/`) | `/home/selam/.hermes/profiles/` — sadece yapılandırma ayrımı, veri ayrımı yok |
 
-Sonuç: Hermes profilleri **oturum/memory ayrımı** sağlar, **güvenlik sınırı** sağlamaz.
-Paylaşımlı `kanban.db` ve paylaşımlı token dizini, tek bir profil ele geçirildiğinde diğer
-müşterilerin görev akışına ve kimlik bilgilerine yatay hareket imkânı verir.
+Sonuç: Hermes profilleri oturum/memory ayrımı sağlar, **güvenlik sınırı sağlamaz**. Paylaşımlı `kanban.db` ve paylaşımlı token dizini, tek bir profil ele geçirildiğinde diğer müşterilerin görev akışına ve kimlik bilgilerine yatay hareket imkânı verir.
 
 Bu yüzden ayrıştırma **OS seviyesinde** yapılır:
 

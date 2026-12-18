@@ -87,9 +87,7 @@ kova-per-tenant bunu tek komuta indirir. Nesne depolamada yol öneki ile ayrış
 
 ## ADR-004 — Hermes haberleşmesi: konnektör + CLI/webhook
 
-**Bağlam.** Hermes v1.0.3'te tenant kapsamlı, kimlik doğrulamalı bir görev REST API'si **yok**
-(`hermes --help` çıktısında böyle bir komut bulunmuyor). Var olanlar: `hermes -z`, `hermes send`,
-`hermes webhook`, `hermes gateway` (WebSocket), `hermes kanban`, `hermes proxy`.
+**Bağlam.** Hermes v0.23.1'de tenant kapsamlı, kimlik doğrulamalı bir görev REST API'si **yok** (`hermes --help` çıktısında böyle bir komut bulunmuyor). Var olanlar: `hermes -z`, `hermes send`, `hermes webhook`, `hermes gateway` (WebSocket), `hermes kanban`, `hermes proxy`.
 
 **Seçenekler.**
 
