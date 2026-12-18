@@ -30,13 +30,14 @@ import { ChatPage } from '@/components/pages/Chat'
 import { SettingsPage } from '@/components/pages/Settings'
 import { SecurityPage } from '@/components/pages/Security'
 import LoginPage from '@/components/pages/Login'
+import WorkflowPage from '@/components/pages/Workflow'
 import StudioPage from '@/components/pages/Studio'
 import { TourOverlay, TOUR_STEPS } from '@/components/Tour'
 import { useDemo } from '@/store/DemoStore'
 
 type Page =
   | 'overview' | 'dashboard' | 'workers' | 'tasks' | 'approvals'
-  | 'memory' | 'reports' | 'chat' | 'security' | 'settings' | 'studio'
+  | 'memory' | 'reports' | 'chat' | 'security' | 'settings' | 'studio' | 'workflow'
 
 const NAV: { id: Page; label: string; icon: React.ElementType; group: string }[] = [
   { id: 'overview', label: 'Başlangıç', icon: Home, group: 'Genel' },
@@ -50,6 +51,7 @@ const NAV: { id: Page; label: string; icon: React.ElementType; group: string }[]
   { id: 'chat', label: 'İletişim', icon: MessageCircle, group: 'Yönetim' },
   { id: 'settings', label: 'Ayarlar', icon: Settings, group: 'Yönetim' },
   { id: 'studio', label: 'Ajan Stüdyosu', icon: Cpu, group: 'Yönetim' },
+  { id: 'workflow', label: 'İş Akışları', icon: Activity, group: 'Operasyon' },
 ]
 
 const PAGE_IDS = NAV.map((n) => n.id)
@@ -169,6 +171,8 @@ export default function App() {
         return <SettingsPage />
       case 'studio':
         return <StudioPage />
+      case 'workflow':
+        return <WorkflowPage />
       default:
         return <OverviewPage onStart={startTour} onGo={go} />
     }

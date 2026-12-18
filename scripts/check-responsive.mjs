@@ -1,7 +1,7 @@
 import puppeteer from 'puppeteer-core'
 
 const BASE = 'http://localhost:4173'
-const pages = ['overview', 'dashboard', 'workers', 'tasks', 'approvals', 'memory', 'reports', 'security', 'chat', 'settings', 'studio']
+const pages = ['overview', 'dashboard', 'workers', 'tasks', 'approvals', 'memory', 'reports', 'security', 'chat', 'settings', 'studio', 'workflow']
 const viewports = [
   ['mobil 390', 390, 844],
   ['tablet 820', 820, 1180],

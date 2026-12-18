@@ -559,6 +559,13 @@ try {
   record('Stüdyo: 8. adım sürüm ve yayın', t.includes('8. Sürüm ve yayın'))
   record('Stüdyo: yayında durumu', t.includes('Yayında'))
 
+  // ---------- 32. İş akışı görünümü ----------
+  await page.goto(BASE + '/?page=workflow', { waitUntil: 'networkidle2' })
+  t = await textOf()
+  record('İş akışı: 3 düğümlü akış görünür', t.includes('Teklif talebi alındı') && t.includes('Fiyat kontrolü') && t.includes('Müşteriye gönderim'))
+  record('İş akışı: durum rozetleri var', t.includes('Tamamlandı') || t.includes('Devam ediyor') || t.includes('Beklemede'))
+  record('İş akışı: koşul görünür', t.includes('onay') || t.includes('Koşul'))
+
   await page.setViewport({ width: 390, height: 844 })
   for (const p of ['overview', 'security', 'workers']) {
     await page.goto(BASE + '/?page=' + p, { waitUntil: 'networkidle2' })
