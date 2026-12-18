@@ -252,7 +252,31 @@ Kural: gönderilen her veri alanının amacı, saklama süresi, erişim yetkisi 
 | Konnektör + Cloudflare Tunnel | Kabul | Konnektör bakımı gerekir; altı uç test edilmeli |
 | Model yönlendirme: yerel varsayılan, sınıf tabanlı | Kabul | Donanımı yetersiz müşteride `restricted` sınıfı için donanım veya bulut onayı gerekir |
 | Merkezi erişim: süreli destek erişimi | Kabul | 4 saat / kapsam sınırlı, müşteri onaylı, oturum kayıtlı |
-| `owner` iki kişi kuralı | Açık soru | KOBİ'de uygulanabilirliği henüz belirsiz |
+| `owner` iki kişi kuralı | Karar verildi — iki farklı kullanıcının onayı zorunlu (Modül 7, simülasyonda kodla karşılanıyor) | Tek kullanıcının kendi talebini onaylayamaması; KOBİ uyarlaması değerlendirilmeli |
+| Gerçek Cloudflare hesabı / API anahtarı | Açık — kullanıcıdan toplanmamış | Cloudflare Tunnel + Access gerçek ortamda test edilemiyor; yalnızca simülasyon modu |
+| MAI-01 PDP canlı ortam testi | Açık — müşteri VPS/yerel sunucuda çalıştırılmamış | Fail-closed DENY gerçek PDP'ye karşı doğrulanmamış; bağlantı kesintisi davranışı onaylanmamış |
+
+### 9.1 Modül 7 — Gerçek ortam hazırlığı: risk giderme kararı
+
+**Yönetici kararı (`owner` iki-kişi kuralı):** Kritik işlemlerin onaylanması için **iki farklı kullanıcının onayı gerekir**. Tek kullanıcı kendi işlem talebini onaylayamaz veya reddedemez; onay kaydı en az iki farklı `userId` ile tamamlanana kadar görev `pending` olarak bekler. Bu kural Modül 7 kapsamında simülasyon modunda koda yansıtılmıştır (`src/lib/task-api.ts`, `TaskApi.approveTask` / `rejectTask`; iki farklı kullanıcı onayı gerektirir).
+
+Risk giderme durumu:
+
+| Risk | Giderme eylemi | Durum |
+|---|---|---|
+| Gerçek Cloudflare hesabı / API anahtarı yok | Gerçek testten önce 9.2'deki bilgiler kullanıcıdan toplanacak; cloudflared kurulumu kullanıcı onaylı | Açık — gerçek ortam geçişi bekiyor |
+| MAI-01 PDP canlı ortamda test edilmemiş | Müşteri ortamında MAI-01 PDP çalıştırılıp S-01…S-12 saldırı/politikası senaryoları tekrar edilecek; bağlantı yoksa fail-closed DENY kuralı devam eder | Açık — gerçek müşteri ortamı gerekli |
+| Owner iki-kişi kuralı | İki farklı kullanıcı onayı zorunlu kılındı; simülasyon modunda kodla uygulandı ve test kapsamına alındı | Kapalı — karar verildi, koda yansıtıldı |
+
+### 9.2 Gerçek Cloudflare testine geçiş için kullanıcıdan alınacak bilgiler
+
+Gerçek Cloudflare ortamına geçişte yöneticiden / müşteri yetkisinden aşağıdaki bilgiler alınacaktır. Bu bilgiler **kaynak koduna, loglara veya istemci tarafına yazılmayacaktır** (mimari kural 7):
+
+1. **Cloudflare API token** — cloudflared tünelinin oluşturulması/yönetimi ve Tunnel API erişimi için.
+2. **Cloudflare Access uygulama ID** — Business Center kullanıcısının müşteri ortamına erişimini denetleyen Access uygulamasının kimliği.
+3. **Tenant domain** — MAI-01 PDP erişim adresi, ör. `ma01.<musteri>.mobiaigw.example.com`.
+
+Bu bilgilerle izin verilen altı uç (`/v1/policy/decide`, `/v1/tasks`, `/v1/tasks/{id}`, `/v1/tasks/{id}/cancel`, `/v1/events`, `/v1/health`) ve fail-closed davranışı gerçek ortamda doğrulanmalıdır.
 
 ## 10. Güvenlik kuralları (görünmez, değişmez)
 

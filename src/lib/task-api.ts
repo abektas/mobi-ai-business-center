@@ -39,6 +39,7 @@ export interface Task {
   pdpAuditReference: string | null
   approvalReference: string | null
   approvalStatus: 'pending' | 'approved' | 'rejected' | null
+  approvalVotes: TaskVote[]
   cancelledAt: string | null
   cancelledBy: string | null
   auditLog: AuditEntry[]
@@ -49,6 +50,13 @@ export interface AuditEntry {
   actor: string
   action: string
   result: string
+}
+
+/** Simülasyon modunda onay kaydı: kim, ne zaman, hangi karar verdi. */
+export interface TaskVote {
+  userId: string
+  at: string
+  decision: 'approved' | 'rejected'
 }
 
 export interface CreateTaskRequest {
@@ -87,9 +95,14 @@ function now(): string {
 export class TaskApi {
   private pdp: PDPConnector
   private store: TaskStore
+  private readonly simulationMode: boolean
 
-  constructor(pdp: PDPConnector) {
+  constructor(
+    pdp: PDPConnector,
+    options?: { simulationMode?: boolean },
+  ) {
     this.pdp = pdp
+    this.simulationMode = options?.simulationMode ?? false
     this.store = { tasks: new Map() }
   }
 
@@ -130,6 +143,7 @@ export class TaskApi {
         pdpAuditReference: decision.audit_reference,
         approvalReference: decision.approval_reference,
         approvalStatus: 'pending',
+        approvalVotes: [],
         cancelledAt: null,
         cancelledBy: null,
         auditLog: [
@@ -164,6 +178,7 @@ export class TaskApi {
       pdpAuditReference: decision.audit_reference,
       approvalReference: null,
       approvalStatus: null,
+      approvalVotes: [],
       cancelledAt: null,
       cancelledBy: null,
       auditLog: [
@@ -300,6 +315,106 @@ export class TaskApi {
     }
     this.store.tasks.set(taskId, cancelledTask)
     return { ok: true, error: null, source: cancelDecision.source }
+  }
+
+  // ---------- İnsan onayı — owner iki-kişi kuralı (simülasyon modu) ----------
+
+  /**
+   * Bekleyen bir REQUIRE_APPROVAL görevi üzerine oylama yapar.
+   * Kural (simülasyon modunda zorunlu):
+   *  - Aynı kullanıcı aynı görevi iki kez oylayamaz.
+   *  - Tek bir 'rejected' oyu görevi reddeder.
+   *  - 'approved' sadece iki farklı kullanıcının onayında olur;
+   *    tek onay durumunda görev 'pending' olarak bekler.
+   */
+  voteOnApproval(
+    taskId: string,
+    approverUserId: string,
+    decision: 'approved' | 'rejected',
+  ): { ok: boolean; error: string | null; source: 'local' } {
+    const task = this.store.tasks.get(taskId)
+    if (!task) {
+      return { ok: false, error: 'Görev bulunamadı', source: 'local' }
+    }
+    // Tenant yalıtımı: başka tenant'ın görevi onaylanamaz
+    if (task.tenantId !== this.pdp.tenantId) {
+      return {
+        ok: false,
+        error: 'Yetkisiz erişim: başka tenant\'a ait görev',
+        source: 'local',
+      }
+    }
+    // Yalnızca bekleyen insan-onaylı görevler oylenebilir
+    if (task.pdpDecision !== 'REQUIRE_APPROVAL' || task.approvalStatus !== 'pending') {
+      return {
+        ok: false,
+        error: 'Bu görev için onay beklenmiyor veya zaten karar verilmiştir',
+        source: 'local',
+      }
+    }
+    if (!approverUserId || approverUserId.length === 0) {
+      return { ok: false, error: 'Onaylayan kullanıcı kimliği gerekli', source: 'local' }
+    }
+    // Aynı kullanıcı aynı görevi iki kez oylayamaz
+    if (task.approvalVotes.some((v) => v.userId === approverUserId)) {
+      return {
+        ok: false,
+        error: 'Aynı kullanıcı aynı görevi iki kez onaylayamaz',
+        source: 'local',
+      }
+    }
+
+    const stamp = now()
+    const vote: TaskVote = { userId: approverUserId, at: stamp, decision }
+    const votes = [...task.approvalVotes, vote]
+
+    const uniqueApprovers = new Set(
+      votes.filter((v) => v.decision === 'approved').map((v) => v.userId),
+    )
+
+    let newStatus: Task['approvalStatus'] = 'pending'
+    if (decision === 'rejected') {
+      // Tek bir ret yeterlidir: onay akışı durdurulur.
+      newStatus = 'rejected'
+    } else if (this.simulationMode) {
+      // Owner iki-kişi kuralı: iki farklı kullanıcının onayı gerekir.
+      if (uniqueApprovers.size >= 2) newStatus = 'approved'
+    } else {
+      newStatus = 'approved'
+    }
+
+    const updated: Task = {
+      ...task,
+      approvalVotes: votes,
+      approvalStatus: newStatus,
+      decidedAt: newStatus !== 'pending' ? stamp : task.decidedAt,
+      decidedBy: newStatus !== 'pending' ? approverUserId : task.decidedBy,
+      auditLog: [
+        ...task.auditLog,
+        {
+          at: stamp,
+          actor: approverUserId,
+          action: `task.approval.${decision}`,
+          result: `P_APPROVAL_${decision.toUpperCase()}: ${uniqueApprovers.size}/2 onay`,
+        },
+      ],
+    }
+    this.store.tasks.set(taskId, updated)
+    return { ok: true, error: null, source: 'local' }
+  }
+
+  approveTask(
+    taskId: string,
+    approverUserId: string,
+  ): { ok: boolean; error: string | null; source: 'local' } {
+    return this.voteOnApproval(taskId, approverUserId, 'approved')
+  }
+
+  rejectTask(
+    taskId: string,
+    approverUserId: string,
+  ): { ok: boolean; error: string | null; source: 'local' } {
+    return this.voteOnApproval(taskId, approverUserId, 'rejected')
   }
 
   // ---------- Test / sıfırlama yardımcıları ----------

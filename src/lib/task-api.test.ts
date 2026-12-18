@@ -238,4 +238,116 @@ describe('TaskApi', () => {
     assert.strictEqual(apiA.getStoreSnapshot().length, 1)
     assert.strictEqual(apiB.getStoreSnapshot().length, 1)
   })
+
+  describe('Owner iki-kişi kuralı — simülasyon modu (TaskApi.voteOnApproval)', () => {
+    function requireApprovalTask(api: TaskApi) {
+      globalThis.fetch = () => Promise.resolve(requireApprovalDecision())
+      return api.createTask({ ...baseReq, requestedBy: 'kullanici-1' })
+    }
+
+    it('İki farklı kullanıcı onayı → görev approved olur', async () => {
+      const pdp = new PDPConnector({ baseUrl, tenantId: tenantA, agentId: agentA })
+      const api = new TaskApi(pdp, { simulationMode: true })
+      const task = (await requireApprovalTask(api)).task!
+      assert.strictEqual(task.approvalStatus, 'pending')
+
+      const first = api.approveTask(task.id, 'owner-a')
+      assert.strictEqual(first.ok, true)
+      assert.strictEqual(api.getTask(task.id, 'owner-a')!.approvalStatus, 'pending')
+
+      const second = api.approveTask(task.id, 'owner-b')
+      assert.strictEqual(second.ok, true)
+
+      const updated = api.getTask(task.id, 'owner-a')!
+      assert.strictEqual(updated.approvalStatus, 'approved')
+      assert.strictEqual(updated.approvalVotes.length, 2)
+      assert.ok(updated.approvalVotes.some((v) => v.userId === 'owner-a' && v.decision === 'approved'))
+      assert.ok(updated.approvalVotes.some((v) => v.userId === 'owner-b' && v.decision === 'approved'))
+    })
+
+    it('Aynı kullanıcı aynı görevi iki kez onaylayamaz → hata, görev pending kalır', async () => {
+      const pdp = new PDPConnector({ baseUrl, tenantId: tenantA, agentId: agentA })
+      const api = new TaskApi(pdp, { simulationMode: true })
+      const task = (await requireApprovalTask(api)).task!
+
+      assert.strictEqual(api.approveTask(task.id, 'owner-a').ok, true)
+      assert.strictEqual(api.getTask(task.id, 'x')!.approvalStatus, 'pending')
+
+      const second = api.approveTask(task.id, 'owner-a')
+      assert.strictEqual(second.ok, false)
+      assert.ok(second.error)
+      assert.strictEqual(second.error, 'Aynı kullanıcı aynı görevi iki kez onaylayamaz')
+      assert.strictEqual(api.getTask(task.id, 'x')!.approvalStatus, 'pending')
+      assert.strictEqual(api.getTask(task.id, 'x')!.approvalVotes.length, 1)
+    })
+
+    it('Tek bir onay yeterli değildir → görev pending olarak bekler', async () => {
+      const pdp = new PDPConnector({ baseUrl, tenantId: tenantA, agentId: agentA })
+      const api = new TaskApi(pdp, { simulationMode: true })
+      const task = (await requireApprovalTask(api)).task!
+
+      assert.strictEqual(api.approveTask(task.id, 'owner-a').ok, true)
+      assert.strictEqual(api.getTask(task.id, 'x')!.approvalStatus, 'pending')
+    })
+
+    it('Tek bir ret yeterlidir → görev rejected olur', async () => {
+      const pdp = new PDPConnector({ baseUrl, tenantId: tenantA, agentId: agentA })
+      const api = new TaskApi(pdp, { simulationMode: true })
+      const task = (await requireApprovalTask(api)).task!
+
+      assert.strictEqual(api.rejectTask(task.id, 'owner-a').ok, true)
+      assert.strictEqual(api.getTask(task.id, 'x')!.approvalStatus, 'rejected')
+    })
+
+    it('Karar verildikten sonra yeni oy kabul edilmez', async () => {
+      const pdp = new PDPConnector({ baseUrl, tenantId: tenantA, agentId: agentA })
+      const api = new TaskApi(pdp, { simulationMode: true })
+      const task = (await requireApprovalTask(api)).task!
+
+      assert.strictEqual(api.rejectTask(task.id, 'owner-a').ok, true)
+      const late = api.approveTask(task.id, 'owner-b')
+      assert.strictEqual(late.ok, false)
+      assert.ok(late.error)
+      assert.strictEqual(api.getTask(task.id, 'x')!.approvalStatus, 'rejected')
+    })
+
+    it('Başka tenant’ın görevi bu tenant’ın API’sında görünmez', async () => {
+      globalThis.fetch = () => Promise.resolve(requireApprovalDecision())
+      const pdpA = new PDPConnector({ baseUrl, tenantId: tenantA, agentId: agentA })
+      const apiA = new TaskApi(pdpA, { simulationMode: true })
+      const pdpB = new PDPConnector({ baseUrl, tenantId: tenantB, agentId: agentA })
+      const apiB = new TaskApi(pdpB, { simulationMode: true })
+
+      const task = (await apiA.createTask({ ...baseReq, requestedBy: 'kullanici-1' })).task!
+      assert.strictEqual(apiB.getTask(task.id, 'owner-b'), null)
+      assert.strictEqual(apiB.getStoreSnapshot().length, 0)
+
+      // apiB'nin kendi tenant'ına ait bekleyen görevi onay akışına girer
+      const ownTask = (await apiB.createTask({ ...baseReq, requestedBy: 'kullanici-1' })).task!
+      assert.strictEqual(apiB.approveTask(ownTask.id, 'owner-b').ok, true)
+      assert.strictEqual(apiB.getTask(ownTask.id, 'owner-b')!.approvalStatus, 'pending')
+    })
+
+    it('REQUIRE_APPROVAL dışı görev onay akışına girmez', async () => {
+      globalThis.fetch = () => Promise.resolve(allowDecision())
+      const pdp = new PDPConnector({ baseUrl, tenantId: tenantA, agentId: agentA })
+      const api = new TaskApi(pdp, { simulationMode: true })
+      const task = (await api.createTask({ ...baseReq, requestedBy: 'kullanici-1' })).task!
+      assert.strictEqual(task.pdpDecision, 'ALLOW')
+
+      const result = api.approveTask(task.id, 'owner-a')
+      assert.strictEqual(result.ok, false)
+      assert.ok(result.error)
+    })
+
+    it('Simülasyon modu dışında tek onay yeterlidir', async () => {
+      globalThis.fetch = () => Promise.resolve(requireApprovalDecision())
+      const pdp = new PDPConnector({ baseUrl, tenantId: tenantA, agentId: agentA })
+      const api = new TaskApi(pdp) // simulationMode: false
+      const task = (await requireApprovalTask(api)).task!
+
+      assert.strictEqual(api.approveTask(task.id, 'owner-a').ok, true)
+      assert.strictEqual(api.getTask(task.id, 'x')!.approvalStatus, 'approved')
+    })
+  })
 })
