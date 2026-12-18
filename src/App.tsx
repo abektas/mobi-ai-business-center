@@ -17,6 +17,7 @@ import {
   PlayCircle,
   RefreshCw,
   AlertCircle,
+  Cpu,
 } from 'lucide-react'
 import { OverviewPage } from '@/components/pages/Overview'
 import { DashboardPage } from '@/components/pages/Dashboard'
@@ -29,12 +30,13 @@ import { ChatPage } from '@/components/pages/Chat'
 import { SettingsPage } from '@/components/pages/Settings'
 import { SecurityPage } from '@/components/pages/Security'
 import LoginPage from '@/components/pages/Login'
+import StudioPage from '@/components/pages/Studio'
 import { TourOverlay, TOUR_STEPS } from '@/components/Tour'
 import { useDemo } from '@/store/DemoStore'
 
 type Page =
   | 'overview' | 'dashboard' | 'workers' | 'tasks' | 'approvals'
-  | 'memory' | 'reports' | 'chat' | 'security' | 'settings'
+  | 'memory' | 'reports' | 'chat' | 'security' | 'settings' | 'studio'
 
 const NAV: { id: Page; label: string; icon: React.ElementType; group: string }[] = [
   { id: 'overview', label: 'Başlangıç', icon: Home, group: 'Genel' },
@@ -47,6 +49,7 @@ const NAV: { id: Page; label: string; icon: React.ElementType; group: string }[]
   { id: 'security', label: 'Güvenlik ve Kontrol', icon: ShieldCheck, group: 'Yönetim' },
   { id: 'chat', label: 'İletişim', icon: MessageCircle, group: 'Yönetim' },
   { id: 'settings', label: 'Ayarlar', icon: Settings, group: 'Yönetim' },
+  { id: 'studio', label: 'Ajan Stüdyosu', icon: Cpu, group: 'Yönetim' },
 ]
 
 const PAGE_IDS = NAV.map((n) => n.id)
@@ -164,6 +167,8 @@ export default function App() {
         return <ChatPage />
       case 'settings':
         return <SettingsPage />
+      case 'studio':
+        return <StudioPage />
       default:
         return <OverviewPage onStart={startTour} onGo={go} />
     }

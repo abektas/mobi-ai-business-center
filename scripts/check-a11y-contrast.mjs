@@ -26,7 +26,7 @@ if (isLogin) {
   await new Promise((r) => setTimeout(r, 500))
 }
 
-const pages = ['overview', 'dashboard', 'workers', 'tasks', 'approvals', 'memory', 'reports', 'security', 'settings']
+const pages = ['overview', 'dashboard', 'workers', 'tasks', 'approvals', 'memory', 'reports', 'security', 'settings', 'studio', 'chat']
 
 const report = []
 for (const p of pages) {
