@@ -2,9 +2,9 @@
 
 **Aşama:** D-01 Tasarım · **Durum:** `READY_FOR_INDEPENDENT_REVIEW` · **Tarih:** 2026-12-19
 **Kaynak görev:** `docs/tasks/mai01-d01-guvenilir-sunucu-mimarisi-tasarim-gorevi.md`
-**Revizyon görevi:** `docs/tasks/mai01-d01-r11-critical-contract-closure-task.md` (R11-1…R11-4)
+**Revizyon görevi:** `docs/tasks/mai01-d01-r12-final-blocker-closure-task.md` (R12-1…R12-4)
 **İzlenebilirlik:** GÜV-01…GÜV-08 (güvenlik denetim raporu) → bu tasarımın kapatma mekanizmaları
-**Revizyon kapsamı:** R11-1 RFC 8785/JCS kesin doğruluğu, R11-2 Tenant-per-DB kimlik/veri bütünlüğü, R11-3 13 görev güvenli rollback/fail-closed, R11-4 Audit bütünlüğü/anahtar sahipliği
+**Revizyon kapsamı:** R12-1 JCS/RFC 8785 somut örnek düzeltmesi, R12-2 tenant_id kolonu zorunluluğu/FK tutarlılığı, R12-3 rollback PROHIBITED temizleme, R12-4 audit kilidi PROHIBITED
 
 ---
 
@@ -92,7 +92,7 @@ Bu tasarım:
 | Hermes Konnektörü | Tenant VPS'inde | Dar REST yüzeyi (6 uç), mTLS, PDP onayı şartıyla Hermes çağrısı | PDP onayı olmadan Hermes'e dokunmaz |
 | Hermes Agent | Tenant VPS'inde (izole container) | AI çalışan yürütme ortamı | Konnektör aracılığıyla; doğrudan API/DB erişimi yok |
 | Kontrol Düzlemi DB | Merkezi (Mobi AI) | Tenant meta verisi, lisans, sürüm, sağlık, faturalama meta | **Müşteri içeriği YOK** — data-boundary.md §2-§5 |
-| Tenant DB (PostgreSQL) | Tenant VPS'inde | Görev, onay, iş akışı, şirket hafızası, belge, audit, idempotency | Tenant-per-DB izolasyon (RLS yok; tenant_id kolonu opsiyonel) |
+|| Tenant DB (PostgreSQL) | Tenant VPS'inde | Görev, onay, iş akışı, şirket hafızası, belge, audit, idempotency | Tenant-per-DB izolasyon (RLS yok; tenant_id kolonu **zorunlu**, `tenant_identity`'ye FK) |
 | Vault | Tenant VPS'inde | Kimlik bilgisi kasası (read-only enjeksiyon) | İşçi/insan kimlik bilgilerini görmez |
 
 ---
@@ -164,7 +164,7 @@ Bu tasarım:
 
 ### 4.1 Veritabanı Şeması (PostgreSQL, tenant-scoped)
 
-**R3-1 Karar:** Her tenant **kendi ayrı PostgreSQL veritabanı/instance**'ını çalıştırır (tenant başına VPS/container). Bu, MAI-01'in "her müşteri kendi VPS/yerel ortamında izole çalışır" ilkesiyle doğrudan uyumludur. **RLS kullanılmaz** — tek tenant verisi olduğu için tenant_id kolonu bile opsiyoneldir. Uygulama kodu tenant filtresi yazmaz; izolasyon veritabanı seviyesinde garanti edilir.
+**R3-1 Karar:** Her tenant **kendi ayrı PostgreSQL veritabanı/instance**'ını çalıştırır (tenant başına VPS/container). Bu, MAI-01'in "her müşteri kendi VPS/yerel ortamında izole çalışır" ilkesiyle doğrudan uyumludur. **RLS kullanılmaz** — tek tenant verisi olduğu için tenant_id kolonu **zorunludur** ve `tenant_identity` tablosuna FK verir. Uygulama kodu tenant filtresi yazmaz; izolasyon veritabanı seviyesinde garanti edilir.
 
 | Tablo | Anahtar | Hassasiyet | Saklama | Amaç |
 |---|---|---|---|---|
@@ -401,7 +401,7 @@ Her Tenant VPS/Container:
 |---|---|---|
 | `{"a": null, "b": 1}` | `{"a":null,"b":1}` | `null` kalır; anahtar sıralı; boşluk yok |
 | `{"x": "caf\u00e9", "y": "cafe\u0301"}` | `{"x":"caf\u00e9","y":"cafe\u0301"}` | NFC (`é` = U+00E9) vs NFD (`e` + U+0301) **farklı kalır**; normalizasyon YOK |
-| `{"n": 1e10, "m": 0.0000001}` | `{"m":1e-7,"n":1e10}` | Bilimsel gösterim **izinlidir**; anahtar sıralı (`m` < `n`); boşluk yok |
+| `{"n": 1e10, "m": 0.0000001}` | `{"m":1e-7,"n":10000000000}` | Bilimsel gösterim **izinlidir**; JCS (RFC 8785) sayılar ECMAScript NumberToString ile serileştirir → `1e10` → `10000000000`; anahtar sıralı (`m` < `n`); boşluk yok |
 
 **İstek (API → PDP) — İmzalı, tam bağlam:**
 ```json
@@ -844,7 +844,7 @@ CREATE INDEX ON audit_log (tenant_id, seq);
 - **Üyelik/yetki değişimi:** `tenant_memberships` / `human_authorities` UPDATE → bekleyen `approval_requests` için `voter_id` geçersizse oylar iptal, `decision='revoked'`; aktif token/session `jti` blacklist + revocation version check
 
 ### E4 — Audit Bütünlüğü (güçlendirilmiş, R9-4)
-- **Eşzamanlı yazma kilidi:** `audit_log` INSERT'te tenant başına sıralılık için `pg_advisory_xact_lock(tenant_id_hash)`; veya `INSERT ... ON CONFLICT DO NOTHING` + `prev_hash` hesaplama trigger `BEFORE INSERT` (serializable etkisi)
+- **Eşzamanlı yazma kilidi:** `audit_log` INSERT'te tenant başına sıralılık için `pg_advisory_xact_lock(tenant_id_hash)`; veya `INSERT ... ON CONFLICT DO NOTHING` + `prev_hash` hesaplama trigger `BEFORE INSERT` (serializable etkisi). **Kilit kaldırılamaz (PROHIBITED / YASAK)** — eşzamanlı yazımlarda zincir bütünlüğü riske atar.
 - **Hash chain tek başına WORM/immutability DEĞİL:** uygulama runtime rolü `INSERT` yapabilir; geçmiş kayıtları değiştirme/silme yetkisi **yok** (`REVOKE UPDATE, DELETE`); ancak root/DBA yine de değiştirebilir
 - **Harici imzalı checkpoint/export:** Günlük `GET /api/audit/export` → imzalı JSONL (Ed25519, **tenant_audit_signing_key**); bağımsız doğrulama için `verify_audit_export(file, tenant_audit_public_key)` araç sağlanır
 - **Anahtar sahipliği/rotasyon/tenant ayrımı/merkezi ele geçirilme:** İmzalama anahtarı tenant başına ayrı (Vault `tenant/{id}/tenant_audit_signing_key`); rotasyon 90 gün; merkezi sistem ele geçirilse bile tenant audit export'ları **tenant_audit_signing_key** ile bağımsız doğrulanabilir

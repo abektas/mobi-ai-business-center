@@ -1,28 +1,28 @@
 # MAI-01 D-01 — Uygulama Parçalama Planı (Implementation Breakdown)
 
-**Kaynak tasarım:** `docs/architecture/mai01-trusted-server-and-data-architecture.md` (revizyon: `READY_FOR_INDEPENDENT_REVIEW` — R2-1…R2-6 + R3-1…R3-6 + R4-1…R4-6 + R5-1…R5-6 + R6-1…R6-6 + R7-1…R7-6 + R8-1…R8-6 + R9-1…R9-8 + R10-1…R10-8 + R11-1…R11-4)
-**Revizyon görevi:** `docs/tasks/mai01-d01-r11-critical-contract-closure-task.md` (R11-1…R11-4)
+**Kaynak tasarım:** `docs/architecture/mai01-trusted-server-and-data-architecture.md` (revizyon: `READY_FOR_INDEPENDENT_REVIEW` — R2-1…R2-6 + R3-1…R3-6 + R4-1…R4-6 + R5-1…R5-6 + R6-1…R6-6 + R7-1…R7-6 + R8-1…R8-6 + R9-1…R9-8 + R10-1…R10-8 + R11-1…R11-4 + R12-1…R12-4)
+**Revizyon görevi:** `docs/tasks/mai01-d01-r12-final-blocker-closure-task.md` (R12-1…R12-4)
 **Bağımlılık zinciri:** D-01 → D-02 → D-03 → D-04 → D-05 → D-06 → D-07 → D-08
-**Kural:** Her görev bağımsız, test edilebilir, geri alınabilir. `main`'e merge YOK. Sadece `feature/mai01-d01-r11-critical-contract-closure` branch'inde dokümantasyon.
+**Kural:** Her görev bağımsız, test edilebilir, geri alınabilir. `main`'e merge YOK. Sadece `feature/mai01-d01-r12-final-blocker-closure` branch'inde dokümantasyon.
 
 ---
 
-## Genel Bakış (R11 Revizyonda Güncellenmiş)
+## Genel Bakış (R12 Revizyonda Güncellenmiş)
 
-| Görev | Bağımlılık | Tahmini Çaba | Öncelik | R11 Revizyon Etkisi |
+| Görev | Bağımlılık | Tahmini Çaba | Öncelik | R12 Revizyon Etkisi |
 |---|---|---|---|---|
-| D-01.1 Proje iskeleti, config, CI/CD | — | 3 gün | P0 | Mock guard, PROPOSAL referansları, **R11-3 rollback table** |
-| D-01.2 Tenant DB şeması + migrasyon iskeleti | D-01.1 | 3 gün | P0 | **R11-2: tenant_identity CHECK constraint, FK tam, nullability; tenant başına ayrı DB (RLS yok); tenant-local outbound kanal; merkezi doğrudan DB erişimi yok** |
+| D-01.1 Proje iskeleti, config, CI/CD | — | 3 gün | P0 | Mock guard, PROPOSAL referansları, **R12-3 rollback PROHIBITED temizleme** |
+| D-01.2 Tenant DB şeması + migrasyon iskeleti | D-01.1 | 3 gün | P0 | **R12-2: tenant_id kolonu zorunlu, tenant_identity CHECK constraint, FK tam; tenant başına ayrı DB (RLS yok); tenant-local outbound kanal; merkezi doğrudan DB erişimi yok** |
 | D-01.3 Kimlik/oturum API (OIDC + HttpOnly cookie) | D-01.1 | 4 gün | P0 | Revocation version check, MFA koşulları (E5) |
 | D-01.4 API Gateway + Middleware | D-01.1, D-01.3 | 4 gün | P0 | Tenant-context (tenant-local outbound kanal), CSRF, idempotency (E2), revocation check (E5) |
-| D-01.5 PDP Konnektörü (EdDSA JWS, fail-closed) | D-01.1, D-01.4 | 5 gün | P0 | **R11-1: EdDSA tek algoritma, JWS header 3/payload 17, payload_hash kanonik JSON (RFC 8785/JCS somut örnekler), policy_version, key rotation/JWKS, clock skew, negatif test matrisi** |
-| D-01.6 Görev/Onay/Event API (tenant DB, idempotency) | D-01.2, D-01.4, D-01.5 | 6 gün | P0 | **E1: agent_keys (public key only, R11-4), E2: idempotency (request_hash), E3: onay akışı (decision_hash, PDP nihai karar, SERIALIZABLE)** |
-| D-01.7 Danışman Durdurma API (human_authority + MFA + PDP R09) | D-01.5, D-01.6 | 3 gün | P0 | **R11-2, R11-4: human_authority tablo, MFA, PDP R09 release, break_glass, owner/agent/servis hesabı reddi** |
-| D-01.8 Audit Log + Seq/Hash/Event_Hash + Bağımsız İmzalı Export | D-01.2, D-01.6 | 4 gün | P1 | **R11-4: seq monotonik + head atomik (event_hash), pg_advisory_xact_lock/serializable, tenant_audit_signing_key, harci export; private key Vault-only** |
-| D-01.9 Secret Yönetimi (Vault, rotasyon, tenant ayrımı) | D-01.1 | 2 gün | P1 | tenant_audit_signing_key, agent_keys, PDP keys tenant ayrımı, **R11-4 private key Vault-only** |
+| D-01.5 PDP Konnektörü (EdDSA JWS, fail-closed) | D-01.1, D-01.4 | 5 gün | P0 | **R12-1: EdDSA tek algoritma, JWS header 3/payload 17, payload_hash kanonik JSON (RFC 8785/JCS somut örnek düzeltildi: 1e10→10000000000), policy_version, key rotation/JWKS, clock skew, negatif test matrisi** |
+| D-01.6 Görev/Onay/Event API (tenant DB, idempotency) | D-01.2, D-01.4, D-01.5 | 6 gün | P0 | **E1: agent_keys (public key only, R12-4), E2: idempotency (request_hash), E3: onay akışı (decision_hash, PDP nihai karar, SERIALIZABLE)** |
+| D-01.7 Danışman Durdurma API (human_authority + MFA + PDP R09) | D-01.5, D-01.6 | 3 gün | P0 | **R12-2, R12-4: human_authority tablo, MFA, PDP R09 release, break_glass, owner/agent/servis hesabı reddi** |
+| D-01.8 Audit Log + Seq/Hash/Event_Hash + Bağımsız İmzalı Export | D-01.2, D-01.6 | 4 gün | P1 | **R12-4: seq monotonik + head atomik (event_hash), pg_advisory_xact_lock PROHIBITED/kalır, tenant_audit_signing_key, harci export; private key Vault-only** |
+| D-01.9 Secret Yönetimi (Vault, rotasyon, tenant ayrımı) | D-01.1 | 2 gün | P1 | tenant_audit_signing_key, agent_keys, PDP keys tenant ayrımı, **R12-4 private key Vault-only** |
 | D-01.10 Gözlemlenebilirlik (metrics, logging, tracing) | D-01.1 | 2 gün | P1 | DEGRADED_MODE metric, advisor_stop_active, audit_chain_broken, seq gap alert |
 | D-01.11 Güvenlik Sertleştirme (CSP, HSTS, CORS, headers) | D-01.4 | 1 gün | P1 | Mock guard production fail, PROPOSAL referans kuralı |
-| D-01.12 Test Stratejisi ve Negatif Test Paketi | Tümü | 4 gün | P0 | **R11-1…R11-4 negatif test matrisleri entegre; R11-1 JCS somut örnekler, R11-2 tenant DB/CHECK constraint, R11-3 rollback PROHIBITED, R11-4 audit/key ownership** |
+| D-01.12 Test Stratejisi ve Negatif Test Paketi | Tümü | 4 gün | P0 | **R12-1…R12-4 negatif test matrisleri entegre; R12-1 JCS somut örnek (1e10→10000000000), R12-2 tenant DB/CHECK constraint, R12-3 rollback PROHIBITED, R12-4 audit kilidi PROHIBITED** |
 | D-01.13 Dağıtım Otomasyonu (docker-compose, kurulum) | Tümü | 3 gün | P1 | Production mock guard, tenant-local DB provisioning, PROPOSAL referansları |
 
 Toplam: ~42 gün (tek kişi), paralelleştirilebilir kısımlar ile ~28 güne indirgenebilir.
@@ -60,7 +60,7 @@ Toplam: ~42 gün (tek kişi), paralelleştirilebilir kısımlar ile ~28 güne in
 
 ---
 
-## D-01.2 — Tenant DB Şeması + Migrasyon İskeleti (R2-1)
+## D-01.2 — Tenant DB Şeması + Migrasyon İskeleti (R12-2)
 
 **Kapsam:**
 - PostgreSQL 16 + `pgcrypto` + `uuid-ossp` — **her tenant ayrı instance/veritabanı** (R2-1)
@@ -195,7 +195,7 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
 
 ---
 
-## D-01.5 — PDP Konnektörü (EdDSA JWS, fail-closed) (R11-1)
+## D-01.5 — PDP Konnektörü (EdDSA JWS, fail-closed) (R12-1)
 
 **Kapsam:**
 - `PdpClient` sınıfı:
@@ -324,7 +324,7 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
 
 ---
 
-## D-01.7 — Danışman Durdurma API (human_authority + MFA + PDP R09) (R11-2, R11-4)
+## D-01.7 — Danışman Durdurma API (human_authority + MFA + PDP R09) (R12-2, R12-4)
 
 **Kapsam:**
 - `POST /api/advisor-stop/apply`:
@@ -382,7 +382,7 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
 
 ---
 
-## D-01.8 — Audit Log + Seq/Hash/Event_Hash + Bağımsız İmzalı Export (R11-4)
+## D-01.8 — Audit Log + Seq/Hash/Event_Hash + Bağımsız İmzalı Export (R12-4)
 
 **Kapsam:**
 - `audit_log` tablosu (§4.1, §6.2): `seq` + `prev_hash` trigger (`BEFORE INSERT`)
@@ -428,7 +428,7 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
 
 ---
 
-## D-01.9 — Secret Yönetimi (Vault, rotasyon, tenant ayrımı, R11-4)
+## D-01.9 — Secret Yönetimi (Vault, rotasyon, tenant ayrımı, R12-4)
 
 **Kapsam:**
 - HashiCorp Vault (tenant VPS'inde, dev mode değil, production config)
@@ -515,7 +515,7 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
 
 ---
 
-## D-01.12 — Test Stratejisi ve Negatif Test Paketi (R11-1…R11-4)
+## D-01.12 — Test Stratejisi ve Negatif Test Paketi (R12-1…R12-4)
 
 **Kapsam:**
 - Birim testler (vitest): her modül, mock PDP/DB/Vault
@@ -607,21 +607,21 @@ D-01.1
 
 ---
 
-## Geri Dönüş Planı (Her Görev İçin) — R11-3 PROHIBITED / YASAK
+## Geri Dönüş Planı (Her Görev İçin) — R12-3 PROHIBITED / YASAK
 
 | Görev | Geri Dönüş |
 |---|---|
 | D-01.1 | `git checkout main` + `docker-compose down` (volume koruyarak) |
-| D-01.2 | `pg_dump` + migrasyon `DOWN` |
+| D-01.2 | `pg_dump` + `restore.sh` (migrasyon `DOWN` **PROHIBITED / YASAK**) |
 | D-01.3 | Cookie isimleri değiştir, eski cookie `Max-Age=0` ile sil |
 | D-01.4 | Middleware sırasını `app.ts`'de devre dışı bırakma (**PROHIBITED / YASAK**) |
-| D-01.5 | `PdpClient` mock implementation'a geç (config bayrağı) |
-| D-01.6 | Route'ları `app.ts`'de disable et |
+| D-01.5 | `PdpClient` mock implementation'a geç (config bayrağı) (**PROHIBITED / YASAK** — PDP mock fallback güvenlik zayıflatır) |
+| D-01.6 | Route'ları `app.ts`'de disable et (**PROHIBITED / YASAK** — endpoint kapatma güvenlik zayıflatır) |
 | D-01.7 | `advisor_stop` middleware'ini bypass etma (**PROHIBITED / YASAK**) |
 | D-01.8 | Trigger `DROP TRIGGER`, `audit_log` `REVOKE` kaldır (**PROHIBITED / YASAK**) |
 | D-01.9 | Vault configini dev mode'a çevir, env var fallback (**PROHIBITED / YASAK**) |
 | D-01.10 | Metrics endpoint'ini kapat |
-| D-01.11 | CSP `report-only` moduna al |
+| D-01.11 | CSP `report-only` moduna al (**PROHIBITED / YASAK** — CSP zayıflatma güvenlik zayıflatır) |
 | D-01.12 | Testleri `skip` et (**PROHIBITED / YASAK**) |
 | D-01.13 | `docker-compose down` (volume koruyarak) |
 
@@ -641,4 +641,4 @@ D-01.1
 
 ---
 
-**Durum:** `DESIGN_READY_FOR_REVIEW` — R11-1…R11-4 uygulandı. Kod yazılmadı, altyapı değiştirilmedi.
+**Durum:** `DESIGN_READY_FOR_REVIEW` — R12-1…R12-4 uygulandı. Kod yazılmadı, altyapı değiştirilmedi.
