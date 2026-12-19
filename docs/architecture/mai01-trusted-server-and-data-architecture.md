@@ -2,9 +2,9 @@
 
 **Aşama:** D-01 Tasarım · **Durum:** `READY_FOR_INDEPENDENT_REVIEW` · **Tarih:** 2026-12-19
 **Kaynak görev:** `docs/tasks/mai01-d01-guvenilir-sunucu-mimarisi-tasarim-gorevi.md`
-**Revizyon görevi:** `docs/tasks/mai01-d01-r7-contract-closure-task.md` (R7-1…R7-6)
+**Revizyon görevi:** `docs/tasks/mai01-d01-r8-evidence-closure-task.md` (R8-1…R8-6)
 **İzlenebilirlik:** GÜV-01…GÜV-08 (güvenlik denetim raporu) → bu tasarımın kapatma mekanizmaları
-**Revizyon kapsamı:** R7-1 PDP JWS header/payload sözleşmesi (header 3, payload 17), R7-2 Danışman stop release (human_authority+MFA+PDP R09 tek yol), R7-3 Tenant-per-DB/RLS temizliği, R7-4 Fail-closed rollback (tüm bypass yasak), R7-5 Audit/WORM/append-only ayrımı, R7-6 Belge arası tam tutarlılık
+**Revizyon kapsamı:** R8-1 PDP JWS header 3 / payload 17 claim örneği, R8-2 Tenant-per-DB şema bütünlüğü (FK temizliği), R8-3 Rollback güvenli sözleşme, R8-4 Audit/WORM/tenant_audit_signing_key tutarlılığı, R8-5 Belge biçimi/çapraz kontrol, R8-6 Kanıt raporu
 
 ---
 
@@ -92,7 +92,7 @@ Bu tasarım:
 | Hermes Konnektörü | Tenant VPS'inde | Dar REST yüzeyi (6 uç), mTLS, PDP onayı şartıyla Hermes çağrısı | PDP onayı olmadan Hermes'e dokunmaz |
 | Hermes Agent | Tenant VPS'inde (izole container) | AI çalışan yürütme ortamı | Konnektör aracılığıyla; doğrudan API/DB erişimi yok |
 | Kontrol Düzlemi DB | Merkezi (Mobi AI) | Tenant meta verisi, lisans, sürüm, sağlık, faturalama meta | **Müşteri içeriği YOK** — data-boundary.md §2-§5 |
-|| Tenant DB (PostgreSQL) | Tenant VPS'inde | Görev, onay, iş akışı, şirket hafızası, belge, audit, idempotency | Tenant-per-DB izolasyon (RLS yok; tenant_id kolonu opsiyonel) |
+| Tenant DB (PostgreSQL) | Tenant VPS'inde | Görev, onay, iş akışı, şirket hafızası, belge, audit, idempotency | Tenant-per-DB izolasyon (RLS yok; tenant_id kolonu opsiyonel) |
 | Vault | Tenant VPS'inde | Kimlik bilgisi kasası (read-only enjeksiyon) | İşçi/insan kimlik bilgilerini görmez |
 
 ---
@@ -395,7 +395,6 @@ Her Tenant VPS/Container:
 {
   "iss": "mobi-platform-pdp",
   "aud": "business-center-api",
-  "kid": "pdp-key-2026-12",
   "jti": "uuid-v4-decision",
   "request_id": "uuid-v4 (istekle birebir)",
   "tenant_id": "uuid",
@@ -542,7 +541,7 @@ Tarayıcı JWT'si bulunmayan ajan kaynaklı olaylarda tenant/agent kimliği güv
 ```sql
 CREATE TABLE agent_keys (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  tenant_id UUID NOT NULL,  -- tenant-local identity (implicit via DB instance)
   agent_id UUID NOT NULL,
   key_id TEXT NOT NULL,                    -- Key ID (JWS kid ile eşleşir)
   public_key BYTEA NOT NULL,               -- Ed25519 public key
@@ -584,7 +583,7 @@ Doğrulama: imza (agent_keys.public_key) + `occurred_at` ±10 dk (sunucu saati) 
 - Idempotency kaydı request/body hash ile bağlanır:
 ```sql
 CREATE TABLE idempotency_keys (
-  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  tenant_id UUID NOT NULL,  -- tenant-local identity (implicit via DB instance)
   key TEXT NOT NULL,                    -- Idempotency-Key header
   request_hash BYTEA NOT NULL,          -- SHA-256(canonical_json(method+path+body))
   response JSONB NOT NULL,              -- ilk yanıtın kopyası (status, headers, body)
@@ -640,7 +639,7 @@ CREATE INDEX ON idempotency_keys (tenant_id, expires_at);
 ```sql
 CREATE TABLE audit_log (
   id BIGSERIAL PRIMARY KEY,
-  tenant_id UUID NOT NULL REFERENCES tenants(id),
+  tenant_id UUID NOT NULL,  -- tenant-local identity (implicit via DB instance)
   seq BIGINT NOT NULL,                    -- Tenant başına monotonik artan sıra (head)
   prev_hash BYTEA NOT NULL,               -- SHA-256(prev_row || current_row_without_hash)
   event_hash BYTEA NOT NULL,              -- SHA-256(prev_hash || canonical_event_without_hash)
@@ -670,7 +669,7 @@ CREATE INDEX ON audit_log (tenant_id, seq);
 - Uygulama runtime rolü `INSERT` yapabilir; geçmiş kayıtları değiştirme/silme yetkisi **yok** (`REVOKE UPDATE, DELETE ON audit_log FROM app_runtime`)
 - Ancak root/DBA/postgres superuser yine de değiştirebilir → hash chain tek başına WORM **değildir**
 - **Harici imzalı checkpoint/export (R7-5.3):** Günlük `GET /api/audit/export` → imzalı JSONL (Ed25519, **tenant'a ait bağımsız `tenant_audit_signing_key` ile**); `Content-Disposition: attachment; filename="audit-<tenant>-<from>-<to>.jsonl.sig"`; bağımsız doğrulama için `verify_audit_export(file, tenant_audit_public_key)` araç sağlanır
-- **Anahtar sahipliği/rotasyon/tenant ayrımı/merkezi ele geçirilme:** İmzalama anahtarı tenant başına ayrı (Vault `tenant/{id}/tenant_audit_signing_key`); rotasyon 90 gün; merkezi sistem ele geçirilse (kontrol düzlemi anahtarı çalınır) bile tenant audit export'ları **tenant audit signing key** ile bağımsız doğrulanabilir
+- **Anahtar sahipliği/rotasyon/tenant ayrımı/merkezi ele geçirilme:** İmzalama anahtarı tenant başına ayrı (Vault `tenant/{id}/tenant_audit_signing_key`); rotasyon 90 gün; merkezi sistem ele geçirilse (kontrol düzlemi anahtarı çalınır) bile tenant audit export'ları **tenant_audit_signing_key** ile bağımsız doğrulanabilir
 - **Reddedilen işlemler/guvenlik hataları:** PDP `deny`, 403, 401, imza hatası, replay denemesi, tenant izolasyon bypass denemesi → `audit_log` INSERT (`decision='deny'`, `rule_id='TENANT_ISOLATION_BYPASS_ATTEMPT'` vb.)
 
 **Negatif testler (R7-5):**
@@ -811,8 +810,8 @@ CREATE INDEX ON audit_log (tenant_id, seq);
 ### E4 — Audit Bütünlüğü (güçlendirilmiş)
 - **Eşzamanlı yazma kilidi:** `audit_log` INSERT'te tenant başına sıralılık için `pg_advisory_xact_lock(tenant_id_hash)`; veya `INSERT ... ON CONFLICT DO NOTHING` + `prev_hash` hesaplama trigger `BEFORE INSERT` (serializable etkisi)
 - **Hash chain tek başına WORM/immutability DEĞİL:** uygulama runtime rolü `INSERT` yapabilir; geçmiş kayıtları değiştirme/silme yetkisi **yok** (`REVOKE UPDATE, DELETE`); ancak root/DBA yine de değiştirebilir
-- **Harici imzalı checkpoint/export:** Günlük `GET /api/audit/export` → imzalı JSONL (Ed25519, **tenant audit signing key**); bağımsız doğrulama için `verify_audit_export(file, tenant_audit_public_key)` araç sağlanır
-- **Anahtar sahipliği/rotasyon/tenant ayrımı/merkezi ele geçirilme:** İmzalama anahtarı tenant başına ayrı (Vault `tenant/{id}/audit_signing_key`); rotasyon 90 gün; merkezi sistem ele geçirilse bile tenant audit export'ları **tenant audit signing key** ile bağımsız doğrulanabilir
+- **Harici imzalı checkpoint/export:** Günlük `GET /api/audit/export` → imzalı JSONL (Ed25519, **tenant_audit_signing_key**); bağımsız doğrulama için `verify_audit_export(file, tenant_audit_public_key)` araç sağlanır
+- **Anahtar sahipliği/rotasyon/tenant ayrımı/merkezi ele geçirilme:** İmzalama anahtarı tenant başına ayrı (Vault `tenant/{id}/tenant_audit_signing_key`); rotasyon 90 gün; merkezi sistem ele geçirilse bile tenant audit export'ları **tenant_audit_signing_key** ile bağımsız doğrulanabilir
 - **Reddedilen işlemler/guvenlik hataları:** PDP `deny`, 403, 401, imza hatası, replay denemesi, tenant izolasyon bypass denemesi → `audit_log` INSERT (`decision='deny'`, `rule_id='TENANT_ISOLATION_BYPASS_ATTEMPT'` vb.)
 
 ### E5 — Oturum ve Yetki İptali

@@ -385,11 +385,11 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
 - **R7-5.2 — Hash chain tek başına WORM/immutability DEĞİL:**
   - Uygulama runtime rolü `INSERT` yapabilir; geçmiş kayıtları değiştirme/silme yetkisi **yok** (`REVOKE UPDATE, DELETE ON audit_log FROM app_runtime`)
   - Ancak root/DBA/postgres superuser yine de değiştirebilir → hash chain tek başına WORM **değildir**
-- **R7-5.3 — Harci imzalı checkpoint/export (tenant audit signing key ile):**
+- **R7-5.3 — Harci imzalı checkpoint/export (tenant_audit_signing_key ile):**
   - Günlük `GET /api/audit/export` → imzalı JSONL (Ed25519, **tenant'a ait bağımsız anahtarla**); `Content-Disposition: attachment; filename="audit-<tenant>-<from>-<to>.jsonl.sig"`
   - Bağımsız doğrulama için `verify_audit_export(file, tenant_audit_public_key)` araç sağlanır
-  - **Anahtar sahipliği/rotasyon/tenant ayrımı/merkezi ele geçirilme:** İmzalama anahtarı tenant başına ayrı (Vault `tenant/{id}/audit_signing_key`); rotasyon 90 gün; merkezi sistem ele geçirilse (kontrol düzlemi anahtarı çalınır) bile tenant audit export'ları **tenant anahtarıyla bağımsız doğrulanabilir**
-- **Reddedilen işlemler/guvenlik hataları (E4):** PDP `deny`, 403, 401, imza hatası, replay denemesi, RLS bypass denemesi → `audit_log` INSERT (`decision='deny'`, `rule_id='RLS_BYPASS_ATTEMPT'` vb.)
+  - **Anahtar sahipliği/rotasyon/tenant ayrımı/merkezi ele geçirilme:** İmzalama anahtarı tenant başına ayrı (Vault `tenant/{id}/tenant_audit_signing_key`); rotasyon 90 gün; merkezi sistem ele geçirilse (kontrol düzlemi anahtarı çalınır) bile tenant audit export'ları **tenant_audit_signing_key** ile bağımsız doğrulanabilir
+- **Reddedilen işlemler/guvenlik hataları (E4):** PDP `deny`, 403, 401, imza hatası, replay denemesi, tenant izolasyon bypass denemesi → `audit_log` INSERT (`decision='deny'`, `rule_id='TENANT_ISOLATION_BYPASS_ATTEMPT'` vb.)
 - `audit_log` `UPDATE`/`DELETE` revoke (sadece `INSERT` izinli `app_runtime` rolü için)
 
 **Kabul Kriterleri:**
@@ -602,15 +602,15 @@ D-01.1
 | D-01.1 | `git checkout main` + `docker-compose down` (volume koruyarak) |
 | D-01.2 | `pg_dump` + migrasyon `DOWN` |
 | D-01.3 | Cookie isimleri değiştir, eski cookie `Max-Age=0` ile sil |
-|| D-01.4 | Middleware sırasını `app.ts`'de devre dışı bırakma (YASAK ÖRNEK) |
+| D-01.4 | Middleware sırasını `app.ts`'de devre dışı bırakma (YASAK ÖRNEK) |
 | D-01.5 | `PdpClient` mock implementation'a geç (config bayrağı) |
 | D-01.6 | Route'ları `app.ts`'de disable et |
-|| D-01.7 | `advisor_stop` middleware'ini bypass etma (YASAK ÖRNEK) |
-| D-01.8 | Trigger `DROP TRIGGER`, `audit_log` `REVOKE` kaldır |
-| D-01.9 | Vault configini dev mode'a çevir, env var fallback |
+| D-01.7 | `advisor_stop` middleware'ini bypass etma (YASAK ÖRNEK) |
+| D-01.8 | Trigger `DROP TRIGGER`, `audit_log` `REVOKE` kaldır (YASAK ÖRNEK) |
+| D-01.9 | Vault configini dev mode'a çevir, env var fallback (YASAK ÖRNEK) |
 | D-01.10 | Metrics endpoint'ini kapat |
 | D-01.11 | CSP `report-only` moduna al |
-| D-01.12 | Testleri `skip` et |
+| D-01.12 | Testleri `skip` et (YASAK ÖRNEK) |
 | D-01.13 | `docker-compose down` (volume koruyarak) |
 
 ---
