@@ -103,7 +103,7 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
 -- 7. tenant_id FK'si olmayan tablo oluşturma deneniyor → CI/CD şema testi FAIL
 ```
 
-**Geri Dönüş:** Migration `DOWN` güvenlik tablolarını **kaldırmaz** ve güvenlik kontrolünü **geri almaz** — `DOWN` çalıştırılması **YASAK** (`PROHIBITED`). Yedekten `restore.sh` ile geri yükleme. `DROP TABLE` / `DROP SCHEMA` üretim rollback yöntemi **DEĞİLDİR** (YASAK ÖRNEK).
+**Geri Dönüş:** Migration `DOWN` güvenlik kontrollerini geri almaz ve güvenlik yapısını bozabilir — `DOWN` çalıştırılması **YASAK** (`PROHIBITED`). Yedekten `restore.sh` ile geri yükleme. `DROP TABLE` / `DROP SCHEMA` üretim rollback yöntemi **DEĞİLDİR** (YASAK ÖRNEK).
 
 ---
 

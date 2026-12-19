@@ -817,7 +817,7 @@ CREATE INDEX ON audit_log (tenant_id, seq);
 
 | Adım | Ön Koşul | İzinli İşlem | Yasak İşlem | Veri Etkisi | Doğrulama | Başarısızlıkta Davranış |
 |---|---|---|---|---|---|---|
-| 1. Migration DOWN | `pg_dump` alındı, checksum doğrulandı | YOK (**YASAK**) | migration `DOWN` çalıştırılması (**PROHIBITED**) | Sadece şema; veri korunur | N/A | Migration DOWN çalıştırılmaya çalışılırsa işlem reddedilir (`PROHIBITED`); restore.sh kullanılmalı |
+| 1. Migration DOWN | `pg_dump` alındı, checksum doğrulandı | YOK (**YASAK**) | migration DOWN çalıştırılması **YASAK** (**PROHIBITED**) | Sadece şema; veri korunur | N/A | Migration DOWN çalıştırılmaya çalışılırsa işlem reddedilir (`PROHIBITED`); restore.sh kullanılmalı |
 | 2. Config rollback | Vault'tan eski config çekildi | YOK (**NO ROLLBACK — FAIL-CLOSED**) | Dev mode Vault, mock PDP config (**PROHIBITED**) | Config sadece | Config doğrulama (schema) | Config FAIL → startup FAIL (fail-closed) |
 | 3. PDP client rollback | Eski PDP client JAR/image hazır | YOK (**NO ROLLBACK — FAIL-CLOSED**) | Mock PDP'ye dönme, simülasyon bayrağı (**PROHIBITED**) | Sadece kod | PDP doğrulama PASS | PDP doğrulama FAIL → DEGRADED_MODE |
 | 4. Middleware rollback | Eski middleware bundle hazır | YOK (**NO ROLLBACK — FAIL-CLOSED**) | Güvenlik middleware atlama (auth, tenant, RLS, idempotency, revocation) (**PROHIBITED**) | Sadece kod | Middleware sıralama/func test | Middleware FAIL → startup FAIL |
