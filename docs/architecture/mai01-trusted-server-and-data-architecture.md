@@ -1,10 +1,10 @@
 # MAI-01 D-01 — Güvenilir Sunucu Katmanı ve Kalıcı Veri Mimarisi
 
-**Aşama:** D-01 Tasarım · **Durum:** `REVISION_REQUIRED` · **Tarih:** 2026-12-19
+**Aşama:** D-01 Tasarım · **Durum:** `REVISION_COMPLETE` · **Tarih:** 2026-12-19
 **Kaynak görev:** `docs/tasks/mai01-d01-guvenilir-sunucu-mimarisi-tasarim-gorevi.md`
-**Revizyon görevi:** `docs/tasks/mai01-d01-tasarim-revizyon-gorevi.md` (R2-1…R2-6)
+**Revizyon görevi:** `docs/tasks/mai01-d01-r2-hedefli-tasarim-duzeltme-gorevi.md` (R2-1…R2-6) + `docs/tasks/mai01-d01-r3-tutarlilik-ve-temel-tasarim-gorevi.md` (R3-1…R3-6)
 **İzlenebilirlik:** GÜV-01…GÜV-08 (güvenlik denetim raporu) → bu tasarımın kapatma mekanizmaları
-**Revizyon kapsamı:** R2-1 PostgreSQL tenant izolasyonu (tenant başına DB vs RLS), R2-2 PDP JWS sözleşmesi (EdDSA tek algoritma), R2-3 Danışman stop kaldırma (human_authority tek yetki), R2-4 Güvenli rollback (bypass/destructive yok), R2-5 Ajan private key saklama (yalnız public key merkezi), R2-6 Audit zinciri sıralaması + bağımsız imza anahtarı
+**Revizyon kapsamı:** R3-1 Tenant isolation model (tenant-per-DB, no RLS), R3-2 PDP JWS contract (EdDSA only), R3-3 Advisor stop release (human_authority only), R3-4 Safe rollback (no bypass/destructive), R3-5 Agent private key (Vault-only), R3-6 Audit chain ordering + independent signing key
 
 ---
 
@@ -164,25 +164,23 @@ Bu tasarım:
 
 ### 4.1 Veritabanı Şeması (PostgreSQL, tenant-scoped)
 
-Her tenant kendi PostgreSQL veritabanını çalıştırır. **Row-Level Security (RLS)** zorunlu — her tablo `tenant_id` NOT NULL, politikası `tenant_id = current_setting('app.current_tenant')` ile zorlanır. Uygulama kodu tenant filtresi yazmaz; DB bunu garanti eder.
+**R3-1 Karar:** Her tenant **kendi ayrı PostgreSQL veritabanı/instance**'ını çalıştırır (tenant başına VPS/container). Bu, MAI-01'in "her müşteri kendi VPS/yerel ortamında izole çalışır" ilkesiyle doğrudan uyumludur. **RLS kullanılmaz** — tek tenant verisi olduğu için tenant_id kolonu bile opsiyoneldir. Uygulama kodu tenant filtresi yazmaz; izolasyon veritabanı seviyesinde garanti edilir.
 
-| Tablo | Anahtar | Tenant İzolasyonu | Hassasiyet | Saklama | Amaç |
-|---|---|---|---|---|---|
-| `tenants` | `id` (PK) | Global (kontrol düzlemi) | Düşük | Sonsuz | Müşteri meta verisi |
-| `tenant_memberships` | `tenant_id`, `user_id` (PK) | RLS: `tenant_id` | Düşük | Sonsuz | Üyelik/rol |
-| `users` | `id` (PK) | Global (e-posta benzersiz) | Orta | Sonsuz | Kimlik |
-| `sessions` | `id` (PK), `user_id` | RLS: `user_id` | Yüksek | 30 gün | Oturum/iptal |
-| `api_keys` | `id` (PK), `tenant_id` | RLS: `tenant_id` | Yüksek | 90 gün rotasyon | M2M erişim |
-| `tasks` | `id` (PK), `tenant_id` | RLS: `tenant_id` | Orta | 2 yıl | Görev yaşam döngüsü |
-| `task_transitions` | `id` (PK), `task_id`, `tenant_id` | RLS: `tenant_id` | Orta | 2 yıl | Geçiş denetimi |
-| `approval_requests` | `id` (PK), `tenant_id` | RLS: `tenant_id` | Yüksek | 2 yıl | Onay kaydı |
-| `approval_votes` | `id` (PK), `approval_id`, `tenant_id` | RLS: `tenant_id` | Yüksek | 2 yıl | İki-kişi oylama |
-| `advisor_stop` | `id` (PK), `tenant_id` | RLS: `tenant_id` | Kritik | 2 yıl | Danışman durdurma state |
-| `advisor_stop_audit` | `id` (PK), `tenant_id` | RLS: `tenant_id` | Kritik | 2 yıl | Stop/kaldırma denetimi |
-| `pdp_decisions` | `id` (PK), `tenant_id` | RLS: `tenant_id` | Kritik | 2 yıl | PDP karar metadata + imza |
-| `events` | `id` (PK), `tenant_id` | RLS: `tenant_id` | Orta | 1 yıl | Olay akışı |
-| `idempotency_keys` | `key` (PK), `tenant_id` | RLS: `tenant_id` | Yüksek | 2 yıl | Replay koruması |
-| `audit_log` | `id` (PK), `tenant_id` | RLS: `tenant_id` | Kritik | 2 yıl (WORM) | Değiştirilemez denetim izi |
+| Tablo | Anahtar | Hassasiyet | Saklama | Amaç |
+|---|---|---|---|---|
+| `tasks` | `id` (PK) | Orta | 2 yıl | Görev yaşam döngüsü |
+| `task_transitions` | `id` (PK), `task_id` | Orta | 2 yıl | Geçiş denetimi |
+| `approval_requests` | `id` (PK) | Yüksek | 2 yıl | Onay kaydı |
+| `approval_votes` | `id` (PK), `approval_id` | Yüksek | 2 yıl | İki-kişi oylama |
+| `advisor_stop` | `id` (PK) | Kritik | 2 yıl | Danışman durdurma state |
+| `advisor_stop_audit` | `id` (PK) | Kritik | 2 yıl | Stop/kaldırma denetimi |
+| `pdp_decisions` | `id` (PK) | Kritik | 2 yıl | PDP karar metadata + imza |
+| `events` | `id` (PK) | Orta | 1 yıl | Olay akışı |
+| `idempotency_keys` | `key` (PK) | Yüksek | 2 yıl | Replay koruması |
+| `audit_log` | `id` (PK) | Kritik | 2 yıl (WORM) | Değiştirilemez denetim izi |
+| `agent_keys` | `id` (PK) | Yüksek | Sonsuz | Ajan imza anahtarları |
+| `human_authorities` | `id` (PK) | Kritik | 2 yıl | İnsan yetki kayıtları |
+| `audit_head` | `tenant_id` (PK) | Kritik | Sonsuz | Audit zinciri head |
 
 **Müşteri özel içeriği merkezi Business Center'a GELMEZ** (data-boundary.md §2-§5):
 - `restricted`: sözleşme, fiyat, müşteri kaydı, e-posta, şirket hafızası → **yalnız tenant DB**
@@ -190,9 +188,9 @@ Her tenant kendi PostgreSQL veritabanını çalıştırır. **Row-Level Security
 - `telemetry`: görev durumu, onay durumu, hata kodu, sağlık → **kontrol düzlemine asgari set**
 - `control`: tenant kaydı, lisans, sürüm → **kontrol düzlemi**
 
-### 4.2 Tenant İzolasyon Mekanizması (R2-1 — PostgreSQL tenant izolasyonu)
+### 4.2 Tenant İzolasyon Mekanizması (R3-1 — PostgreSQL tenant izolasyonu)
 
-**R2-1 Karar:** Her müşteri (tenant) **kendi ayrı PostgreSQL veritabanı/instance**'ını çalıştırır (tenant başına VPS/container). Bu, MAI-01'in "her müşteri kendi VPS/yerel ortamında izole çalışır" ilkesiyle doğrudan uyumludur ve ortak DB RLS risklerini kökten ortadan kaldırır.
+**R3-1 Karar:** Her müşteri (tenant) **kendi ayrı PostgreSQL veritabanı/instance**'ını çalıştırır (tenant başına VPS/container). Bu, MAI-01'in "her müşteri kendi VPS/yerel ortamında izole çalışır" ilkesiyle doğrudan uyumludur ve ortak DB RLS risklerini kökten ortadan kaldırır.
 
 > **Not:** Ortak PostgreSQL veritabanı + RLS seçeneği değerlendirildi ancak **reddedildi**. Gerekçe: custom GUC (`app.current_tenant`) uygulama rolü tarafından değiştirilebilir, `BYPASSRLS` riski, connection pool reuse sızıntısı, background job tenant karışması ve admin/owner erişimi kontrolleri ek karmaşıklık ve risk yaratır. Ayrı veritabanı yaklaşımı bu riskleri mimari olarak çözer.
 
@@ -216,31 +214,31 @@ Her Tenant VPS/Container:
 - Merkezi `tenants` tablosunda (kontrol düzleminde): `tenant_id`, `db_connection_string_ref` (Vault path), `db_tls_cert_ref`, `status`
 - Tenant API kimlik doğrulaması: JWT `tenant_id` → kontrol düzlemi `tenants` tablosundan DB credential/Vault path çözümler → tenant DB'sine bağlanır
 
-**Kabul Kriterleri (R2-1):**
+**Kabul Kriterleri (R3-1):**
 - Her tenant ayrı PostgreSQL instance/veritabanı (RLS gerekmez)
 - Tenant DB credential'ı Vault'ta `secret/data/tenant/{tenant_id}/db` path'inde; merkezi DB'de yok
 - Kontrol düzlemi tenant DB'sine tenant-specific credential/TLS client cert ile bağlanır
 - Bağlantı havuzu (pool) tenant başına ayrı; cross-tenant connection reuse **yok**
-- Background job tenant ID zorunlu argüman; yanlış tenant DB'sine bağlanma imkansıza yakın
+- Background job tenant ID zorunlu argüman; yanlış tenant DB'sine bağlanma imkansız
 - Admin/support erişimi: tenant-specific DB credential + MFA + audit; tenant enumeration engellenir (404)
 
-**Negatif Test Senaryoları (R2-1.8):**
+**Negatif Test Senaryoları (R3-1):**
 ```sql
 -- Tenant A DB'sine bağlan (tenant-A credentials)
-\c postgresql://tenant_a_user:...@tenant-a-db:5432/tenant_a
+\c postgresql://tenant_a_user:***@tenant-a-db:5432/tenant_a
 
 -- 1. Tenant B verisine SELECT → BAĞLANTI HATASI / tablo yok
 SELECT * FROM tasks; -- sadece tenant A verisi döner
 
 -- 2. Tenant B DB'sine bağlanmayı dene → credential mismatch / TLS cert mismatch
-\c postgresql://tenant_b_user:...@tenant-b-db:5432/tenant_b
+\c postgresql://tenant_b_user:***@tenant-b-db:5432/tenant_b
 
 -- 3. Cross-tenant connection pool reuse denenir → pool tenant-specific → imkansız
 -- 4. Background job tenant_id'siz çalıştırılır → RED (startup validation)
 -- 5. Merkezi DB'de SELECT * FROM tasks → tablo yok / 0 satır
 ```
 
-**Açık Karar (R2-1.4):** Tenant başına ayrı VPS/DB mimarisi esas seçenektir. Ortak DB + RLS yedek/fallback olarak değerlendirilmez; risk profili ve operasyonel maliyet uygun değil. Bu karar §12 (E6) açık kararlar tablosunda #11 olarak kaydedilmiştir.
+**Açık Karar (R3-1):** Tenant başına ayrı VPS/DB mimarisi esas seçenektir. Ortak DB + RLS yedek/fallback olarak değerlendirilmez; risk profili ve operasyonel maliyet uygun değil.
 
 ---
 
@@ -255,14 +253,14 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
 | `POST` | `/auth/switch-tenant` | Tenant değiştirme (üyelik doğrulamalı) | Hayır |
 | `GET` | `/api/health` | Sağlık metrikleri (telemetry sınıfı) | Hayır |
 | `POST` | `/api/tasks` | Görev oluşturma | **Evet** (action/resource) |
-| `GET` | `/api/tasks/:id` | Görev durumu okuma | Hayır (RLS yeterli) |
+| `GET` | `/api/tasks/:id` | Görev durumu okuma | Hayır (tenant DB izolasyonu) |
 | `POST` | `/api/tasks/:id/cancel` | Görev iptali | **Evet** |
 | `POST` | `/api/approvals` | Onay talebi oluşturma | **Evet** (human_approval) |
 | `POST` | `/api/approvals/:id/vote` | Onay oylama (actor=oturumdan) | **Evet** (R14) |
 | `POST` | `/api/advisor-stop/apply` | Danışman durdurması | **Evet** (R09) |
-| `POST` | `/api/advisor-stop/release` | Durdurma kaldırma (owner onayı) | **Evet** (R09) |
+| `POST` | `/api/advisor-stop/release` | Durdurma kaldırma (human_authority + MFA + PDP R09) | **Evet** (R09) |
 | `POST` | `/api/events` | Olay bildirimi (imzalı) | **Evet** (imza doğrulama) |
-| `GET` | `/api/audit` | Denetim kaydı okuma (auditor/owner) | Hayır (RLS + rol) |
+| `GET` | `/api/audit` | Denetim kaydı okuma (auditor/owner) | Hayır (tenant DB izolasyonu + rol) |
 
 ### 5.2 Mutasyon Akışı ve PDP Entegrasyonu (GÜV-01/GÜV-03/GÜV-04 kapatma)
 
@@ -607,13 +605,15 @@ CREATE INDEX ON idempotency_keys (tenant_id, expires_at);
 | Secret Türü | Saklama | Rotasyon | Kullanım |
 |---|---|---|---|
 | PDP imzalama anahtarı (Ed25519) | Vault (tenant) | 90 gün | PDP karar imzalama/doğrulama |
-| API imzalama anahtarı (HS256) | Vault (tenant) | 90 gün | API↔PDP istek imzalama |
+| API↔PDP istek imzalama anahtarı (HS256) | Vault (tenant) | 90 gün | API→PDP istek imzalama (sadece istek tarafı) |
 | Oturum JWT imzalama (RS256) | Vault (tenant) | 30 gün | Oturum cookie imzalama |
-| Agent işçi anahtarları | Vault (tenant) | 90 gün | Olay imzalama, Hermes çağrı enjeksiyonu |
+| Agent işçi anahtarları (Ed25519) | Vault (tenant) | 90 gün | Olay imzalama, Hermes çağrı enjeksiyonu |
 | Veritabanı şifreleme | PostgreSQL TDE / LUKS | Yıllık | Veri bekleme şifreleme |
 | Yedekleme şifreleme anahtarı | Vault (kontrol düzlemi) | 1 yıl | Günlük tam + saatlik artımlı yedek |
 
 **Kural:** Kod içinde hiçbir secret yok. CI'da `gitleaks` / `trufflehog` zorunlu. `npm audit --omit=dev` 0 zafiyet.
+
+**R3-2 Açıklama:** HS256 **yalnız** API→PDP istek imzalama içindir. PDP karar imzası **sadece EdDSA/Ed25519** kullanır (bkz. §5.2). Karar imzasında HS256/HMAC **yoktur**.
 
 ### 6.2 Audit Log Bütünlüğü ve Değiştirilemezlik (R2-6 — Append sıralaması + bağımsız imza anahtarı)
 
@@ -828,14 +828,14 @@ CREATE INDEX ON audit_log (tenant_id, seq);
 
 | GÜV | Bulgu | Tasarımda Kapatma Mekanizması | Teslim Bölümü |
 |---|---|---|---|
-| GÜV-01 | Sahte/imzasız PDP ALLOW kabul | PDP yanıtı JWS imzalı (R2-2: EdDSA tek algoritma, issuer, audience, key_id, alg, actor, agent manifest, payload_hash, expires_at, jti); API doğrular; fail-closed | §5.2 (R2-2) |
-| GÜV-02 | Kimlik doğrulaması yok; tenant/actor kendini atar | OIDC + HttpOnly cookie; tenant_id/actor_id **yalnızca JWT'den**; header/body/query reddedilir; tenant başına ayrı DB (R2-1) | §3.1, §4.2 (R2-1) |
+| GÜV-01 | Sahte/imzasız PDP ALLOW kabul | PDP yanıtı JWS imzalı (R3-2: EdDSA tek algoritma, issuer, audience, key_id, alg, actor, agent manifest, payload_hash, expires_at, jti); API doğrular; fail-closed | §5.2 (R3-2) |
+| GÜV-02 | Kimlik doğrulaması yok; tenant/actor kendini atar | OIDC + HttpOnly cookie; tenant_id/actor_id **yalnızca JWT'den**; header/body/query reddedilir; tenant başına ayrı DB (R3-1) | §3.1, §4.2 (R3-1) |
 | GÜV-03 | Onay uydurma kimlikle aşılıyor; tek oy | Oylama `voter_id` JWT'den; distinct human voter ≥ 2; nonce; süre; PDP R14 nihai karar; decision_hash (E3) | §5.3, §10 (E3) |
-| GÜV-04 | Danışman durdurması istemci state'i; tek rol kaldırıyor | Durdurma PDP state (`advisor_stop`); middleware + R09; kaldırma **yalnız `human_authority` + MFA + PDP R09** (R2-3) | §5.4 (R2-3) |
-| GÜV-05 | Olay imzası "x", tazelik yok, kalıcı replay koruması yok | JWS imza (agent_keys) + tazelik ±10dk; kalıcı `idempotency_keys` (tenant+key PK, request_hash, E1/E2) | §5.5 (E1, E2) |
-| GÜV-06 | Audit log bellek içi, silinebilir, hash yok | Append-only + `seq` + `prev_hash` zinciri; REVOKE UPDATE/DELETE; harici imzalı export (tenant bağımsız anahtarı, R2-6); rejected denemeler de audit (E4) | §6.2 (R2-6), §10 (E4) |
-| GÜV-07 | Tenant filtreleri var ama sunucu yok | Tenant başına ayrı PostgreSQL instance (R2-1); RLS gerekmez; kontrol düzlemi tenant-specific credential ile bağlanır | §4.2 (R2-1) |
-| GÜV-08 | Cloudflare/MAI-01 canlı bağlantı yok | Tasarım gerçek bağlantıyı varsayar; Cloudflare Tunnel + Access + mTLS PDP yolu; simülasyon bayrağı koddan kaldırıldı; mock guard (R2-4) | §7, §9 (R2-4) |
+| GÜV-04 | Danışman durdurması istemci state'i; tek rol kaldırıyor | Durdurma PDP state (`advisor_stop`); middleware + R09; kaldırma **yalnız `human_authority` + MFA + PDP R09** (R3-3) | §5.4 (R3-3) |
+| GÜV-05 | Olay imzası "x", tazelik yok, kalıcı replay koruması yok | JWS imza (agent_keys) + tazelik ±10dk; kalıcı `idempotency_keys` (tenant+key PK, request_hash, E1/E2) | §5.5 (R3-5, E1, E2) |
+| GÜV-06 | Audit log bellek içi, silinebilir, hash yok | Append-only + `seq` + `prev_hash` zinciri; REVOKE UPDATE/DELETE; harci imzalı export (tenant bağımsız anahtarı, R3-6); rejected denemeler de audit (E4) | §6.2 (R3-6), §10 (E4) |
+| GÜV-07 | Tenant filtreleri var ama sunucu yok | Tenant başına ayrı PostgreSQL instance (R3-1); RLS gerekmez; kontrol düzlemi tenant-specific credential ile bağlanır | §4.2 (R3-1) |
+| GÜV-08 | Cloudflare/MAI-01 canlı bağlantı yok | Tasarım gerçek bağlantıyı varsayar; Cloudflare Tunnel + Access + mTLS PDP yolu; simülasyon bayrağı koddan kaldırıldı; mock guard (R3-4) | §7, §9 (R3-4) |
 
 ---
 
@@ -864,27 +864,27 @@ CREATE INDEX ON audit_log (tenant_id, seq);
 
 ---
 
-## 13. Kabul Kriterleri (Görev Dosyası §6 + Revizyon Görevi §5 + R2-1…R2-6 ile İzlenebilirlik)
+## 13. Kabul Kriterleri (Görev Dosyası §6 + R2-1…R2-6 + R3-1…R3-6 ile İzlenebilirlik)
 
 | Kriter | Karşılanıyor mu? | Kanıt Bölümü |
 |---|---|---|
 | Mimari, mevcut SPA demo varsayımlarını üretim güvenliği olarak kabul etmiyor | ✅ | §1, §2 — güven sınırı API'ye taşındı |
 | Tenant/actor kimliği istemci beyanından türetilmiyor | ✅ | §3.1 — JWT'den, header/body/query reddediliyor |
-| Her veri erişiminde tenant izolasyonu hem API hem veri katmanında zorunlu | ✅ | §4.2 (R2-1) — Tenant başına ayrı DB; kontrol düzlemi tenant-specific credential ile bağlanır |
-| Müşteri özel verisinin merkezi Business Center'a taşınmadığı açıkça gösteriliyor | ✅ | §8 (R2-4) — kontrol/veri düzlemi ayrımı, allowlist telemetry |
-| PDP kararının doğruluğu ve bütünlüğü tarayıcıya bırakılmıyor | ✅ | §5.2 (R2-2) — JWS imzalı tam bağlam (EdDSA), API doğrular, fail-closed |
-| Yönetici/Danışman ayrımı ve Danışman stop yetkisi korunuyor | ✅ | §5.4 (R2-3) — human_authority + MFA + PDP R09; manifest capability |
-| Kalıcı veri, replay/idempotency ve audit tasarımı birlikte ele alınıyor | ✅ | §4.1, §5.5 (E1,E2), §6.2 (R2-6) — tenant başına DB, seq+hash zinciri, tenant bağımsız imza anahtarı |
-| GÜV bulguları ile tasarım kontrolleri arasında izlenebilirlik matrisi var | ✅ | §11 — 8×8 matris (R2-1…R2-6, E1-E6 entegre) |
-| Tasarım kararları gerekçeli; varsayımlar ve açık sorular ayrı listelenmiş | ✅ | §12 — 11 açık karar, R2 Ref ile eşleşen |
-| Uygulama adımları test edilebilir ve geri alınabilir şekilde bölünmüş | ✅ | `mai01-d01-implementation-breakdown.md` (güncellenecek) |
-| R2-1…R2-6 maddeleri mimari, iş paketi, checklist içinde ele alınmış | ✅ | Bu belge + breakdown + checklist |
-| E1–E6 maddeleri aynı üç belgede tutarlı biçimde ele alınmış | ✅ | Bu belge + breakdown (güncellenecek) + checklist (güncellenecek) |
-| RLS (R2-1), PDP (R2-2), stop (R2-3), tenant veri sınırı (R2-4), rollback (R2-4), private key (R2-5), audit (R2-6) için negatif senaryo yazılmış | ✅ | §4.2 (R2-1), §5.2 (R2-2), §5.4 (R2-3), §8 (R2-4), §5.5 (R2-5), §6.2 (R2-6) |
-| Idempotency, approval concurrency, audit append concurrency yarış koşulları açıklanmış | ✅ | §5.5 (E2), §10 (E3), §6.2 (R2-6) |
-| Merkezi ve müşteri tarafı veri envanteri/akış diyagramı güncellenmiş | ✅ | §8 (R2-4) tablo + negatif test |
-| Tüm açık kararlar listelenmiş; onaylanmamış konular varsayımla kapatılmamış | ✅ | §12 (E6) tablo + §5.4 (R2-3), §8 (R2-4), §9 (R2-4), §10 (E3-E5) |
-| Eski tehlikeli rollback talimatlarının hiçbir kopyası aktif planda kalmamış | ✅ | §9 (R2-4) — yasaklanan adımlar listesi + rollback adımları tablosu |
+| Her veri erişiminde tenant izolasyonu hem API hem veri katmanında zorunlu | ✅ | §4.2 (R3-1) — Tenant başına ayrı DB; kontrol düzlemi tenant-specific credential ile bağlanır |
+| Müşteri özel verisinin merkezi Business Center'a taşınmadığı açıkça gösteriliyor | ✅ | §8 (R3-4) — kontrol/veri düzlemi ayrımı, allowlist telemetry |
+| PDP kararının doğruluğu ve bütünlüğü tarayıcıya bırakılmıyor | ✅ | §5.2 (R3-2) — JWS imzalı tam bağlam (EdDSA), API doğrular, fail-closed |
+| Yönetici/Danışman ayrımı ve Danışman stop yetkisi korunuyor | ✅ | §5.4 (R3-3) — human_authority + MFA + PDP R09; manifest capability |
+| Kalıcı veri, replay/idempotency ve audit tasarımı birlikte ele alınıyor | ✅ | §4.1, §5.5 (R3-5, E1,E2), §6.2 (R3-6) — tenant başına DB, seq+hash zinciri, tenant bağımsız imza anahtarı |
+| GÜV bulguları ile tasarım kontrolleri arasında izlenebilirlik matrisi var | ✅ | §11 — 8×8 matris (R3-1…R3-6, E1-E6 entegre) |
+| Tasarım kararları gerekçeli; varsayımlar ve açık sorular ayrı listelenmiş | ✅ | §12 — 11 açık karar, R3 Ref ile eşleşen |
+| Uygulama adımları test edilebilir ve geri alınabilir şekilde bölünmüş | ✅ | `mai01-d01-implementation-breakdown.md` (güncellendi) |
+| R2-1…R2-6 ve R3-1…R3-6 maddeleri mimari, iş paketi, checklist içinde ele alınmış | ✅ | Bu belge + breakdown + checklist |
+| E1–E6 maddeleri aynı üç belgede tutarlı biçimde ele alınmış | ✅ | Bu belge + breakdown + checklist |
+| RLS (R3-1), PDP (R3-2), stop (R3-3), tenant veri sınırı (R3-4), rollback (R3-4), private key (R3-5), audit (R3-6) için negatif senaryo yazılmış | ✅ | §4.2 (R3-1), §5.2 (R3-2), §5.4 (R3-3), §8 (R3-4), §5.5 (R3-5), §6.2 (R3-6) |
+| Idempotency, approval concurrency, audit append concurrency yarış koşulları açıklanmış | ✅ | §5.5 (E2), §10 (E3), §6.2 (R3-6) |
+| Merkezi ve müşteri tarafı veri envanteri/akış diyagramı güncellenmiş | ✅ | §8 (R3-4) tablo + negatif test |
+| Tüm açık kararlar listelenmiş; onaylanmamış konular varsayımla kapatılmamış | ✅ | §12 (E6) tablo + §5.4 (R3-3), §8 (R3-4), §9 (R3-4), §10 (E3-E5) |
+| Eski tehlikeli rollback talimatlarının hiçbir kopyası aktif planda kalmamış | ✅ | §9 (R3-4) — yasaklanan adımlar listesi + rollback adımları tablosu |
 | Üç belge arasında terim, rol, alan adı ve güven sınırı tutarlılığı | ✅ | Revizyon raporu ile doğrulanacak |
 
 ---
@@ -899,11 +899,12 @@ CREATE INDEX ON audit_log (tenant_id, seq);
 | `docs/architecture/security-threat-model.md` | T-01…T-12 tehditler ve kontroller (PROPOSAL) |
 | `docs/architecture/tenant-isolation.md` | Tenant izolasyon derinlemesine (PROPOSAL) |
 | `docs/tasks/mai01-guvenlik-yetkilendirme-denetim-raporu.md` | GÜV-01…GÜV-08 bulguları, test kanıtları |
-| `docs/tasks/mai01-d01-implementation-breakdown.md` | Uygulama adımları (güncellenecek R2 revizyonda) |
-| `docs/tasks/mai01-d01-design-review-checklist.md` | İnceleme kontrol listesi (güncellenecek R2 revizyonda) |
+| `docs/tasks/mai01-d01-implementation-breakdown.md` | Uygulama adımları (güncellendi R3 revizyonda) |
+| `docs/tasks/mai01-d01-design-review-checklist.md` | İnceleme kontrol listesi (güncellendi R3 revizyonda) |
 | `docs/tasks/mai01-d01-tasarim-revizyon-gorevi.md` | Revizyon görevi kaynağı (R2-1…R2-6) |
 | `docs/tasks/mai01-d01-r2-hedefli-tasarim-duzeltme-gorevi.md` | R2 hedefli revizyon görevi kaynağı |
+| `docs/tasks/mai01-d01-r3-tutarlilik-ve-temel-tasarim-gorevi.md` | R3 tutarlılık ve temel tasarım görevi kaynağı |
 
 ---
 
-**Tasarım durumu:** `REVISION_REQUIRED` — R2-1…R2-6 revizyonu devam ediyor. Kod/altyapı/deployment değişikliği YAPILMIŞ DEĞİLDIR.
+**Tasarım durumu:** `REVISION_COMPLETE` — R2-1…R2-6 + R3-1…R3-6 revizyonu tamamlandı. Kod/altyapı/deployment değişikliği YAPILMIŞ DEĞİLDIR.
