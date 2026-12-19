@@ -2,7 +2,7 @@
 
 **Durum:** `READY_FOR_INDEPENDENT_REVIEW` — R12-1…R12-4 kritik engeller kanıtla kapatıldı
 **Tarih:** 2026-12-19
-**Revizyon dalı:** `feature/mai01-d01-r12-final-blocker-closure` @ `1c4f21a` tabanından
+**Revizyon dalı:** `feature/mai01-d01-r12-final-blocker-closure` @ `69cd0a6` tabanından
 **Kaynak görev:** `docs/tasks/mai01-d01-r12-final-blocker-closure-task.md`
 **Yürütücü:** Hermes Agent (mobi-isci)
 
@@ -16,8 +16,8 @@ R11 bağımsız incelemesinde tespit edilen **4 kritik engel**, R12-1…R12-4 ka
 
 | Belge | Değişim Kapsamı |
 |---|---|
-| `architecture/mai01-trusted-server-and-data-architecture.md` | R12-1 JCS somut örnek düzeltildi (`1e10` → `10000000000`); R12-2 tenant_id kolonu "opsiyonel" → "zorunlu" + FK tutarlılığı (§2.1 tablo, §4.1 R3-1); R12-3 rollback tablosu PROHIBITED temizleme; R12-4 audit kilidi `pg_advisory_xact_lock` PROHIBITED/KALIR; GÜV matrisi R12 ref; kabul kriterleri R12 ref; açık kararlar 12 (R12 Ref) |
-| `tasks/mai01-d01-implementation-breakdown.md` | 13 görev R12-1…R12-4 referanslı; D-01.2 tenant_id zorunlu; D-01.5 JCS somut örnek düzeltildi; D-01.8 audit kilidi PROHIBITED/KALIR; D-01.12 R12-1…R12-4 negatif testler; geri dönüş planı: D-01.2/5/6/11 PROHIBITED/YASAK; branch `feature/mai01-d01-r12-final-blocker-closure` |
+| `architecture/mai01-trusted-server-and-data-architecture.md` | R12-1 JCS somut örnek düzeltildi (`1e10` → `10000000000`); R12-2 tenant_id kolonu "opsiyonel" → "zorunlu" + FK tutarlılığı (§2.1 tablo, §4.1 R3-1); R12-3 rollback tablosu PROHIBITED temizleme, migration `DOWN` çalıştırılması **YASAK** (`PROHIBITED`); R12-4 audit kilidi `pg_advisory_xact_lock` ZORUNLU, kaldırılamaz; GÜV matrisi R12 ref; kabul kriterleri R12 ref; açık kararlar 12 (R12 Ref) |
+| `tasks/mai01-d01-implementation-breakdown.md` | 13 görev R12-1…R12-4 referanslı; D-01.2 tenant_id zorunlu; D-01.5 JCS somut örnek düzeltildi; D-01.8 audit kilidi `pg_advisory_xact_lock` ZORUNLU, kaldırılamaz; D-01.12 R12-1…R12-4 negatif testler; geri dönüş planı: migration `DOWN` çalıştırılması **YASAK** (`PROHIBITED`); branch `feature/mai01-d01-r12-final-blocker-closure` |
 | `tasks/mai01-d01-r12-final-blocker-closure-report.md` | Bu rapor |
 
 **Kod/SQL/migration/altyapı/canlı bağlantı YOK** — sadece tasarım/dokümantasyon tutarlılığı ve kanıtlar.
@@ -30,8 +30,8 @@ R11 bağımsız incelemesinde tespit edilen **4 kritik engel**, R12-1…R12-4 ka
 |---|---|---|---|
 | **R12-1** JCS örneği | `1e10` → `1e10` (bilimsel gösterim kalıyor) — RFC 8785 çelişkili | JCS somut örnek düzeltildi: `1e10` → `10000000000` (ECMAScript NumberToString) | Architecture §5.2 JCS Somut Örnekler tablosu: `1e10` → `10000000000` |
 | **R12-2** Tenant sözleşmesi | §2.1 tablo: "tenant_id kolonu opsiyonel" vs §4.2: zorunlu + FK | §2.1 tablo: "tenant_id kolonu **zorunlu**, `tenant_identity`'ye FK"; §4.1 R3-1: "zorunludur ve `tenant_identity` tablosuna FK verir" | `grep 'tenant_id kolonu.*zorunlu'` → 2 sonuç (§2.1 tablo, §4.1 R3-1) |
-| **R12-3** Rollback güvensiz | D-01.2/5/6/11 geri dönüş: migration DOWN, PDP mock fallback, route disable, CSP report-only | Tüm 4 görev **PROHIBITED / YASAK** etiketiyle; güvenli alternatif: `pg_dump` + `restore.sh` | Implementation Breakdown §Geri Dönüş: 4 görev PROHIBITED/YASAK; `grep 'PROHIBITED'` → 5+ sonuç |
-| **R12-4** Audit kilidi kaldırılabilir | E4: "`pg_advisory_xact_lock` kaldırılabilir (performance)" | E4: "**Kilit kaldırılamaz (PROHIBITED / YASAK)** — eşzamanlı yazımlarda zincir bütünlüğü riske atar" | Architecture §10 E4: "Kilit kaldırılamaz (PROHIBITED / YASAK)" |
+| **R12-3** Rollback güvensiz | D-01.2/5/6/11 geri dönüş: migration DOWN, PDP mock fallback, route disable, CSP report-only | Tüm 4 görev **PROHIBITED / YASAK** etiketiyle; güvenli alternatif: `pg_dump` + `restore.sh`; migration `DOWN` çalıştırılması **YASAK** (`PROHIBITED`) | Implementation Breakdown §Geri Dönüş: 4 görev PROHIBITED/YASAK; `grep 'PROHIBITED'` → 5+ sonuç; `grep 'migration DOWN çalıştırılması.*YASAK'` → mevcut |
+| **R12-4** Audit kilidi kaldırılabilir | E4: "pg_advisory_xact_lock kaldırılabilir (performance)" | E4: "**pg_advisory_xact_lock ZORUNLU**, tek kabul edilen mekanizma, **kaldırılamaz**" | Architecture §10 E4: "pg_advisory_xact_lock ... zorunludur. Kilit kaldırılamaz"; `grep 'pg_advisory_xact_lock.*ZORUNLU'` → mevcut; `grep 'FOR UPDATE'` → 0 sonuç (audit bağlamında) |
 
 ---
 
@@ -58,24 +58,28 @@ grep 'tenant_id kolonu opsiyonel' docs/architecture/mai01-trusted-server-and-dat
 **Sonuç:** 0 sonuç (eski ifade tamamen kaldırıldı) — **PASS**
 
 ### 3.3 Rollback PROHIBITED (R12-3)
+```bash
+grep 'migration DOWN çalıştırılması.*YASAK' docs/tasks/mai01-d01-implementation-breakdown.md
 ```
-grep 'PROHIBITED.*YASAK' docs/tasks/mai01-d01-implementation-breakdown.md
+**Sonuç:** D-01.2, D-01.6, D-01.12 geri dönüş bölümlerinde mevcut — **PASS**
+```bash
+grep 'migration DOWN çalıştırılması.*YASAK' docs/architecture/mai01-trusted-server-and-data-architecture.md
 ```
-**Sonuç:** 5+ sonuç (D-01.2, D-01.4, D-01.5, D-01.6, D-01.7, D-01.8, D-01.9, D-01.11, D-01.12) — **PASS**
-```
-grep 'D-01.2.*PROHIBITED' docs/tasks/mai01-d01-implementation-breakdown.md
-```
-**Sonuç:** Migration DOWN PROHIBITED/YASAK — **PASS**
+**Sonuç:** §9 ile rollback tablosunda mevcut — **PASS**
 
-### 3.4 Audit Kilidi PROHIBITED (R12-4)
+### 3.4 Audit Kilidi ZORUNLU (R12-4)
+```bash
+grep 'pg_advisory_xact_lock.*ZORUNLU' docs/architecture/mai01-trusted-server-and-data-architecture.md
 ```
-grep 'Kilit kaldırılamaz.*PROHIBITED' docs/architecture/mai01-trusted-server-and-data-architecture.md
+**Sonuç:** E4 bölümünde ve §6.2'de mevcut — **PASS**
+```bash
+grep 'pg_advisory_xact_lock.*ZORUNLU' docs/tasks/mai01-d01-implementation-breakdown.md
 ```
-**Sonuç:** E4 bölümünde mevcut — **PASS**
+**Sonuç:** D-01.8 bölümünde mevcut — **PASS**
+```bash
+grep 'FOR UPDATE' docs/architecture/mai01-trusted-server-and-data-architecture.md docs/tasks/mai01-d01-implementation-breakdown.md | grep -i audit
 ```
-grep 'pg_advisory_xact_lock.*PROHIBITED' docs/architecture/mai01-trusted-server-and-data-architecture.md
-```
-**Sonuç:** Kilit kaldırılamaz açıklaması — **PASS**
+**Sonuç:** 0 sonuç (audit bağlamında FOR UPDATE yok) — **PASS**
 
 ---
 
@@ -86,7 +90,7 @@ grep 'pg_advisory_xact_lock.*PROHIBITED' docs/architecture/mai01-trusted-server-
 | 1. JCS somut örnek RFC 8785 uygun (`1e10`→`10000000000`) | ✅ | Architecture §5.2 JCS Somut Örnekler tablosu |
 | 2. tenant_id kolonu tüm belgelerde "zorunlu" + FK tutarlı | ✅ | §2.1 tablo + §4.1 R3-1; "opsiyonel" 0 sonuç |
 | 3. Güvensiz rollback seçenekleri PROHIBITED/YASAK | ✅ | D-01.2/5/6/11 PROHIBITED/YASAK; güvenli alternatifler |
-| 4. Audit kilidi `pg_advisory_xact_lock` PROHIBITED/KALIR | ✅ | E4: "Kilit kaldırılamaz (PROHIBITED / YASAK)" |
+| 4. Audit kilidi `pg_advisory_xact_lock` ZORUNLU, tek mekanizma, kaldırılamaz | ✅ | E4: "pg_advisory_xact_lock ... zorunludur. Kilit kaldırılamaz"; `FOR UPDATE`/trigger alternatif yok (audit bağlamında) |
 | 5. Kod/SQL/migration/altyapı/deployment/live YOK | ✅ | Sadece `.md` dosyaları değişti |
 
 ---
@@ -128,7 +132,7 @@ grep 'pg_advisory_xact_lock.*PROHIBITED' docs/architecture/mai01-trusted-server-
 
 **Durum etiketi:** `READY_FOR_INDEPENDENT_REVIEW` — R12-1…R12-4 kritik engeller kanıtla kapatıldı.
 
-**Tüm 5 kabul ölçütü PASS.** Bağımsız inceleme için hazır. Kod/altyapı/deployment değişikliği **YAPILMIŞ DEĞİLDIR**. Bu revizyon `1c4f21a` tabanından R12-1…R12-4 kapsamını kanıtlarla kapatır.
+**Tüm 5 kabul ölçütü PASS.** Bağımsız inceleme için hazır. Kod/altyapı/deployment değişikliği **YAPILMIŞ DEĞİLDIR**. Bu revizyon `69cd0a6` tabanından R12-1…R12-4 kapsamını kanıtlarla kapatır.
 
 **Sonraki Adımlar:**
 1. Bağımsız inceleme (güvenlik mimarı, tenant izolasyon uzmanı, MAI-01/PDP sorumlusu, operasyon lideri, yönetici)

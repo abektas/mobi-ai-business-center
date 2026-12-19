@@ -11,7 +11,7 @@
 
 | Görev | Bağımlılık | Tahmini Çaba | Öncelik | R12 Revizyon Etkisi |
 |---|---|---|---|---|
-| D-01.1 Proje iskeleti, config, CI/CD | — | 3 gün | P0 | Mock guard, PROPOSAL referansları, **R12-3 rollback PROHIBITED temizleme** |
+| D-01.1 Proje iskeleti, config, CI/CD | — | 3 gün | P0 | Mock guard, PROPOSAL referansları, **R12-3 rollback PROHIBITED temizleme, migration DOWN çalıştırılması YASAK (PROHIBITED)** |
 | D-01.2 Tenant DB şeması + migrasyon iskeleti | D-01.1 | 3 gün | P0 | **R12-2: tenant_id kolonu zorunlu, tenant_identity CHECK constraint, FK tam; tenant başına ayrı DB (RLS yok); tenant-local outbound kanal; merkezi doğrudan DB erişimi yok** |
 | D-01.3 Kimlik/oturum API (OIDC + HttpOnly cookie) | D-01.1 | 4 gün | P0 | Revocation version check, MFA koşulları (E5) |
 | D-01.4 API Gateway + Middleware | D-01.1, D-01.3 | 4 gün | P0 | Tenant-context (tenant-local outbound kanal), CSRF, idempotency (E2), revocation check (E5) |
@@ -103,7 +103,7 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
 -- 7. tenant_id FK'si olmayan tablo oluşturma deneniyor → CI/CD şema testi FAIL
 ```
 
-**Geri Dönüş:** Migrasyon dosyaları `DOWN` destekli. Tenant DB instance'ları güvenli yedekten geri yüklenerek temizlenebilir. `DROP TABLE` / `DROP SCHEMA` üretim rollback yöntemi **DEĞİLDİR** (YASAK ÖRNEK).
+**Geri Dönüş:** Migration `DOWN` güvenlik tablolarını **kaldırmaz** ve güvenlik kontrolünü **geri almaz** — `DOWN` çalıştırılması **YASAK** (`PROHIBITED`). Yedekten `restore.sh` ile geri yükleme. `DROP TABLE` / `DROP SCHEMA` üretim rollback yöntemi **DEĞİLDİR** (YASAK ÖRNEK).
 
 ---
 
@@ -189,7 +189,6 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
 - Tenant A tokenıyla Tenant B kaynağı → 404 (403 değil)
 - `session_rev_version` artırılıp eski token ile istek → 401 `SESSION_REVOKED`
 - `NODE_ENV=production MOCK_PDP=true` → startup `EXIT 1` `MOCK_GUARD_VIOLATION`
-- Migration `DOWN` sonrası veri tutarlılığı → PASS
 
 **Geri Dönüş:** Middleware zinciri **kaldırılamaz (NO ROLLBACK — FAIL-CLOSED)**. `MOCK_GUARD` config bayrağı production'da bypass edilemez; `NODE_ENV=production MOCK_PDP=true` → startup FAIL.
 
@@ -320,7 +319,7 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
 - Eşzamanlı aynı key + hash → bir tane işler, diğerleri saklı yanıtı alır
 - **E3:** `tenant_memberships` UPDATE sonrası bekleyen onay `voter_id` geçersiz → oylar iptal, `decision='revoked'`
 
-**Geri Dönüş:** Her endpoint ayrı route dosyası; PDP entegrasyonu `PdpClient` üzerinden; testlerde mock PDP. `agent_keys` / `human_authorities` tabloları migration `DOWN` ile **kaldırılamaz (NO ROLLBACK — FAIL-CLOSED)**; migration `DOWN` güvenlik tablolarını kaldırmaz.
+**Geri Dönüş:** Her endpoint ayrı route dosyası; PDP entegrasyonu `PdpClient` üzerinden; testlerde mock PDP. `agent_keys` / `human_authorities` tabloları migration `DOWN` ile **kaldırılamaz (NO ROLLBACK — FAIL-CLOSED)**; migration `DOWN` çalıştırılması **YASAK** (`PROHIBITED`), güvenlik tabloları ve kontrolleri korunur.
 
 ---
 
@@ -527,7 +526,7 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
   - **R11-1:** Her JWS negatif senaryo: `none`/`HS256`/`RS256`/`ES256`/`none` alg, `tenant_id`/`actor_id`/`agent_manifest_hash`/`action`/`resource`/`payload_hash`/`policy_version` uyuşmazlığı, `expires_at` geçmiş, `kid` revoke, `jti` replay, `iss`/`aud` uyuşmazlığı, clock skew, `expires_at` ≤ now → hepsi DENY
   - **R11-1:** JCS somut örnek testleri: `null` kalır, NFC/NFD farklı kalır, bilimsel gösterim izinlidir → PASS
   - **R12-2:** Owner/agent/servis hesabı `release` dener → 403; `human_authority` MFA başarısız/scope/expired/revoked/break-glass expired → 401/403/409; PDP R09 deny → stop kalır; `tenant_identity` CHECK constraint ihlali (farklı UUID) → ERROR: check constraint violation; tenant_id FK'si olmayan tablo → CI/CD şema testi FAIL
-  - **R11-3:** `NODE_ENV=production MOCK_PDP=true` → startup FAIL; migration DOWN sonrası veri tutarlılığı PASS; DEGRADED_MODE mutasyon 503; `DROP SCHEMA CASCADE`/`audit lock kaldırma`/`docker-compose down -v` rollback'ta grep ile YOK; **PROHIBITED** adımlar rollback'ta yer almaz
+  - **R11-3:** `NODE_ENV=production MOCK_PDP=true` → startup FAIL; migration `DOWN` çalıştırılması **YASAK** (`PROHIBITED`); güvenlik tabloları ve kontrolleri korunur; DEGRADED_MODE mutasyon 503; `DROP SCHEMA CASCADE`/`audit lock kaldırma`/`docker-compose down -v` rollback'ta grep ile YOK; **PROHIBITED** adımlar rollback'ta yer almaz
   - **R11-4:** `private_key` kolonu/tablo alanı DB şemasında YOK (grep); private key Vault path'inde; PDP signing key Vault'ta; grep kontrolü PASS
   - **R11-4:** Eşzamanlı 100 INSERT aynı tenant → `seq` 1'er artar; transaction FAIL → `seq` atlamaz; `UPDATE audit_log` → 403; export tenant audit public key ile PASS; merkezi key çalınır → tenant export yine PASS; duplicate `correlation_id` → 409
 - Contract testler: PDP request/response şeması (Zod → OpenAPI → PDP mock ile doğrulama)

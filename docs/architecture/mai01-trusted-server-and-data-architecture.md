@@ -809,7 +809,7 @@ CREATE INDEX ON audit_log (tenant_id, seq);
 1. **Veri koruyucu:** `pg_dump` + `restore.sh` test edilmiş; `DROP`/`TRUNCATE` rollback'ta **yok**
 2. **Güvenlik kapıları asla bypass edilmez:** RLS, PDP doğrulama, Danışman stop, onay nonce, imza doğrulama — her koşulda aktif
 3. **Güvenli sürüme dönülemiyorsa:** sistem **kapalı/işlem reddeden** güvenli mod (`/ready` 503, mutasyon endpoint'leri 503 `DEGRADED_MODE`)
-4. **Migration DOWN:** migration `DOWN` güvenlik tablolarını **kaldırmaz** ve güvenlik kontrolünü geri almaz; `valid_from` sonrası veri yazımı engellenir; migration `DOWN` başarısızsa restore.sh
+4. **Migration DOWN:** migration `DOWN` güvenlik kontrollerini geri almak için **çalıştırılmaz** ve güvenlik-kritik herhangi bir görevde test/geri dönüş/operasyon adımı olarak kullanılmaz. Migration `DOWN` çalıştırılmaya çalışılırsa işlem **reddedilir** (`PROHIBITED`); güvenli sürüme dönülemezse sistem `DEGRADED_MODE` kalır.
 5. **Üretim verisi/volume silme:** hiçbir otomatik rollback adımında **yer almaz**
 6. **Mock guard:** `MOCK_PDP=true` / `SIMULATION_MODE=true` / `VAULT_DEV_MODE=true` environment variable **sadece izole test ortamında** (CI, staging) kullanılabilir; production yapılandırmasında (`NODE_ENV=production`) bu değişkenler varsa uygulama **başlangıçta FAIL** (fail-closed)
 
@@ -817,7 +817,7 @@ CREATE INDEX ON audit_log (tenant_id, seq);
 
 | Adım | Ön Koşul | İzinli İşlem | Yasak İşlem | Veri Etkisi | Doğrulama | Başarısızlıkta Davranış |
 |---|---|---|---|---|---|---|
-| 1. Migration DOWN | `pg_dump` alındı, checksum doğrulandı | YOK (**YASAK**) | migration `DOWN` (**PROHIBITED**) | Sadece şema; veri korunur | N/A | Migration DOWN asla kullanılmaz; restore.sh |
+| 1. Migration DOWN | `pg_dump` alındı, checksum doğrulandı | YOK (**YASAK**) | migration `DOWN` çalıştırılması (**PROHIBITED**) | Sadece şema; veri korunur | N/A | Migration DOWN çalıştırılmaya çalışılırsa işlem reddedilir (`PROHIBITED`); restore.sh kullanılmalı |
 | 2. Config rollback | Vault'tan eski config çekildi | YOK (**NO ROLLBACK — FAIL-CLOSED**) | Dev mode Vault, mock PDP config (**PROHIBITED**) | Config sadece | Config doğrulama (schema) | Config FAIL → startup FAIL (fail-closed) |
 | 3. PDP client rollback | Eski PDP client JAR/image hazır | YOK (**NO ROLLBACK — FAIL-CLOSED**) | Mock PDP'ye dönme, simülasyon bayrağı (**PROHIBITED**) | Sadece kod | PDP doğrulama PASS | PDP doğrulama FAIL → DEGRADED_MODE |
 | 4. Middleware rollback | Eski middleware bundle hazır | YOK (**NO ROLLBACK — FAIL-CLOSED**) | Güvenlik middleware atlama (auth, tenant, RLS, idempotency, revocation) (**PROHIBITED**) | Sadece kod | Middleware sıralama/func test | Middleware FAIL → startup FAIL |
@@ -827,7 +827,7 @@ CREATE INDEX ON audit_log (tenant_id, seq);
 
 **Negatif test (R5-4):**
 - `NODE_ENV=production MOCK_PDP=true` → uygulama başlangıçta `EXIT 1` + `MOCK_GUARD_VIOLATION`
-- Migration `DOWN` sonrası veri tutarlılığı (row count, FK, checksum) → PASS
+- Migration `DOWN` çalıştırılmaya çalışılırsa → işlem reddedilir (`PROHIBITED`); güvenlik tabloları ve kontrolleri korunur
 - Güvenli modda `POST /api/tasks` → 503 `DEGRADED_MODE` + `DENY`
 - `DROP SCHEMA CASCADE` rollback adımında yok (grep kontrolü)
 - Audit lock kaldırma komutu rollback adımında yok (grep kontrolü)
