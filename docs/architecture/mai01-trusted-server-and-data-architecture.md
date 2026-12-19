@@ -2,9 +2,9 @@
 
 **Aşama:** D-01 Tasarım · **Durum:** `READY_FOR_INDEPENDENT_REVIEW` · **Tarih:** 2026-12-19
 **Kaynak görev:** `docs/tasks/mai01-d01-guvenilir-sunucu-mimarisi-tasarim-gorevi.md`
-**Revizyon görevi:** `docs/tasks/mai01-d01-r9-comprehensive-closure-task.md` (R9-1…R9-8)
+**Revizyon görevi:** `docs/tasks/mai01-d01-r11-critical-contract-closure-task.md` (R11-1…R11-4)
 **İzlenebilirlik:** GÜV-01…GÜV-08 (güvenlik denetim raporu) → bu tasarımın kapatma mekanizmaları
-**Revizyon kapsamı:** R9-1 PDP JWS header/payload ayrımı ve kanonikleşme, R9-2 Tenant-per-DB tenant_identity modeli ve FK temizliği, R9-3 13 görev güvenli rollback matrisi, R9-4 Audit hash-chain/WORM/tenant_audit_signing_key ayrımı, R9-5 Yetki/insan onayı çapraz denetimi, R9-6 Merkezi kontrol düzlemi/veri sınırı, R9-7 Çapraz tutarlılık/biçim, R9-8 Kanıt raporu
+**Revizyon kapsamı:** R11-1 RFC 8785/JCS kesin doğruluğu, R11-2 Tenant-per-DB kimlik/veri bütünlüğü, R11-3 13 görev güvenli rollback/fail-closed, R11-4 Audit bütünlüğü/anahtar sahipliği
 
 ---
 
@@ -379,7 +379,7 @@ Her Tenant VPS/Container:
 
 **Kurallar:**
 1. Header'da sabit `alg: EdDSA`, zorunlu `kid` ve tanımlı `typ` bulunur.
-2. **Kanonik JSON yöntemi açıkça tanımlanır (RFC 8785 / JCS uyumlu):** JCS (RFC 8785) şu dönüşümleri sırayla uygular: (1) Unicode NFC normalizasyonu; (2) tüm sayılar — bilimsel gösterim YOK, başlangıç/trailing sıfır YOK, tamsayı ve ondalık için nokta ayırıcı; `NaN`/`Infinity` YASAK; (3) JSON nesne anahtarları Unicode kod noktası sırasına göre (lexicographic) alfabetik sıralanır; (4) boşluk karakterleri tek bir boşluğa indirgenir; (5) `null` değeri `null` olarak kalır (stringe dönüştürülmez); (6) duplicate JSON key **tamamen reddedilir** (parsers hata verir); (7) UTF-8 byte dizisi hash girdisidir. "canonical JSON" ifadesi tek başına yeterli değildir; RFC 8785 (JSON Canonicalization Scheme) referans alınır.
+2. **Kanonik JSON yöntemi (RFC 8785 / JCS):** JCS (RFC 8785) şu dönüşümleri sırayla uygular: (1) Unicode stringler olduğu gibi korunur (NFC/NFD normalizasyonu YAPILMAZ); (2) sayılar — ECMAScript NumberToString algoritmasına göre serileştirilir; bilimsel gösterim YASAK DEĞİL (örn. `1e10` izinlidir), başlangıç/trailing sıfır YOK, tamsayı/ondalık için nokta ayırıcı; `NaN`/`Infinity` YASAK; (3) JSON nesne anahtarları UTF-16 code unit sırasına göre (lexicographic) sıralanır; (5) `null` değeri `null` olarak kalır (stringe dönüştürülmez); (6) duplicate JSON key **tamamen reddedilir** (parsers hata verir); (7) UTF-8 byte dizisi hash girdisidir. "canonical JSON" ifadesi tek başına yeterli değildir; RFC 8785 (JSON Canonicalization Scheme) referans alınır.
 3. İstek ve yanıt arasında yukarıdaki bağlam alanlarının **birebir eşitliği** doğrulanır.
 4. `payload_hash` **zorunludur**; opsiyonel doğrulama, boş değer veya atlanan karşılaştırma kabul edilmez.
 5. `policy_version` **zorunludur** ve denetim kaydıyla ilişkilendirilir.
@@ -394,6 +394,14 @@ Her Tenant VPS/Container:
 - Yanıt `decision` ve `reason_code` alanları PDP kararıdır; istekte bu alanlar yoktur.
 - `request_id` her istek için benzersiz (UUID v4); yanıtta birebir taşınır; tekrar → replay DENY.
 - `jti` yanıt için ayrı UUID v4; isteğin `jti`'sinden farklıdır; yanıt `jti` replay kontrolünden geçer.
+
+**JCS Somut Örnekler (R11-1):**
+
+| Girdi JSON | JCS Çıktısı (UTF-8 bytes) | Açıklama |
+|---|---|---|
+| `{"a": null, "b": 1}` | `{"a":null,"b":1}` | `null` kalır; anahtar sıralı; boşluk yok |
+| `{"x": "caf\u00e9", "y": "cafe\u0301"}` | `{"x":"caf\u00e9","y":"cafe\u0301"}` | NFC (`é` = U+00E9) vs NFD (`e` + U+0301) **farklı kalır**; normalizasyon YOK |
+| `{"n": 1e10, "m": 0.0000001}` | `{"m":1e-7,"n":1e10}` | Bilimsel gösterim **izinlidir**; anahtar sıralı (`m` < `n`); boşluk yok |
 
 **İstek (API → PDP) — İmzalı, tam bağlam:**
 ```json
