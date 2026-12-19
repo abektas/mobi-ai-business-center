@@ -31,7 +31,10 @@ export function SettingsPage() {
         <Card>
           <CardHeader>
             <CardTitle>Kullanıcılar ve işletme rolleri</CardTitle>
-            <CardDescription>Panele erişebilen insan kullanıcılar</CardDescription>
+            <CardDescription>
+              Panele erişebilen insan kullanıcılar — kurgusal örnek liste (gerçek kimlik
+              doğrulama yoktur)
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
@@ -183,7 +186,9 @@ export function SettingsPage() {
       <Card>
         <CardHeader>
           <CardTitle>İşlem kayıtları</CardTitle>
-          <CardDescription>Denetim izi — her kritik işlem kaydedilir</CardDescription>
+          <CardDescription>
+            Denetim izi — kurgusal örnek kayıtlar. Gerçek kayıt tutma yoktur.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <Table>

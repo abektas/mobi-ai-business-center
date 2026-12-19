@@ -15,7 +15,7 @@ export function Button({
     outline:
       'border border-input bg-transparent hover:bg-accent/50 text-foreground',
     ghost: 'hover:bg-accent/50 text-foreground',
-    destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
+    destructive: 'bg-destructive text-white hover:bg-destructive/90',
   }
   const sizes = {
     sm: 'h-10 px-3 text-xs',
