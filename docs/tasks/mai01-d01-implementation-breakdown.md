@@ -1,29 +1,29 @@
 # MAI-01 D-01 — Uygulama Parçalama Planı (Implementation Breakdown)
 
-**Kaynak tasarım:** `docs/architecture/mai01-trusted-server-and-data-architecture.md` (revizyon: `REVISION_COMPLETE` — R2-1…R2-6 + R3-1…R3-6)
-**Revizyon görevi:** `docs/tasks/mai01-d01-r3-tutarlilik-ve-temel-tasarim-gorevi.md` (R3-1…R3-6)
+**Kaynak tasarım:** `docs/architecture/mai01-trusted-server-and-data-architecture.md` (revizyon: `READY_FOR_INDEPENDENT_REVIEW` — R2-1…R2-6 + R3-1…R3-6 + R4-1…R4-6)
+**Revizyon görevi:** `docs/tasks/mai01-d01-r4-nihai-temel-mimari-sozlesmeleri-gorevi.md` (R4-1…R4-6)
 **Bağımlılık zinciri:** D-01 → D-02 → D-03 → D-04 → D-05 → D-06 → D-07 → D-08
-**Kural:** Her görev bağımsız, test edilebilir, geri alınabilir. `main`'e merge YOK. Sadece `feature/mai01-d01-r3-consistency-baseline` branch'inde dokümantasyon.
+**Kural:** Her görev bağımsız, test edilebilir, geri alınabilir. `main`'e merge YOK. Sadece `feature/mai01-d01-r4-final-contracts` branch'inde dokümantasyon.
 
 ---
 
-## Genel Bakış (R3 Revizyonda Güncellenmiş)
+## Genel Bakış (R4 Revizyonda Güncellenmiş)
 
-| Görev | Bağımlılık | Tahmini Çaba | Öncelik | R3 Revizyon Etkisi |
+| Görev | Bağımlılık | Tahmini Çaba | Öncelik | R4 Revizyon Etkisi |
 |---|---|---|---|---|
-| D-01.1 Proje iskeleti, config, CI/CD | — | 3 gün | P0 | Mock guard (MOCK_PDP/SIMULATION/VAULT_DEV), PROPOSAL referansları, R3-4 rollback table |
-| D-01.2 Tenant DB şeması + migrasyon iskeleti | D-01.1 | 3 gün | P0 | **R3-1: Tenant başına ayrı DB (RLS yok); tenant-specific credential/Vault path; kontrol düzlemi tenant DB bağlantısı** |
+| D-01.1 Proje iskeleti, config, CI/CD | — | 3 gün | P0 | Mock guard, PROPOSAL referansları, R4-4 rollback table |
+| D-01.2 Tenant DB şeması + migrasyon iskeleti | D-01.1 | 3 gün | P0 | **R4-1: Tenant başına ayrı DB (RLS yok); tenant-local outbound kanal; merkezi doğrudan DB erişimi yok** |
 | D-01.3 Kimlik/oturum API (OIDC + HttpOnly cookie) | D-01.1 | 4 gün | P0 | Revocation version check, MFA koşulları (E5) |
-| D-01.4 API Gateway + Middleware | D-01.1, D-01.3 | 4 gün | P0 | Tenant-context (tenant-specific DB credential), CSRF, idempotency (E2), revocation check (E5) |
-| D-01.5 PDP Konnektörü (EdDSA JWS, fail-closed) | D-01.1, D-01.4 | 5 gün | P0 | **R3-2: EdDSA tek algoritma, JWS header/payload sözleşmesi, payload_hash kanonik JSON, key rotation/JWKS, clock skew, negatif test matrisi** |
-| D-01.6 Görev/Onay/Event API (tenant DB, idempotency) | D-01.2, D-01.4, D-01.5 | 6 gün | P0 | **E1: agent_keys (public key only, R3-5), E2: idempotency (request_hash), E3: onay akışı (decision_hash, PDP nihai karar, SERIALIZABLE)** |
-| D-01.7 Danışman Durdurma API (human_authority + MFA + PDP R09) | D-01.5, D-01.6 | 3 gün | P0 | **R3-3: human_authority tablo, MFA, PDP R09 release, break_glass, owner/agent/servis hesabı reddi** |
-| D-01.8 Audit Log + Seq/Hash + Bağımsız İmzalı Export | D-01.2, D-01.6 | 4 gün | P1 | **R3-6: seq monotonik + head atomik, pg_advisory_xact_lock/serializable, tenant bağımsız imza anahtarı, harici export** |
-| D-01.9 Secret Yönetimi (Vault, rotasyon, tenant ayrımı) | D-01.1 | 2 gün | P1 | Audit signing key, agent_keys, PDP keys tenant ayrımı, R3-5 private key Vault-only |
+| D-01.4 API Gateway + Middleware | D-01.1, D-01.3 | 4 gün | P0 | Tenant-context (tenant-local outbound kanal), CSRF, idempotency (E2), revocation check (E5) |
+| D-01.5 PDP Konnektörü (EdDSA JWS, fail-closed) | D-01.1, D-01.4 | 5 gün | P0 | **R4-2: EdDSA tek algoritma, JWS header/payload sözleşmesi, payload_hash kanonik JSON, policy_version, key rotation/JWKS, clock skew, negatif test matrisi** |
+| D-01.6 Görev/Onay/Event API (tenant DB, idempotency) | D-01.2, D-01.4, D-01.5 | 6 gün | P0 | **E1: agent_keys (public key only, R4-5), E2: idempotency (request_hash), E3: onay akışı (decision_hash, PDP nihai karar, SERIALIZABLE)** |
+| D-01.7 Danışman Durdurma API (human_authority + MFA + PDP R09) | D-01.5, D-01.6 | 3 gün | P0 | **R4-3: human_authority tablo, MFA, PDP R09 release, break_glass, owner/agent/servis hesabı reddi** |
+| D-01.8 Audit Log + Seq/Hash/Event_Hash + Bağımsız İmzalı Export | D-01.2, D-01.6 | 4 gün | P1 | **R4-6: seq monotonik + head atomik (event_hash), pg_advisory_xact_lock/serializable, tenant bağımsız imza anahtarı, harci export** |
+| D-01.9 Secret Yönetimi (Vault, rotasyon, tenant ayrımı) | D-01.1 | 2 gün | P1 | Audit signing key, agent_keys, PDP keys tenant ayrımı, R4-5 private key Vault-only |
 | D-01.10 Gözlemlenebilirlik (metrics, logging, tracing) | D-01.1 | 2 gün | P1 | DEGRADED_MODE metric, advisor_stop_active, audit_chain_broken, seq gap alert |
 | D-01.11 Güvenlik Sertleştirme (CSP, HSTS, CORS, headers) | D-01.4 | 1 gün | P1 | Mock guard production fail, PROPOSAL referans kuralı |
-| D-01.12 Test Stratejisi ve Negatif Test Paketi | Tümü | 4 gün | P0 | **R3-1…R3-6 negatif test matrisleri entegre; R3-1 tenant DB, R3-2 JWS, R3-3 stop, R3-4 rollback, R3-5 agent key, R3-6 audit** |
-| D-01.13 Dağıtım Otomasyonu (docker-compose, kurulum) | Tümü | 3 gün | P1 | Production mock guard, tenant-specific DB provisioning, PROPOSAL referansları |
+| D-01.12 Test Stratejisi ve Negatif Test Paketi | Tümü | 4 gün | P0 | **R4-1…R4-6 negatif test matrisleri entegre; R4-1 tenant DB/outbound kanal, R4-2 JWS, R4-3 stop, R4-4 rollback, R4-5 agent key, R4-6 audit** |
+| D-01.13 Dağıtım Otomasyonu (docker-compose, kurulum) | Tümü | 3 gün | P1 | Production mock guard, tenant-local DB provisioning, PROPOSAL referansları |
 
 Toplam: ~42 gün (tek kişi), paralelleştirilebilir kısımlar ile ~28 güne indirgenebilir.
 
