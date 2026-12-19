@@ -1,28 +1,28 @@
 # MAI-01 D-01 — Uygulama Parçalama Planı (Implementation Breakdown)
 
-**Kaynak tasarım:** `docs/architecture/mai01-trusted-server-and-data-architecture.md` (revizyon: `READY_FOR_INDEPENDENT_REVIEW` — R2-1…R2-6 + R3-1…R3-6 + R4-1…R4-6 + R5-1…R5-6 + R6-1…R6-6)
-**Revizyon görevi:** `docs/tasks/mai01-d01-r6-final-consistency-task.md` (R6-1…R6-6)
+**Kaynak tasarım:** `docs/architecture/mai01-trusted-server-and-data-architecture.md` (revizyon: `READY_FOR_INDEPENDENT_REVIEW` — R2-1…R2-6 + R3-1…R3-6 + R4-1…R4-6 + R5-1…R5-6 + R6-1…R6-6 + R7-1…R7-6)
+**Revizyon görevi:** `docs/tasks/mai01-d01-r7-contract-closure-task.md` (R7-1…R7-6)
 **Bağımlılık zinciri:** D-01 → D-02 → D-03 → D-04 → D-05 → D-06 → D-07 → D-08
-**Kural:** Her görev bağımsız, test edilebilir, geri alınabilir. `main`'e merge YOK. Sadece `feature/mai01-d01-r6-final-consistency` branch'inde dokümantasyon.
+**Kural:** Her görev bağımsız, test edilebilir, geri alınabilir. `main`'e merge YOK. Sadece `feature/mai01-d01-r7-contract-closure` branch'inde dokümantasyon.
 
 ---
 
-## Genel Bakış (R6 Revizyonda Güncellenmiş)
+## Genel Bakış (R7 Revizyonda Güncellenmiş)
 
-| Görev | Bağımlılık | Tahmini Çaba | Öncelik | R6 Revizyon Etkisi |
+| Görev | Bağımlılık | Tahmini Çaba | Öncelik | R7 Revizyon Etkisi |
 |---|---|---|---|---|
-| D-01.1 Proje iskeleti, config, CI/CD | — | 3 gün | P0 | Mock guard, PROPOSAL referansları, R6-4 rollback table |
-| D-01.2 Tenant DB şeması + migrasyon iskeleti | D-01.1 | 3 gün | P0 | **R6-1: Tenant başına ayrı DB (RLS yok); tenant-local outbound kanal; merkezi doğrudan DB erişimi yok** |
+| D-01.1 Proje iskeleti, config, CI/CD | — | 3 gün | P0 | Mock guard, PROPOSAL referansları, R7-4 rollback table |
+| D-01.2 Tenant DB şeması + migrasyon iskeleti | D-01.1 | 3 gün | P0 | **R7-3: Tenant başına ayrı DB (RLS yok); tenant-local outbound kanal; merkezi doğrudan DB erişimi yok** |
 | D-01.3 Kimlik/oturum API (OIDC + HttpOnly cookie) | D-01.1 | 4 gün | P0 | Revocation version check, MFA koşulları (E5) |
 | D-01.4 API Gateway + Middleware | D-01.1, D-01.3 | 4 gün | P0 | Tenant-context (tenant-local outbound kanal), CSRF, idempotency (E2), revocation check (E5) |
-| D-01.5 PDP Konnektörü (EdDSA JWS, fail-closed) | D-01.1, D-01.4 | 5 gün | P0 | **R6-2: EdDSA tek algoritma, JWS header/payload sözleşmesi, payload_hash kanonik JSON, policy_version, key rotation/JWKS, clock skew, negatif test matrisi** |
-| D-01.6 Görev/Onay/Event API (tenant DB, idempotency) | D-01.2, D-01.4, D-01.5 | 6 gün | P0 | **E1: agent_keys (public key only, R6-5), E2: idempotency (request_hash), E3: onay akışı (decision_hash, PDP nihai karar, SERIALIZABLE)** |
-| D-01.7 Danışman Durdurma API (human_authority + MFA + PDP R09) | D-01.5, D-01.6 | 3 gün | P0 | **R6-3: human_authority tablo, MFA, PDP R09 release, break_glass, owner/agent/servis hesabı reddi** |
-| D-01.8 Audit Log + Seq/Hash/Event_Hash + Bağımsız İmzalı Export | D-01.2, D-01.6 | 4 gün | P1 | **R6-6: seq monotonik + head atomik (event_hash), pg_advisory_xact_lock/serializable, tenant bağımsız imza anahtarı, harci export** |
-| D-01.9 Secret Yönetimi (Vault, rotasyon, tenant ayrımı) | D-01.1 | 2 gün | P1 | Audit signing key, agent_keys, PDP keys tenant ayrımı, R6-5 private key Vault-only |
+| D-01.5 PDP Konnektörü (EdDSA JWS, fail-closed) | D-01.1, D-01.4 | 5 gün | P0 | **R7-1: EdDSA tek algoritma, JWS header 3/payload 17, payload_hash kanonik JSON, policy_version, key rotation/JWKS, clock skew, negatif test matrisi** |
+| D-01.6 Görev/Onay/Event API (tenant DB, idempotency) | D-01.2, D-01.4, D-01.5 | 6 gün | P0 | **E1: agent_keys (public key only, R7-5), E2: idempotency (request_hash), E3: onay akışı (decision_hash, PDP nihai karar, SERIALIZABLE)** |
+| D-01.7 Danışman Durdurma API (human_authority + MFA + PDP R09) | D-01.5, D-01.6 | 3 gün | P0 | **R7-2: human_authority tablo, MFA, PDP R09 release, break_glass, owner/agent/servis hesabı reddi** |
+| D-01.8 Audit Log + Seq/Hash/Event_Hash + Bağımsız İmzalı Export | D-01.2, D-01.6 | 4 gün | P1 | **R7-5: seq monotonik + head atomik (event_hash), pg_advisory_xact_lock/serializable, tenant audit signing key, harci export** |
+| D-01.9 Secret Yönetimi (Vault, rotasyon, tenant ayrımı) | D-01.1 | 2 gün | P1 | Audit signing key, agent_keys, PDP keys tenant ayrımı, R7-5 private key Vault-only |
 | D-01.10 Gözlemlenebilirlik (metrics, logging, tracing) | D-01.1 | 2 gün | P1 | DEGRADED_MODE metric, advisor_stop_active, audit_chain_broken, seq gap alert |
 | D-01.11 Güvenlik Sertleştirme (CSP, HSTS, CORS, headers) | D-01.4 | 1 gün | P1 | Mock guard production fail, PROPOSAL referans kuralı |
-| D-01.12 Test Stratejisi ve Negatif Test Paketi | Tümü | 4 gün | P0 | **R6-1…R6-6 negatif test matrisleri entegre; R6-1 tenant DB/outbound kanal, R6-2 JWS, R6-3 stop, R6-4 rollback, R6-5 agent key, R6-6 audit** |
+| D-01.12 Test Stratejisi ve Negatif Test Paketi | Tümü | 4 gün | P0 | **R7-1…R7-6 negatif test matrisleri entegre; R7-1 tenant DB/outbound kanal, R7-2 JWS, R7-3 stop, R7-4 rollback, R7-5 agent key, R7-5 audit** |
 | D-01.13 Dağıtım Otomasyonu (docker-compose, kurulum) | Tümü | 3 gün | P1 | Production mock guard, tenant-local DB provisioning, PROPOSAL referansları |
 
 Toplam: ~42 gün (tek kişi), paralelleştirilebilir kısımlar ile ~28 güne indirgenebilir.
@@ -192,16 +192,16 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
 
 ---
 
-## D-01.5 — PDP Konnektörü (EdDSA JWS, fail-closed) (R6-2)
+## D-01.5 — PDP Konnektörü (EdDSA JWS, fail-closed) (R7-1)
 
 **Kapsam:**
 - `PdpClient` sınıfı:
   - `decide(request: PdpDecisionRequest): Promise<PdpDecisionResponse>`
   - mTLS: `cert/key/ca` Vault'tan okunur, `agent` TLS config
-  - **R6-2 — İstek imzalama (EdDSA, tam bağlam):**
+  - **R7-1 — İstek imzalama (EdDSA, tam bağlam):**
     `signature = JWS(header={alg:EdDSA,kid:api-key-2026-12}, payload={iss,aud,jti,request_id,tenant_id,actor_id,actor_type,agent_id,agent_manifest_hash,action,resource,requested_at,policy_version,payload_hash}, API_SIGNING_KEY)`
-    - `payload_hash = sha256(canonical_json(body))` hex (R2-2.5 kanonik JSON)
-  - **R6-2 — Yanıt doğrulama (EdDSA, tam bağlam):**
+    - `payload_hash = sha256(canonical_json(body))` hex (R7-1 kanonik JSON)
+  - **R7-1 — Yanıt doğrulama (EdDSA, tam bağlam):**
     - `JWS.verify(response.signature, PDP_PUBLIC_KEY)` (JWKS ile `kid` çözümü)
     - **Algoritma sabitleme:** sadece `EdDSA` (Ed25519); `none`/`HS256`/`RS256`/`ES256` → RED
     - **JWS Header:** `alg: "EdDSA"`, `kid` (zorunlu), `typ: "JWT"` — allowlist sabit
@@ -313,7 +313,7 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
 
 ---
 
-## D-01.7 — Danışman Durdurma API (human_authority + MFA + PDP R09) (R6-3)
+## D-01.7 — Danışman Durdurma API (human_authority + MFA + PDP R09) (R7-2)
 
 **Kapsam:**
 - `POST /api/advisor-stop/apply`:
@@ -322,7 +322,7 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
   - PDP `advisor_stop_apply` çağrısı (R09) → `allow` ise `advisor_stop` INSERT `active=true` + `applied_by` (danışman agent_id) + `evidence` + `applied_at` + `pdp_reference` (R09 karar referansı)
   - `advisor_stop_audit` INSERT (`action='apply'`, `actor=danışman`, `evidence`, `pdp_reference`)
 - `GET /api/advisor-stop/status`: `advisor_stop` aktif mi?
-- **R6-3 — `POST /api/advisor-stop/release`:**
+- **R7-2 — `POST /api/advisor-stop/release`:**
   - **Yalnızca `human_authority` kaydı** (tablo `human_authorities`): `human_id` (JWT `sub`), `tenant_id`, `scope` (`advisor_stop.release`), `allowed_actions[]`, `valid_from`, `valid_until`, `mfa_required: true`, `revoked: false`, `break_glass:boolean`, `approved_by_owner_auditor`
     - `owner` rolü bile bu tablodan geçmeden stop kaldıramaz
     - `Yönetici` (agent), servis hesabı, platform operatörü — hiçbiri tek başına kaldıramaz
@@ -371,21 +371,21 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
 
 ---
 
-## D-01.8 — Audit Log + Seq/Hash + Bağımsız İmzalı Export (R6-6)
+## D-01.8 — Audit Log + Seq/Hash + Bağımsız İmzalı Export (R7-5)
 
 **Kapsam:**
 - `audit_log` tablosu (§4.1, §6.2): `seq` + `prev_hash` trigger (`BEFORE INSERT`)
 - Trigger fonksiyonu: `prev_hash = sha256(coalesce((SELECT prev_hash FROM audit_log WHERE tenant_id = NEW.tenant_id ORDER BY seq DESC LIMIT 1), '\x00') || NEW_without_hash)`
 - `audit_head` tablo (R2-6.1): `tenant_id PK`, `seq BIGINT`, `head_hash BYTEA`, `updated_at`
-- **R6-6.1 — Monotonik sıra ve head güncellemesi (atomik):**
+- **R7-5.1 — Monotonik sıra ve head güncellemesi (atomik):**
   - `INSERT INTO audit_log ...` + `UPDATE audit_head SET seq = seq + 1, head_hash = NEW.event_hash, updated_at = now() WHERE tenant_id = NEW.tenant_id` **tek transaction** içinde
   - Transaction başarısız olursa (constraint violation, deadlock, retry) → `seq` artmaz, `head_hash` değişmez; client retry eder
   - Eşzamanlı yazıcılar: `pg_advisory_xact_lock(hashtext(NEW.tenant_id::text))` ile tenant başına seri hale getirme; veya `SELECT seq FROM audit_head WHERE tenant_id = ... FOR UPDATE` (row lock)
   - Başarısız transaction, retry, duplicate event: `seq` atlamaz, duplicate `correlation_id` (unique index) reddedilir
-- **R6-6.2 — Hash chain tek başına WORM/immutability DEĞİL:**
+- **R7-5.2 — Hash chain tek başına WORM/immutability DEĞİL:**
   - Uygulama runtime rolü `INSERT` yapabilir; geçmiş kayıtları değiştirme/silme yetkisi **yok** (`REVOKE UPDATE, DELETE ON audit_log FROM app_runtime`)
   - Ancak root/DBA/postgres superuser yine de değiştirebilir → hash chain tek başına WORM **değildir**
-- **R6-6.3 — Harci imzalı checkpoint/export (tenant bağımsız anahtarla):**
+- **R7-5.3 — Harci imzalı checkpoint/export (tenant audit signing key ile):**
   - Günlük `GET /api/audit/export` → imzalı JSONL (Ed25519, **tenant'a ait bağımsız anahtarla**); `Content-Disposition: attachment; filename="audit-<tenant>-<from>-<to>.jsonl.sig"`
   - Bağımsız doğrulama için `verify_audit_export(file, tenant_audit_public_key)` araç sağlanır
   - **Anahtar sahipliği/rotasyon/tenant ayrımı/merkezi ele geçirilme:** İmzalama anahtarı tenant başına ayrı (Vault `tenant/{id}/audit_signing_key`); rotasyon 90 gün; merkezi sistem ele geçirilse (kontrol düzlemi anahtarı çalınır) bile tenant audit export'ları **tenant anahtarıyla bağımsız doğrulanabilir**
@@ -398,24 +398,26 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
 - Ortadaki bir kayıt `UPDATE` deneniyor → `ERROR: permission denied`
 - Export JSONL imzası doğrulanıyor (tenant audit public key ile); `verify_audit_export` PASS
 - Export sadece `owner`/`admin`/`auditor` rolü için çalışıyor (403 diğerleri)
-- **R6-6:** Merkezi sistem ele geçirilse (kontrol düzlemi anahtarı çalınır) → tenant audit export'ları tenant anahtarıyla bağımsız doğrulanabilir (PASS)
-- **R6-6:** Reddedilen işlemler (PDP deny, 403, 401, imza hatası, replay, tenant izolasyon bypass) → `audit_log` `decision='deny'`, `rule_id` set edilmiş
+- **R7-5:** Merkezi sistem ele geçirilse (kontrol düzlemi anahtarı çalınır) → tenant audit export'ları tenant audit signing key ile bağımsız doğrulanabilir (PASS)
+- **R7-5:** Reddedilen işlemler (PDP deny, 403, 401, imza hatası, replay, tenant izolasyon bypass) → `audit_log` `decision='deny'`, `rule_id` set edilmiş
 - `prev_hash` ilk kayıt için `00...00` (32 byte)
 
 **Negatif Testler:**
 - `DELETE FROM audit_log` → `ERROR: permission denied`
 - `UPDATE audit_log SET decision='allow'` → `ERROR`
 - Export imzası bozulmuş dosya → doğrulama FAIL
-- **R6-6:** Eşzamanlı 100 INSERT aynı tenant → `seq` 1'er artar, `prev_hash` tutarlı
-- **R6-6:** Merkezi anahtar çalınır → tenant export `verify_audit_export` yine PASS (tenant anahtarı ayrı)
-- **R6-6:** PDP deny / 403 / replay / tenant izolasyon bypass → `audit_log` `decision='deny'`, `rule_id` dolu
+- **R7-5:** Eşzamanlı 100 INSERT aynı tenant → `seq` 1'er artar, `prev_hash` tutarlı
+- **R7-5:** Transaction FAIL → `seq` atlamaz, `head_hash` değişmez
+- **R7-5:** `UPDATE audit_log` → 403
+- **R7-5:** Export tenant audit public key ile PASS; merkezi key çalınır → tenant export yine PASS
+- **R7-5:** PDP deny / 403 / replay / tenant izolasyon bypass → `audit_log` `decision='deny'`, `rule_id` dolu
 - `prev_hash` ilk kayıt için `00...00` (32 byte)
 
 **Geri Dönüş:** Trigger + fonksiyon SQL dosyası; uygulama kodu sadece `INSERT` yapar. `pg_advisory_xact_lock` kaldırılabilir (performance için). Tenant anahtarları Vault'ta ayrı path'te.
 
 ---
 
-## D-01.9 — Secret Yönetimi (Vault, rotasyon, tenant ayrımı, R6-5)
+## D-01.9 — Secret Yönetimi (Vault, rotasyon, tenant ayrımı, R7-5)
 
 **Kapsam:**
 - HashiCorp Vault (tenant VPS'inde, dev mode değil, production config)
@@ -424,7 +426,7 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
 - Rotasyon API: `POST /admin/secrets/rotate` (sadece `owner` + MFA)
   - Yeni anahtar üretir, Vault'a yazar, eski anahtarı `destroy` etmez (geçiş için)
   - JWT imzalama anahtarı rotasyonu: yeni RS256 key pair, cookie'ler yeni key ile imzalanır, eskisi 24h geçerli kalır (`rev_version` artırılır)
-- **R6-5 — Private key merkezi saklama YOK:** PDP keys, agent_keys (public key only), audit_signing_key, JWT keys — her tenant `tenant/{id}/` path'inde ayrı
+- **R7-5 — Private key merkezi saklama YOK:** PDP keys, agent_keys (public key only), tenant_audit_signing_key, JWT keys — her tenant `tenant/{id}/` path'inde ayrı
   - **Private key Vault-only:** `agent_keys.private_key`, PDP signing key — **yalnız Vault'ta** (`secret/data/agent/{tenant_id}/{agent_id}/private_key`, `secret/data/pdp/{tenant_id}/signing_key`); **hiçbir merkezi/tenant DB tablosunda** plaintext veya şifreli uygulama kolonu olarak saklanmaz
 - `gitleaks` / `trufflehog` CI gate
 - `.env` dosyası YOK; tüm config Vault'tan veya environment variable (Vault agent injector ile)
@@ -436,16 +438,16 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
 - JWT rotasyon sonrası eski cookie 24h geçerli, yenisi yeni key ile (`rev_version` artırılır)
 - `gitleaks` CI'da secret içeren commit reddediliyor
 - Vault unseal key'leri Mobi AI personeline **verilmez** (müşteri tutar)
-- **R6-5:** `agent_keys` tablosunda `private_key` kolonu YOK (grep kontrolü); private key Vault path'inde (`secret/data/agent/{tenant_id}/{agent_id}/private_key`)
-- **R6-5:** PDP imzalama anahtarı Vault'ta (`secret/data/pdp/{tenant_id}/signing_key`), DB'de yok
-- **R6-4:** `NODE_ENV=production VAULT_DEV_MODE=true` → startup FAIL `VAULT_DEV_MODE_VIOLATION`
+- **R7-5:** `agent_keys` tablosunda `private_key` kolonu YOK (grep kontrolü); private key Vault path'inde (`secret/data/agent/{tenant_id}/{agent_id}/private_key`)
+- **R7-5:** PDP imzalama anahtarı Vault'ta (`secret/data/pdp/{tenant_id}/signing_key`), DB'de yok
+- **R7-4:** `NODE_ENV=production VAULT_DEV_MODE=true` → startup FAIL `VAULT_DEV_MODE_VIOLATION`
 
 **Negatif Testler:**
 - Vault erişilemezse uygulama başlangıçta FAIL (fail-closed)
 - Rotasyon API `owner` dışı rol → 403
 - `.env` dosyası repo'ya commit edilmeye çalışılır → `gitleaks` FAIL
-- **R6-5:** `private_key` kolonu/tablo alanı DB şemasında YOK (grep kontrolü)
-- **R6-4:** `NODE_ENV=production VAULT_DEV_MODE=true` → startup FAIL
+- **R7-5:** `private_key` kolonu/tablo alanı DB şemasında YOK (grep kontrolü)
+- **R7-4:** `NODE_ENV=production VAULT_DEV_MODE=true` → startup FAIL
 
 **Geri Dönüş:** Vault yokken `process.env` fallback (sadece dev); production'da Vault zorunlu. `VAULT_DEV_MODE` production'da bypass edilemez.
 
@@ -502,31 +504,31 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
 
 ---
 
-## D-01.12 — Test Stratejisi ve Negatif Test Paketi (R6-1…R6-6)
+## D-01.12 — Test Stratejisi ve Negatif Test Paketi (R7-1…R7-6)
 
 **Kapsam:**
 - Birim testler (vitest): her modül, mock PDP/DB/Vault
 - Entegrasyon testleri: testcontainers (PostgreSQL, Redis, Vault, Mock PDP)
 - E2E testler: Playwright (API seviyesi, cookie/CSRF/idempotency akışları)
-- **Negatif test paketi (R6-1…R6-6 kapatma kanıtı):**
+- **Negatif test paketi (R7-1…R7-6 kapatma kanıtı):**
   - `audit-negative.ts` güncellenir → gerçek API/DB/PDP'e karşı çalışır
-  - **R6-1:** Tenant A DB'sine bağlanıp Tenant B verisine erişim denenir → RED (bağlantı hatası/tablo yok); cross-tenant pool reuse denenir → imkansız; background job tenant_id'siz → RED
-  - **R6-2:** Her JWS negatif senaryo: `none`/`HS256`/`RS256`/`ES256`/`none` alg, `tenant_id`/`actor_id`/`agent_manifest_hash`/`action`/`resource`/`payload_hash` uyuşmazlığı, `expires_at` geçmiş, `kid` revoke, `jti` replay, `iss`/`aud` uyuşmazlığı, clock skew, `expires_at` ≤ now → hepsi DENY
-  - **R6-3:** Owner/agent/servis hesabı `release` dener → 403; `human_authority` MFA başarısız/scope/expired/revoked/break-glass expired → 401/403/409; PDP R09 deny → stop kalır
-  - **R6-4:** `NODE_ENV=production MOCK_PDP=true` → startup FAIL; migration DOWN sonrası veri tutarlılığı PASS; DEGRADED_MODE mutasyon 503; `DROP SCHEMA CASCADE`/`audit lock kaldırma`/`docker-compose down -v` rollback'ta grep ile YOK
-  - **R6-5:** `private_key` kolonu/tablo alanı DB şemasında YOK (grep); private key Vault path'inde; PDP signing key Vault'ta; grep kontrolü PASS
-  - **R6-6:** Eşzamanlı 100 INSERT aynı tenant → `seq` 1'er artar; transaction FAIL → `seq` atlamaz; `UPDATE audit_log` → 403; export tenant public key ile PASS; merkezi key çalınır → tenant export yine PASS; duplicate `correlation_id` → 409
+  - **R7-1:** Tenant A DB'sine bağlanıp Tenant B verisine erişim denenir → RED (bağlantı hatası/tablo yok); cross-tenant pool reuse denenir → imkansız; background job tenant_id'siz → RED
+  - **R7-1:** Her JWS negatif senaryo: `none`/`HS256`/`RS256`/`ES256`/`none` alg, `tenant_id`/`actor_id`/`agent_manifest_hash`/`action`/`resource`/`payload_hash` uyuşmazlığı, `expires_at` geçmiş, `kid` revoke, `jti` replay, `iss`/`aud` uyuşmazlığı, clock skew, `expires_at` ≤ now → hepsi DENY
+  - **R7-2:** Owner/agent/servis hesabı `release` dener → 403; `human_authority` MFA başarısız/scope/expired/revoked/break-glass expired → 401/403/409; PDP R09 deny → stop kalır
+  - **R7-4:** `NODE_ENV=production MOCK_PDP=true` → startup FAIL; migration DOWN sonrası veri tutarlılığı PASS; DEGRADED_MODE mutasyon 503; `DROP SCHEMA CASCADE`/`audit lock kaldırma`/`docker-compose down -v` rollback'ta grep ile YOK
+  - **R7-5:** `private_key` kolonu/tablo alanı DB şemasında YOK (grep); private key Vault path'inde; PDP signing key Vault'ta; grep kontrolü PASS
+  - **R7-5:** Eşzamanlı 100 INSERT aynı tenant → `seq` 1'er artar; transaction FAIL → `seq` atlamaz; `UPDATE audit_log` → 403; export tenant audit public key ile PASS; merkezi key çalınır → tenant export yine PASS; duplicate `correlation_id` → 409
 - Contract testler: PDP request/response şeması (Zod → OpenAPI → PDP mock ile doğrulama)
 - CI pipeline: `lint → typecheck → unit → integration → e2e → negative → contract`
 - Coverage gate: `lines > 80%`, `branches > 70%` (negatif testler hariç)
 
 **Kabul Kriterleri:**
 - Tüm testler CI'da yeşil
-- Negatif test paketi R6-1…R6-6 matrisleri 100% PASS (gerçek backend'e karşı)
+- Negatif test paketi R7-1…R7-6 matrisleri 100% PASS (gerçek backend'e karşı)
 - Coverage gate geçiyor
 - Contract test PDP mock ile uyumlu
 
-**Geri Dönüş:** Negatif test paketi `docs/tasks/audit-negative.ts` tabanlı; R6-1…R6-6 uygulandıkça genişletilecek.
+**Geri Dönüş:** Negatif test paketi `docs/tasks/audit-negative.ts` tabanlı; R7-1…R7-6 uygulandıkça genişletilecek.
 
 ---
 

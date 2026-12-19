@@ -2,9 +2,9 @@
 
 **Aşama:** D-01 Tasarım · **Durum:** `READY_FOR_INDEPENDENT_REVIEW` · **Tarih:** 2026-12-19
 **Kaynak görev:** `docs/tasks/mai01-d01-guvenilir-sunucu-mimarisi-tasarim-gorevi.md`
-**Revizyon görevi:** `docs/tasks/mai01-d01-r6-final-consistency-task.md` (R6-1…R6-6)
+**Revizyon görevi:** `docs/tasks/mai01-d01-r7-contract-closure-task.md` (R7-1…R7-6)
 **İzlenebilirlik:** GÜV-01…GÜV-08 (güvenlik denetim raporu) → bu tasarımın kapatma mekanizmaları
-**Revizyon kapsamı:** R6-1 Tenant izolasyon/merkezi erişim sınırı, R6-2 PDP JWS sözleşmesi (EdDSA/payload_hash/policy_version), R6-3 Danışman stop release (human_authority+MFA+PDP R09), R6-4 Fail-closed rollback, R6-5 Private key Vault-only + anahtar amaçları, R6-6 Audit event_hash atomik + tenant kontrollü export
+**Revizyon kapsamı:** R7-1 PDP JWS header/payload sözleşmesi (header 3, payload 17), R7-2 Danışman stop release (human_authority+MFA+PDP R09 tek yol), R7-3 Tenant-per-DB/RLS temizliği, R7-4 Fail-closed rollback (tüm bypass yasak), R7-5 Audit/WORM/append-only ayrımı, R7-6 Belge arası tam tutarlılık
 
 ---
 
@@ -314,13 +314,14 @@ Her Tenant VPS/Container:
                                                 └──────────────────────────┘
 ```
 
-**PDP İstek/İmzalı Yanıt Sözleşmesi (R5-2 — EdDSA tek algoritma, zorunlu payload_hash ve policy_version):**
+**PDP İstek/İmzalı Yanıt Sözleşmesi (R7-1 — EdDSA tek algoritma, header 3 alan / payload 17 claim, zorunlu payload_hash ve policy_version):**
 
-> **R5-2 Karar:** MAI-01 PDP karar imzası için **tek algoritma standardı: EdDSA/Ed25519**. HS256/HMAC referansları PDP karar imzası bağlamından tamamen kaldırılmıştır (HS256 yalnız API→PDP istek imzalama içindir, PDP karar imzasında yok). Farklı kullanım senaryosu varsa ayrı ve açık şekilde sınırlandırılır.
+> **R7-1 Karar:** MAI-01 PDP karar imzası için **tek algoritma standardı: EdDSA/Ed25519**. HS256/HMAC referansları PDP karar imzası bağlamından tamamen kaldırılmıştır (HS256 yalnız API→PDP istek imzalama içindir, PDP karar imzasında yok). Farklı kullanım senaryosu varsa ayrı ve açık şekilde sınırlandırılır.
 
 **İstek imzalama ve PDP karar imzası iki ayrı yön/anahtar/sözleşme olarak açıkça ayrılır.** İstek imzalama algoritması (API→PDP) için henüz karara bağlanmamış bir seçim varsa açık karar olarak göster; PDP karar imzası (EdDSA) ile karıştırma. Dokümanların hiçbirinde aynı anahtar veya algoritma iki ayrı amaç için belirsiz biçimde tanımlanmasın.
 
-**Korumalı JWS Header Sözleşmesi (PDP karar yanıtı):**
+### 2.1 Korumalı JWS Header (3 zorunlu alan)
+
 ```json
 {
   "alg": "EdDSA",
@@ -328,16 +329,17 @@ Her Tenant VPS/Container:
   "typ": "JWT"
 }
 ```
+
 - `alg` allowlist'i **sabit**: sadece `EdDSA` (Ed25519). `none`, `HS256`, `RS256`, `ES256` veya beklenmeyen algoritma → **RED** (key confusion önleme)
-- `kid` (Key ID) zorunlu; JWKS (`PDP_PUBLIC_KEY_SET`) ile çözülür
+- `kid` (Key ID) zorunlu; JWKS (`PDP_PUBLIC_KEY_SET`) ile çözülür; **payload'da tekrar etmez**
 - `typ: "JWT"` sabit
 
-**PDP Karar JWS Sözleşmesi — Zorunlu İmzalı Payload Alanları:**
+### 2.2 İmzalı PDP Payload — 17 Zorunlu Claim
+
 | Alan | Açıklama | Üretici |
 |---|---|---|
 | `iss` | Issuer: `mobi-platform-pdp` | PDP |
 | `aud` | Audience: `business-center-api` | PDP |
-| `kid` | Key ID (zorunlu) | PDP |
 | `jti` | JWT ID (UUID v4) — replay/idempotency için | PDP |
 | `request_id` | İstek UUID v4 (istemci tarafından üretilir) | PDP (istekle birebir) |
 | `tenant_id` | Tenant UUID (JWT oturumdan) | PDP |
@@ -354,9 +356,11 @@ Her Tenant VPS/Container:
 | `decided_at` | ISO-8601 UTC (PDP karar zamanı) | PDP |
 | `expires_at` | ISO-8601 UTC (karar geçerlilik sonu, max 5 dk) | PDP |
 
+**Not:** `kid` payload claim'i değildir; yalnızca korumalı header'da bulunur. İmzalı payload içinde ikinci kez taşınmaz.
+
 **Kurallar:**
 1. Header'da sabit `alg: EdDSA`, zorunlu `kid` ve tanımlı `typ` bulunur.
-2. **Kanonik JSON yöntemi açıkça tanımlanır** (alan sıralaması: ASCII sıralı; Unicode: NFC normalize; sayı formatı: bilimsel gösterim yok, noktalı sayı nokta ile; `null` değerler açıkça `"null"`; duplicate key: ilk oluşum alınır, diğerleri reddedilir; UTF-8 byte'lar hash'lenir). "canonical JSON" ifadesi tek başına yeterli değildir.
+2. **Kanonik JSON yöntemi açıkça tanımlanır** (alan sıralaması: ASCII sıralı; Unicode: NFC normalize; sayı formatı: bilimsel gösterim yok, noktalı sayı nokta ile; `null` değerler açıkça `"null"`; duplicate JSON key **tamamen reddedilir**; UTF-8 byte'lar hash'lenir). "canonical JSON" ifadesi tek başına yeterli değildir.
 3. İstek ve yanıt arasında yukarıdaki bağlam alanlarının **birebir eşitliği** doğrulanır.
 4. `payload_hash` **zorunludur**; opsiyonel doğrulama, boş değer veya atlanan karşılaştırma kabul edilmez.
 5. `policy_version` **zorunludur** ve denetim kaydıyla ilişkilendirilir.
@@ -409,20 +413,20 @@ Her Tenant VPS/Container:
 }
 ```
 
-**İmza Doğrulama (API tarafında, R5-2):**
+**İmza Doğrulama (API tarafında, R7-1):**
 1. **Algoritma sabitleme:** Sadece `EdDSA` (Ed25519) kabul; `alg` header `none`/`HS256`/`RS256`/`ES256` → **DENY**
 2. **Key rotation:** `kid` ile `PDP_PUBLIC_KEY_SET` (JWKS) çözülür; rotasyon penceresinde iki anahtar geçerli (eski + yeni, max 24h geçiş)
 3. **Issuer/Audience:** `iss == "mobi-platform-pdp"` ∧ `aud == "business-center-api"`
 4. **Alan eşitliği:** Yanıttaki `request_id`, `tenant_id`, `actor_id`, `actor_type`, `agent_id`, `agent_manifest_hash`, `action`, `resource` **birebir** istekle eşleşmeli
 5. **Payload hash doğrulama:** `payload_hash` zorunlu; istek gövdesinin kanonik JSON hash'i ile birebir eşleşmeli
 6. **Policy version doğrulama:** `policy_version` zorunlu; istekle birebir eşleşmeli
-6. **Süre toleransı:** `decided_at` ±5 dk içinde (clock skew); `expires_at` > now()
-6. **İptal/rotasyon:** `kid` revoke edilmiş (JWKS'ten kaldırılmış) → fail-closed DENY
-7. **Replay/idempotency:** `jti` `idempotency_keys` tablosunda kontrol edilir; tekrar → DENY
-8. **Clock skew:** ±5 dk; `decided_at` gelecekte veya 5 dk+ önce → DENY
-9. **Fail-closed:** Herhangi bir doğrulama hatası → `DENY` + audit `pdp_invalid_signature` + `pdp_decision_rejected`
+7. **Süre toleransı:** `decided_at` ±5 dk içinde (clock skew); `expires_at` > now()
+8. **İptal/rotasyon:** `kid` revoke edilmiş (JWKS'ten kaldırılmış) → fail-closed DENY
+9. **Replay/idempotency:** `jti` `idempotency_keys` tablosunda kontrol edilir; tekrar → DENY
+10. **Clock skew:** ±5 dk; `decided_at` gelecekte veya 5 dk+ önce → DENY
+11. **Fail-closed:** Herhangi bir doğrulama hatası → `DENY` + audit `pdp_invalid_signature` + `pdp_decision_rejected`
 
-**Negatif test matrisi (R5-2):**
+**Negatif test matrisi (R7-1):**
 | # | Senaryo | Beklenen |
 |---|---|---|
 | 1 | İmza `none` algoritması | DENY |
@@ -466,9 +470,6 @@ Payload (karar):
   "resource":"erp:bom:456",
   "decision":"allow",
   "reason_code":"R14",
-  "approval_required":false,
-  "approval_reference":null,
-  "audit_reference":"audit-9999-8888-7777-666666666666",
   "decided_at":"2026-12-19T10:00:00.123Z",
   "expires_at":"2026-12-19T10:05:00.000Z"
 }
@@ -485,9 +486,9 @@ Imza: `EdDSA(pdp-key-2026-12, base64url(header) || "." || base64url(payload))` �
 - **Süre:** `valid_until` geçerse → `expired` + `DENY` (fail-closed).
 - **Kapsam:** PDP R14 her eylemde `action_id`, `scope`, `amount_usd`, `voter` yetkisini doğrular.
 
-### 5.4 Danışman Durdurması (R5-3 — Tek yetki kaynağı: human_authority + MFA + PDP R09)
+### 5.4 Danışman Durdurması (R7-2 — Tek yetki kaynağı: human_authority + MFA + PDP R09)
 
-> **R5-3 Karar:** Danışman durdurmasının kaldırılması (`release`) **hiçbir rol/etiket tek başına yapamaz** — `owner`, `Yönetici`, `agent`, servis hesabı veya platform operatörü. Tek izinli yol: **önceden yetkilendirilmiş `human_authority` kaydı + MFA/yeniden doğrulama + PDP R09 release kararı**.
+> **R7-2 Karar:** Danışman durdurmasının kaldırılması (`release`) **hiçbir rol/etiket tek başına yapamaz** — `owner`, `Yönetici`, `agent`, servis hesabı veya platform operatörü. Tek izinli yol: **önceden yetkilendirilmiş `human_authority` kaydı + MFA/yeniden doğrulama + PDP R09 release kararı**.
 
 **Tehdit modeli:** `owner` rolü tek başına önceden yetkilendirilmiş insan otorite **değildir**; uygulama yöneticisi/servis hesabı da `owner` etiketi alabilir. Stop kaldırma, açıkça tanımlanmış insan otorite kaydına bağlanmalı.
 
@@ -495,7 +496,7 @@ Imza: `EdDSA(pdp-key-2026-12, base64url(header) || "." || base64url(payload))` �
 - `advisor_stop` tablosu: `active=true` + `applied_by` (danışman agent_id) + `evidence` (JSON) + `applied_at` + `pdp_reference` (R09 karar referansı)
 - Her mutasyon/PDP isteğinde middleware + PDP R09: `active=true` → `DENY` (R09)
 
-**Kaldırma (`release`) — R5-3.1–R5-3.7:**
+**Kaldırma (`release`) — R7-2.1–R7-2.7:**
 1. **Yalnızca `human_authority` kaydı** (tablo `human_authorities`): `human_id` (doğrulanmış JWT `sub`), `tenant_id`, `scope` (`advisor_stop.release`), `allowed_actions[]`, `valid_from`, `valid_until`, `mfa_required: true`, `revoked: false`, `break_glass:boolean`, `approved_by_owner_auditor`
    - `owner` rolü bile bu tablodan geçmeden stop kaldıramaz
    - `Yönetici` (agent), servis hesabı, platform operatörü — hiçbiri tek başına kaldıramaz
@@ -516,7 +517,7 @@ Imza: `EdDSA(pdp-key-2026-12, base64url(header) || "." || base64url(payload))` �
 
 7. **Break-glass:** Önceden onaylanmış dar kapsamlı `break_glass_authority` kaydı varsa (sadece `advisor_stop.release`, 4 saat TTL, `owner`+`auditor` onaylı, audit trail) → yeni istisna icat edilmez
 
-**Negatif test senaryoları (R5-3):**
+**Negatif test senaryoları (R7-2):**
 | # | Senaryo | Beklenen |
 |---|---|---|
 | 1 | `owner` rolü (JWT) `release` dener, `human_authority` yok | 403 `NOT_AUTHORIZED` |
@@ -627,9 +628,14 @@ CREATE INDEX ON idempotency_keys (tenant_id, expires_at);
 
 **R5-5 Açıklama:** HS256 **yalnız** API→PDP istek imzalama içindir. PDP karar imzası **sadece EdDSA/Ed25519** kullanır (bkz. §5.2). Karar imzasında HS256/HMAC **yoktur**.
 
-### 6.2 Audit Log Bütünlüğü ve Değiştirilemezlik (R5-6 — Append sıralaması + event_hash ile atomik head güncellemesi + tenant kontrollü export)
+### 6.2 Audit Log Bütünlüğü ve Değiştirilemezlik (R7-5 — Append-only / Hash chain / WORM ayrımı)
 
-> **R5-6 Karar:** Tenant başına audit zinciri için monotonik sıra/head güncellemesi transaction içinde atomik olarak korunur. Yalnızca `BIGSERIAL` tahsis sırası veya tek başına advisory lock yeterli **değil**. Hash chain'in tek başına WORM/immutability **sağlamaz**; harci tenant kontrollü, bağımsız imzalı checkpoint/export zorunludur.
+> **R7-5 Karar:** Tenant başına audit zinciri için monotonik sıra/head güncellemesi transaction içinde atomik olarak korunur. Yalnızca `BIGSERIAL` tahsis sırası veya tek başına advisory lock yeterli **değil**. Hash chain'in tek başına WORM/immutability **sağlamaz**; harci tenant kontrollü, bağımsız imzalı checkpoint/export zorunludur.
+
+**Kavram ayrımı (R7-5):**
+- **Append-only yetkisi:** Uygulama runtime rolü `INSERT` yapabilir; geçmiş kayıtları değiştirme/silme yetkisi **yok** (`REVOKE UPDATE, DELETE ON audit_log FROM app_runtime`).
+- **Hash chain + atomik head:** `seq`, `prev_hash`, `event_hash` ve `audit_head` güncellemesi aynı transaction içinde, tenant başına eşzamanlı yazıcıları seri hale getirerek yapılır.
+- **WORM/harici dayanıklılık:** Hash chain veya DB REVOKE tek başına WORM **değildir**. DBA/root tehdidi ve harici imzalı checkpoint/export ayrıca açıklanmalıdır. Gerçek WORM depolama yoksa tabloyu "WORM" olarak etiketleme.
 
 ```sql
 CREATE TABLE audit_log (
@@ -637,7 +643,7 @@ CREATE TABLE audit_log (
   tenant_id UUID NOT NULL REFERENCES tenants(id),
   seq BIGINT NOT NULL,                    -- Tenant başına monotonik artan sıra (head)
   prev_hash BYTEA NOT NULL,               -- SHA-256(prev_row || current_row_without_hash)
-  event_hash BYTEA NOT NULL,              -- SHA-256(prev_hash || canonical_event_without_hash) — **YENİ ALAN**
+  event_hash BYTEA NOT NULL,              -- SHA-256(prev_hash || canonical_event_without_hash)
   actor_type TEXT NOT NULL,               -- 'human' | 'agent' | 'system'
   actor_id TEXT NOT NULL,                 -- sub veya agent_id
   action TEXT NOT NULL,                   -- 'task.create' | 'approval.vote' | ...
@@ -653,29 +659,29 @@ CREATE INDEX ON audit_log (tenant_id, seq);
 -- INSERT-only: REVOKE UPDATE, DELETE ON audit_log FROM app_runtime;
 ```
 
-**R5-6.1 — Monotonik sıra ve head güncellemesi (atomik, event_hash ile):**
+**R7-5.1 — Monotonik sıra ve head güncellemesi (atomik, event_hash ile):**
 - Her tenant için `audit_head` tablo: `tenant_id PK`, `seq BIGINT`, `head_hash BYTEA`, `updated_at`
 - `INSERT INTO audit_log ...` + `UPDATE audit_head SET seq = seq + 1, head_hash = NEW.event_hash, updated_at = now() WHERE tenant_id = NEW.tenant_id` **tek transaction** içinde
 - Transaction başarısız olursa (constraint violation, deadlock, retry) → `seq` artmaz, `head_hash` değişmez; client retry eder
 - Eşzamanlı yazıcılar: `pg_advisory_xact_lock(hashtext(NEW.tenant_id::text))` ile tenant başına seri hale getirme; veya `SELECT seq FROM audit_head WHERE tenant_id = ... FOR UPDATE` (row lock)
 - Başarısız transaction, retry, duplicate event: `seq` atlamaz, duplicate `correlation_id` (unique index) reddedilir
 
-**R5-6.2 — Hash chain tek başına WORM/immutability DEĞİL:**
+**R7-5.2 — Hash chain tek başına WORM/immutability DEĞİL:**
 - Uygulama runtime rolü `INSERT` yapabilir; geçmiş kayıtları değiştirme/silme yetkisi **yok** (`REVOKE UPDATE, DELETE ON audit_log FROM app_runtime`)
 - Ancak root/DBA/postgres superuser yine de değiştirebilir → hash chain tek başına WORM **değildir**
-- **Harici imzalı checkpoint/export (R5-6.3):** Günlük `GET /api/audit/export` → imzalı JSONL (Ed25519, **tenant'a ait bağımsız anahtarla**); `Content-Disposition: attachment; filename="audit-<tenant>-<from>-<to>.jsonl.sig"`; bağımsız doğrulama için `verify_audit_export(file, tenant_audit_public_key)` araç sağlanır
-- **Anahtar sahipliği/rotasyon/tenant ayrımı/merkezi ele geçirilme:** İmzalama anahtarı tenant başına ayrı (Vault `tenant/{id}/audit_signing_key`); rotasyon 90 gün; merkezi sistem ele geçirilse (kontrol düzlemi anahtarı çalınır) bile tenant audit export'ları **tenant anahtarıyla bağımsız doğrulanabilir**
-- **Reddedilen işlemler/guvenlik hataları:** PDP `deny`, 403, 401, imza hatası, replay denemesi, RLS bypass denemesi → `audit_log` INSERT (`decision='deny'`, `rule_id='RLS_BYPASS_ATTEMPT'` vb.)
+- **Harici imzalı checkpoint/export (R7-5.3):** Günlük `GET /api/audit/export` → imzalı JSONL (Ed25519, **tenant'a ait bağımsız `tenant_audit_signing_key` ile**); `Content-Disposition: attachment; filename="audit-<tenant>-<from>-<to>.jsonl.sig"`; bağımsız doğrulama için `verify_audit_export(file, tenant_audit_public_key)` araç sağlanır
+- **Anahtar sahipliği/rotasyon/tenant ayrımı/merkezi ele geçirilme:** İmzalama anahtarı tenant başına ayrı (Vault `tenant/{id}/tenant_audit_signing_key`); rotasyon 90 gün; merkezi sistem ele geçirilse (kontrol düzlemi anahtarı çalınır) bile tenant audit export'ları **tenant audit signing key** ile bağımsız doğrulanabilir
+- **Reddedilen işlemler/guvenlik hataları:** PDP `deny`, 403, 401, imza hatası, replay denemesi, tenant izolasyon bypass denemesi → `audit_log` INSERT (`decision='deny'`, `rule_id='TENANT_ISOLATION_BYPASS_ATTEMPT'` vb.)
 
-**Negatif testler (R5-6):**
+**Negatif testler (R7-5):**
 | # | Senaryo | Beklenen |
 |---|---|---|
 | 1 | Eşzamanlı 100 INSERT aynı tenant → `seq` 1'er artar, `prev_hash` ve `event_hash` tutarlı | PASS |
 | 2 | Transaction FAIL (deadlock) → `seq` atlamaz, `head_hash` değişmez | PASS |
 | 3 | `UPDATE audit_log SET decision='allow'` → `ERROR: permission denied` | PASS |
 | 4 | Export JSONL imzası doğrulanıyor (tenant audit public key ile) | PASS |
-| 5 | Merkezi kontrol düzlemi anahtarı çalınır → tenant export `verify_audit_export` yine PASS (tenant anahtarı ayrı) | PASS |
-| 6 | PDP deny / 403 / replay / RLS bypass → `audit_log` `decision='deny'`, `rule_id` dolu | PASS |
+| 5 | Merkezi kontrol düzlemi anahtarı çalınır → tenant export `verify_audit_export` yine PASS (tenant audit signing key ayrı) | PASS |
+| 6 | PDP deny / 403 / replay / tenant izolasyon bypass → `audit_log` `decision='deny'`, `rule_id` dolu | PASS |
 | 7 | `prev_hash` ilk kayıt için `00...00` (32 byte) | PASS |
 | 8 | Duplicate `correlation_id` → unique constraint violation → 409 | PASS |
 | 9 | `head_hash = NEW.event_hash` atomik güncellenir; `prev_hash` değil | PASS |
@@ -842,20 +848,20 @@ CREATE INDEX ON audit_log (tenant_id, seq);
 
 | GÜV | Bulgu | Tasarımda Kapatma Mekanizması | Teslim Bölümü |
 |---|---|---|---|
-| GÜV-01 | Sahte/imzasız PDP ALLOW kabul | PDP yanıtı JWS imzalı (R6-2: EdDSA tek algoritma, issuer, audience, key_id, alg, actor, agent manifest, payload_hash, expires_at, jti); API doğrular; fail-closed | §5.2 (R6-2) |
-| GÜV-02 | Kimlik doğrulaması yok; tenant/actor kendini atar | OIDC + HttpOnly cookie; tenant_id/actor_id **yalnızca JWT'den**; header/body/query reddedilir; tenant başına ayrı DB (R6-1) | §3.1, §4.2 (R6-1) |
+| GÜV-01 | Sahte/imzasız PDP ALLOW kabul | PDP yanıtı JWS imzalı (R7-1: EdDSA tek algoritma, header 3/payload 17, issuer, audience, key_id, alg, actor, agent manifest, payload_hash, expires_at, jti); API doğrular; fail-closed | §5.2 (R7-1) |
+| GÜV-02 | Kimlik doğrulaması yok; tenant/actor kendini atar | OIDC + HttpOnly cookie; tenant_id/actor_id **yalnızca JWT'den**; header/body/query reddedilir; tenant başına ayrı DB (R7-3) | §3.1, §4.2 (R7-3) |
 | GÜV-03 | Onay uydurma kimlikle aşılıyor; tek oy | Oylama `voter_id` JWT'den; distinct human voter ≥ 2; nonce; süre; PDP R14 nihai karar; decision_hash (E3) | §5.3, §10 (E3) |
-| GÜV-04 | Danışman durdurması istemci state'i; tek rol kaldırıyor | Durdurma PDP state (`advisor_stop`); middleware + R09; kaldırma **yalnız `human_authority` + MFA + PDP R09** (R6-3) | §5.4 (R6-3) |
-| GÜV-05 | Olay imzası "x", tazelik yok, kalıcı replay koruması yok | JWS imza (agent_keys) + tazelik ±10dk; kalıcı `idempotency_keys` (tenant+key PK, request_hash, E1/E2) | §5.5 (R6-5, E1, E2) |
-| GÜV-06 | Audit log bellek içi, silinebilir, hash yok | Append-only + `seq` + `prev_hash` + `event_hash` zinciri; REVOKE UPDATE/DELETE; harci imzalı export (tenant audit signing key, R6-6); rejected denemeler de audit (E4) | §6.2 (R6-6), §10 (E4) |
-| GÜV-07 | Tenant filtreleri var ama sunucu yok | Tenant başına ayrı PostgreSQL instance (R6-1); RLS gerekmez; kontrol düzlemi tenant-local outbound kanal | §4.2 (R6-1) |
-| GÜV-08 | Cloudflare/MAI-01 canlı bağlantı yok | Tasarım gerçek bağlantıyı varsayar; Cloudflare Tunnel + Access + mTLS PDP yolu; simülasyon bayrağı koddan kaldırıldı; mock guard (R6-4) | §7, §9 (R6-4) |
+| GÜV-04 | Danışman durdurması istemci state'i; tek rol kaldırıyor | Durdurma PDP state (`advisor_stop`); middleware + R09; kaldırma **yalnız `human_authority` + MFA + PDP R09** (R7-2) | §5.4 (R7-2) |
+| GÜV-05 | Olay imzası "x", tazelik yok, kalıcı replay koruması yok | JWS imza (agent_keys) + tazelik ±10dk; kalıcı `idempotency_keys` (tenant+key PK, request_hash, E1/E2) | §5.5 (R7-5, E1, E2) |
+| GÜV-06 | Audit log bellek içi, silinebilir, hash yok | Append-only + `seq` + `prev_hash` + `event_hash` zinciri; REVOKE UPDATE/DELETE; harci imzalı export (tenant audit signing key, R7-5); rejected denemeler de audit (E4) | §6.2 (R7-5), §10 (E4) |
+| GÜV-07 | Tenant filtreleri var ama sunucu yok | Tenant başına ayrı PostgreSQL instance (R7-3); RLS gerekmez; kontrol düzlemi tenant-local outbound kanal | §4.2 (R7-3) |
+| GÜV-08 | Cloudflare/MAI-01 canlı bağlantı yok | Tasarım gerçek bağlantıyı varsayar; Cloudflare Tunnel + Access + mTLS PDP yolu; simülasyon bayrağı koddan kaldırıldı; mock guard (R7-4) | §7, §9 (R7-4) |
 
 ---
 
-## 12. Açık Sorular ve Varsayımlar (Güncellenmiş — R6-1…R6-6 kararları dahil)
+## 12. Açık Sorular ve Varsayımlar (Güncellenmiş — R7-1…R7-6 kararları dahil)
 
-| # | Soru / Varsayım | Etki | Karar Gerekiyor | R6 Ref |
+| # | Soru / Varsayım | Etki | Karar Gerekiyor | R7 Ref |
 |---|---|---|---|---|
 | 1 | KOBİ için `owner` iki kişi kuralı yerine `owner` + 24 saat itiraz penceresi mi? | Onay akışı, D-04 | Evet | 1 |
 | 2 | Müşteri IdP kurmazsa yerel hesapta MFA (TOTP/WebAuthn) zorunlu mu? | D-02 kimlik | Evet | 2 |
@@ -864,11 +870,11 @@ CREATE INDEX ON audit_log (tenant_id, seq);
 | 5 | Kontrol düzlemi barındırma: kendi VPS mi, Cloudflare Workers/Pages mi? | Altyapı maliyeti | Evet | 5 |
 | 6 | PDP `mobi_platform` sürüm stratejisi: tenant başına bağımsız upgrade mi? | Operasyon, uyumluluk | Evet | 6 |
 | 7 | Tenant DB yedekleme sıklığı ve RPO/RTO hedefleri | §6.1, platform-mimarisi §12 | Evet | 7 |
-| 8 | `human_authorities` tablo şeması ve MFA zorunluluğu | R6-3 stop release | Evet | 8 |
-| 9 | `agent_keys` rotasyon penceresi (24h) ve `revoked` semantik | R6-5 event imza | Evet | 9 |
-| 10 | `idempotency_keys` `request_hash` canonicalization algoritması | R6-2 replay koruması | Evet | 10 |
-| 11 | Tenant başına ayrı VPS/DB mimarisi (R6-1) operasyonel maliyet/uygunluk onayı | Müşteri onboarding, maliyet | Evet | 11 |
-| 12 | Merkezî-tenant iletişim kanalı protokolü (outbound mTLS/WebSocket) | R6-1 iletişim modeli | Evet | 12 |
+| 8 | `human_authorities` tablo şeması ve MFA zorunluluğu | R7-2 stop release | Evet | 8 |
+| 9 | `agent_keys` rotasyon penceresi (24h) ve `revoked` semantik | R7-5 event imza | Evet | 9 |
+| 10 | `idempotency_keys` `request_hash` canonicalization algoritması | R7-1 replay koruması | Evet | 10 |
+| 11 | Tenant başına ayrı VPS/DB mimarisi (R7-3) operasyonel maliyet/uygunluk onayı | Müşteri onboarding, maliyet | Evet | 11 |
+| 12 | Merkezî-tenant iletişim kanalı protokolü (outbound mTLS/WebSocket) | R7-3 iletişim modeli | Evet | 12 |
 
 **Varsayımlar:**
 - Her müşteri kendi VPS/container ortamını sağlar (Mobi AI kurulum otomasyonu ile).
@@ -879,27 +885,27 @@ CREATE INDEX ON audit_log (tenant_id, seq);
 
 ---
 
-## 13. Kabul Kriterleri (Görev Dosyası §6 + R2-1…R2-6 + R3-1…R3-6 + R4-1…R4-6 + R5-1…R5-6 + R6-1…R6-6 ile İzlenebilirlik)
+## 13. Kabul Kriterleri (Görev Dosyası §6 + R2-1…R2-6 + R3-1…R3-6 + R4-1…R4-6 + R5-1…R5-6 + R6-1…R6-6 + R7-1…R7-6 ile İzlenebilirlik)
 
 | Kriter | Karşılanıyor mu? | Kanıt Bölümü |
 |---|---|---|
 | Mimari, mevcut SPA demo varsayımlarını üretim güvenliği olarak kabul etmiyor | ✅ | §1, §2 — güven sınırı API'ye taşındı |
 | Tenant/actor kimliği istemci beyanından türetilmiyor | ✅ | §3.1 — JWT'den, header/body/query reddediliyor |
-| Her veri erişiminde tenant izolasyonu hem API hem veri katmanında zorunlu | ✅ | §4.2 (R6-1) — Tenant başına ayrı DB; kontrol düzlemi tenant-local outbound kanal |
-| Müşteri özel verisinin merkezi Business Center'a taşınmadığı açıkça gösteriliyor | ✅ | §8 (R6-1) — kontrol/veri düzlemi ayrımı, allowlist telemetry |
-| PDP kararının doğruluğu ve bütünlüğü tarayıcıya bırakılmıyor | ✅ | §5.2 (R6-2) — JWS imzalı tam bağlam (EdDSA), API doğrular, fail-closed |
-| Yönetici/Danışman ayrımı ve Danışman stop yetkisi korunuyor | ✅ | §5.4 (R6-3) — human_authority + MFA + PDP R09; manifest capability |
-| Kalıcı veri, replay/idempotency ve audit tasarımı birlikte ele alınıyor | ✅ | §4.1, §5.5 (R6-5, E1,E2), §6.2 (R6-6) — tenant başına DB, seq+hash+event_hash zinciri, tenant bağımsız imza anahtarı |
-| GÜV bulguları ile tasarım kontrolleri arasında izlenebilirlik matrisi var | ✅ | §11 — 8×8 matris (R6-1…R6-6, E1-E6 entegre) |
-| Tasarım kararları gerekçeli; varsayımlar ve açık sorular ayrı listelenmiş | ✅ | §12 — 12 açık karar, R6 Ref ile eşleşen |
+| Her veri erişiminde tenant izolasyonu hem API hem veri katmanında zorunlu | ✅ | §4.2 (R7-3) — Tenant başına ayrı DB; kontrol düzlemi tenant-local outbound kanal |
+| Müşteri özel verisinin merkezi Business Center'a taşınmadığı açıkça gösteriliyor | ✅ | §8 (R7-3) — kontrol/veri düzlemi ayrımı, allowlist telemetry |
+| PDP kararının doğruluğu ve bütünlüğü tarayıcıya bırakılmıyor | ✅ | §5.2 (R7-1) — JWS imzalı tam bağlam (EdDSA), API doğrular, fail-closed |
+| Yönetici/Danışman ayrımı ve Danışman stop yetkisi korunuyor | ✅ | §5.4 (R7-2) — human_authority + MFA + PDP R09; manifest capability |
+| Kalıcı veri, replay/idempotency ve audit tasarımı birlikte ele alınıyor | ✅ | §4.1, §5.5 (R7-5, E1,E2), §6.2 (R7-5) — tenant başına DB, seq+hash+event_hash zinciri, tenant audit signing key |
+| GÜV bulguları ile tasarım kontrolleri arasında izlenebilirlik matrisi var | ✅ | §11 — 8×8 matris (R7-1…R7-6, E1-E6 entegre) |
+| Tasarım kararları gerekçeli; varsayımlar ve açık sorular ayrı listelenmiş | ✅ | §12 — 12 açık karar, R7 Ref ile eşleşen |
 | Uygulama adımları test edilebilir ve geri alınabilir şekilde bölünmüş | ✅ | `mai01-d01-implementation-breakdown.md` (güncellendi) |
-| R2-1…R2-6 ve R3-1…R3-6 ve R4-1…R4-6 ve R5-1…R5-6 ve R6-1…R6-6 maddeleri mimari, iş paketi, checklist içinde ele alınmış | ✅ | Bu belge + breakdown + checklist |
+| R2-1…R2-6 ve R3-1…R3-6 ve R4-1…R4-6 ve R5-1…R5-6 ve R6-1…R6-6 ve R7-1…R7-6 maddeleri mimari, iş paketi, checklist içinde ele alınmış | ✅ | Bu belge + breakdown + checklist |
 | E1–E6 maddeleri aynı üç belgede tutarlı biçimde ele alınmış | ✅ | Bu belge + breakdown + checklist |
-| RLS (R6-1), PDP (R6-2), stop (R6-3), tenant veri sınırı (R6-1), rollback (R6-4), private key (R6-5), audit (R6-6) için negatif senaryo yazılmış | ✅ | §4.2 (R6-1), §5.2 (R6-2), §5.4 (R6-3), §8 (R6-1), §5.5 (R6-5), §6.2 (R6-6) |
-| Idempotency, approval concurrency, audit append concurrency yarış koşulları açıklanmış | ✅ | §5.5 (E2), §10 (E3), §6.2 (R6-6) |
-| Merkezi ve müşteri tarafı veri envanteri/akış diyagramı güncellenmiş | ✅ | §8 (R6-1) tablo + negatif test |
-| Tüm açık kararlar listelenmiş; onaylanmamış konular varsayımla kapatılmamış | ✅ | §12 (E6) tablo + §5.4 (R6-3), §8 (R6-1), §9 (R6-4), §10 (E3-E5) |
-| Eski tehlikeli rollback talimatlarının hiçbir kopyası aktif planda kalmamış | ✅ | §9 (R6-4) — yasaklanan adımlar listesi + rollback adımları tablosu |
+| RLS (R7-3), PDP (R7-1), stop (R7-2), tenant veri sınırı (R7-3), rollback (R7-4), private key (R7-5), audit (R7-5) için negatif senaryo yazılmış | ✅ | §4.2 (R7-3), §5.2 (R7-1), §5.4 (R7-2), §8 (R7-3), §5.5 (R7-5), §6.2 (R7-5) |
+| Idempotency, approval concurrency, audit append concurrency yarış koşulları açıklanmış | ✅ | §5.5 (E2), §10 (E3), §6.2 (R7-5) |
+| Merkezi ve müşteri tarafı veri envanteri/akış diyagramı güncellenmiş | ✅ | §8 (R7-3) tablo + negatif test |
+| Tüm açık kararlar listelenmiş; onaylanmamış konular varsayımla kapatılmamış | ✅ | §12 (E6) tablo + §5.4 (R7-2), §8 (R7-3), §9 (R7-4), §10 (E3-E5) |
+| Eski tehlikeli rollback talimatlarının hiçbir kopyası aktif planda kalmamış | ✅ | §9 (R7-4) — yasaklanan adımlar listesi + rollback adımları tablosu |
 | Üç belge arasında terim, rol, alan adı ve güven sınırı tutarlılığı | ✅ | Revizyon raporu ile doğrulanacak |
 
 ---
@@ -914,15 +920,16 @@ CREATE INDEX ON audit_log (tenant_id, seq);
 | `docs/architecture/security-threat-model.md` | T-01…T-12 tehditler ve kontroller (PROPOSAL) |
 | `docs/architecture/tenant-isolation.md` | Tenant izolasyon derinlemesine (PROPOSAL) |
 | `docs/tasks/mai01-guvenlik-yetkilendirme-denetim-raporu.md` | GÜV-01…GÜV-08 bulguları, test kanıtları |
-| `docs/tasks/mai01-d01-implementation-breakdown.md` | Uygulama adımları (güncellendi R6 revizyonda) |
-| `docs/tasks/mai01-d01-design-review-checklist.md` | İnceleme kontrol listesi (güncellendi R6 revizyonda) |
+| `docs/tasks/mai01-d01-implementation-breakdown.md` | Uygulama adımları (güncellendi R7 revizyonda) |
+| `docs/tasks/mai01-d01-design-review-checklist.md` | İnceleme kontrol listesi (güncellendi R7 revizyonda) |
 | `docs/tasks/mai01-d01-tasarim-revizyon-gorevi.md` | Revizyon görevi kaynağı (R2-1…R2-6) |
 | `docs/tasks/mai01-d01-r2-hedefli-tasarim-duzeltme-gorevi.md` | R2 hedefli revizyon görevi kaynağı |
 | `docs/tasks/mai01-d01-r3-tutarlilik-ve-temel-tasarim-gorevi.md` | R3 tutarlılık ve temel tasarım görevi kaynağı |
 | `docs/tasks/mai01-d01-r4-nihai-temel-mimari-sozlesmeleri-gorevi.md` | R4 nihai temel mimari sözleşmeleri görevi kaynağı |
 | `docs/tasks/mai01-d01-r5-nihai-tutarlilik-gorevi.md` | R5 nihai tutarlılık ve sözleşme birleştirme görevi kaynağı |
 | `docs/tasks/mai01-d01-r6-final-consistency-task.md` | R6 son artık çelişkilerin giderilmesi görevi kaynağı |
+| `docs/tasks/mai01-d01-r7-contract-closure-task.md` | R7 hedefli sözleşme kapatma görevi kaynağı |
 
 ---
 
-**Tasarım durumu:** `READY_FOR_INDEPENDENT_REVIEW` — R2-1…R2-6 + R3-1…R3-6 + R4-1…R4-6 + R5-1…R5-6 + R6-1…R6-6 revizyonu tamamlandı. Kod/altyapı/deployment değişikliği YAPILMIŞ DEĞİLDIR.
+**Tasarım durumu:** `READY_FOR_INDEPENDENT_REVIEW` — R2-1…R2-6 + R3-1…R3-6 + R4-1…R4-6 + R5-1…R5-6 + R6-1…R6-6 + R7-1…R7-6 revizyonu tamamlandı. Kod/altyapı/deployment değişikliği YAPILMIŞ DEĞİLDIR.
