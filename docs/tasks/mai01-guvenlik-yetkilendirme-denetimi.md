@@ -1,6 +1,6 @@
 # MAI-01 Güvenlik ve Yetkilendirme Denetimi
 
-**Durum:** Yürütülecek  
+**Durum:** Tamamlandı (rapor: mai01-guvenlik-yetkilendirme-denetim-raporu.md)  
 **Öncelik:** P0 — üretim öncesi zorunlu  
 **Depo:** `abektas/mobi-ai-business-center`  
 **Kapsam:** Mevcut Business Center kodu ve MAI-01/PDP entegrasyon sınırları
