@@ -791,9 +791,9 @@ CREATE INDEX ON audit_log (tenant_id, seq);
 
 ---
 
-## 9. Güvenli Rollback / Fail-Closed (R5-4 — Bypass/destructive yok, expand/contract migration)
+## 9. Güvenli Rollback / Fail-Closed (R5-4 — Bypass/destructive yok, NO ROLLBACK — FAIL-CLOSED)
 
-> **R5-4 Karar:** Rollback planında güvenlik kapılarını bypass eden, destructive işlem yapan veya lock kaldıran hiçbir adım **yok**. Geri dönüş genişletilebilir (expand/contract) migration pattern ile veri koruyucudur.
+> **R5-4 Karar:** Rollback planında güvenlik kapılarını bypass eden, destructive işlem yapan veya lock kaldıran hiçbir adım **yok**. Güvenli dönüş kanıtlanamıyorsa sistem **NO ROLLBACK — FAIL-CLOSED** modunda kalır; expand/contract migration güvenlik kontrolünü geri almanın yolu **değildir**.
 
 **Yasaklanan rollback adımları (önceki plandan KALDIRILDI — PROHIBITED / YASAK):**
 - Güvenlik middleware'ini atlama / bypass
@@ -809,7 +809,7 @@ CREATE INDEX ON audit_log (tenant_id, seq);
 1. **Veri koruyucu:** `pg_dump` + `restore.sh` test edilmiş; `DROP`/`TRUNCATE` rollback'ta **yok**
 2. **Güvenlik kapıları asla bypass edilmez:** RLS, PDP doğrulama, Danışman stop, onay nonce, imza doğrulama — her koşulda aktif
 3. **Güvenli sürüme dönülemiyorsa:** sistem **kapalı/işlem reddeden** güvenli mod (`/ready` 503, mutasyon endpoint'leri 503 `DEGRADED_MODE`)
-4. **Şema değişiklikleri:** expand/contract pattern; geri uyumluluk; migration `DOWN` test edilmiş; yedek doğrulama (checksum + row count) zorunlu; migration geri alma sınırı: `valid_from` sonrası veri yazımı engellenir
+4. **Migration DOWN:** migration `DOWN` güvenlik tablolarını **kaldırmaz** ve güvenlik kontrolünü geri almaz; `valid_from` sonrası veri yazımı engellenir; migration `DOWN` başarısızsa restore.sh
 5. **Üretim verisi/volume silme:** hiçbir otomatik rollback adımında **yer almaz**
 6. **Mock guard:** `MOCK_PDP=true` / `SIMULATION_MODE=true` / `VAULT_DEV_MODE=true` environment variable **sadece izole test ortamında** (CI, staging) kullanılabilir; production yapılandırmasında (`NODE_ENV=production`) bu değişkenler varsa uygulama **başlangıçta FAIL** (fail-closed)
 

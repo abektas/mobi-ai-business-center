@@ -18,7 +18,7 @@
 | D-01.5 PDP Konnektörü (EdDSA JWS, fail-closed) | D-01.1, D-01.4 | 5 gün | P0 | **R12-1: EdDSA tek algoritma, JWS header 3/payload 17, payload_hash kanonik JSON (RFC 8785/JCS somut örnek düzeltildi: 1e10→10000000000), policy_version, key rotation/JWKS, clock skew, negatif test matrisi** |
 | D-01.6 Görev/Onay/Event API (tenant DB, idempotency) | D-01.2, D-01.4, D-01.5 | 6 gün | P0 | **E1: agent_keys (public key only, R12-4), E2: idempotency (request_hash), E3: onay akışı (decision_hash, PDP nihai karar, SERIALIZABLE)** |
 | D-01.7 Danışman Durdurma API (human_authority + MFA + PDP R09) | D-01.5, D-01.6 | 3 gün | P0 | **R12-2, R12-4: human_authority tablo, MFA, PDP R09 release, break_glass, owner/agent/servis hesabı reddi** |
-| D-01.8 Audit Log + Seq/Hash/Event_Hash + Bağımsız İmzalı Export | D-01.2, D-01.6 | 4 gün | P1 | **R12-4: seq monotonik + head atomik (event_hash), pg_advisory_xact_lock PROHIBITED/kalır, tenant_audit_signing_key, harci export; private key Vault-only** |
+| D-01.8 Audit Log + Seq/Hash/Event_Hash + Bağımsız İmzalı Export | D-01.2, D-01.6 | 4 gün | P1 | **R12-4: seq monotonik + head atomik (event_hash), pg_advisory_xact_lock ZORUNLU, tenant_audit_signing_key, harci export; private key Vault-only** |
 | D-01.9 Secret Yönetimi (Vault, rotasyon, tenant ayrımı) | D-01.1 | 2 gün | P1 | tenant_audit_signing_key, agent_keys, PDP keys tenant ayrımı, **R12-4 private key Vault-only** |
 | D-01.10 Gözlemlenebilirlik (metrics, logging, tracing) | D-01.1 | 2 gün | P1 | DEGRADED_MODE metric, advisor_stop_active, audit_chain_broken, seq gap alert |
 | D-01.11 Güvenlik Sertleştirme (CSP, HSTS, CORS, headers) | D-01.4 | 1 gün | P1 | Mock guard production fail, PROPOSAL referans kuralı |
@@ -191,7 +191,7 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
 - `NODE_ENV=production MOCK_PDP=true` → startup `EXIT 1` `MOCK_GUARD_VIOLATION`
 - Migration `DOWN` sonrası veri tutarlılığı → PASS
 
-**Geri Dönüş:** Middleware'ler bağımsız modüller; sıralama `app.ts` merkezi dosyasında, tek satırla devre dışı bırakılabilir. `MOCK_GUARD` config bayrağıyla kontrol edilebilir.
+**Geri Dönüş:** Middleware zinciri **kaldırılamaz (NO ROLLBACK — FAIL-CLOSED)**. `MOCK_GUARD` config bayrağı production'da bypass edilemez; `NODE_ENV=production MOCK_PDP=true` → startup FAIL.
 
 ---
 
@@ -266,7 +266,7 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
 - **R11-1:** JCS test — NFC/NFD normalizasyonu yapılıyorsa → FAIL
 - **R11-1:** JCS test — bilimsel gösterim reddediliyorsa → FAIL
 
-**Geri Dönüş:** `PdpClient` interface'i; gerçek PDP yokken mock ile geliştirme devam eder. Mock ↔ Gerçek geçişi config bayrağıyla (production'da mock FAIL). `MOCK_GUARD` production'da bypass edilemez.
+**Geri Dönüş:** `PdpClient` interface'i; PDP mock/config geçişi production'da **yasak**. `MOCK_PDP` / `SIMULATION_MODE` / `VAULT_DEV_MODE` production ortamında **hiçbir koşulda etkinleştirilemez**; `NODE_ENV=production` bu değişkenler varsa startup FAIL. Gerçek PDP erişilemezse sistem DEGRADED_MODE (503) kalır, mock'a geçiş yok.
 
 ---
 
@@ -378,7 +378,7 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
 | 8 | Break-glass 4h TTL geçmiş | 403 `BREAK_GLASS_EXPIRED` |
 | 9 | `human_authority` `revoked=true` | 403 `AUTHORITY_REVOKED` |
 
-**Geri Dönüş:** Sadece 2 endpoint + middleware kontrolü; `human_authorities` / `break_glass_authority` tabloları migration `DOWN` ile kaldırılabilir. PDP R09 mock ile test.
+**Geri Dönüş:** Sadece 2 endpoint + middleware kontrolü; `human_authorities` / `break_glass_authority` tabloları migration `DOWN` ile **kaldırılamaz (NO ROLLBACK — FAIL-CLOSED)**. PDP R09 mock ile test (CI/staging sadece; production'da mock guard fail).
 
 ---
 
@@ -460,7 +460,7 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
 - **R11-4:** `private_key` kolonu/tablo alanı DB şemasında YOK (grep kontrolü)
 - **R11-3:** `NODE_ENV=production VAULT_DEV_MODE=true` → startup FAIL
 
-**Geri Dönüş:** Vault yokken `process.env` fallback (sadece dev); production'da Vault zorunlu. `VAULT_DEV_MODE` production'da bypass edilemez.
+**Geri Dönüş:** Vault yokken uygulama başlatılmaz (startup FAIL `VAULT_UNAVAILABLE`); production'da Vault zorunlu. `process.env` fallback **yoktur** (sadece dev ortamında çalıştırılabilir, production'da yasaktır). `VAULT_DEV_MODE` production'da bypass edilemez.
 
 ---
 
