@@ -194,7 +194,7 @@ Bu tasarım:
 
 > **Not:** Ortak PostgreSQL veritabanı + RLS seçeneği değerlendirildi ancak **reddedildi**. Gerekçe: custom GUC (`app.current_tenant`) uygulama rolü tarafından değiştirilebilir, `BYPASSRLS` riski, connection pool reuse sızıntısı, background job tenant karışması ve admin/owner erişimi kontrolleri ek karmaşıklık ve risk yaratır. Ayrı veritabanı yaklaşımı bu riskleri mimari olarak çözer.
 
-**Tenant-local kimlik modeli (R10-3):** Her tenant DB'sinde **tam olarak bir satırlı, immutable** `tenant_identity` tablosu bulunur; sabit `id = '00000000-0000-0000-0000-000000000000'::uuid` (veya tenant UUID'si) ile **tek satır garantisi** sağlanır (`CHECK (id = '00000000-0000-0000-0000-000000000000'::uuid)` + `PRIMARY KEY (id)`). Tenant tablolarındaki zorunlu `tenant_id` kolonları (ör. `agent_keys`, `idempotency_keys`, `audit_log`, `audit_head`, `human_authorities`) bu yerel tabloya FK verir (`FOREIGN KEY (tenant_id) REFERENCES tenant_identity(id)`). Tablo provisioning sırasında tek satırla oluşturulur, immutable (`UPDATE`/`DELETE` revoke: `REVOKE UPDATE, DELETE ON tenant_identity FROM app_runtime`), ve backup/restore sırasında tenant kimliğiyle birlikte taşınır. Bu FK yalnızca tenant DB içi veri bütünlüğüdür; tenant izolasyonunun güvenlik sınırı olarak sunulamaz.
+**Tenant-local kimlik modeli (R12-2):** Her tenant DB'sinde **tam olarak bir satırlı, immutable** `tenant_identity` tablosu bulunur; sabit `id = '00000000-0000-0000-0000-000000000000'::uuid` (veya tenant UUID'si) ile **tek satır garantisi** sağlanır (`CHECK (id = '00000000-0000-0000-0000-000000000000'::uuid)` + `PRIMARY KEY (id)`). Tenant tablolarındaki zorunlu `tenant_id` kolonları (ör. `agent_keys`, `idempotency_keys`, `audit_log`, `audit_head`, `human_authorities`) bu yerel tabloya FK verir (`FOREIGN KEY (tenant_id) REFERENCES tenant_identity(id)`). Tablo provisioning sırasında tek satırla oluşturulur, immutable (`UPDATE`/`DELETE` revoke: `REVOKE UPDATE, DELETE ON tenant_identity FROM app_runtime`), ve backup/restore sırasında tenant kimliğiyle birlikte taşınır. Bu FK yalnızca tenant DB içi veri bütünlüğüdür; tenant izolasyonunun güvenlik sınırı olarak sunulamaz.
 
 **R9-2 Zorunlu Hükümler:**
 1. Tenant veritabanında başka müşterinin verisi bulunmaz. Tenant başına ayrı bağlantı havuzu, credential, TLS kimliği ve secret referansı kullanılır.
@@ -217,7 +217,7 @@ Her Tenant VPS/Container:
 │   ├── tenant_identity (tek satır, immutable, PK=id, CHECK (id = '00000000-0000-0000-0000-000000000000'::uuid))
 │   ├── tasks, approvals, events, audit_log, idempotency_keys, ...
 │   ├── agent_keys, human_authorities, pdp_decisions, ...
-│   └── RLS YOK (tek tenant verisi, tenant_id kolonu opsiyonel)
+│   └── RLS YOK (tek tenant verisi, tenant_id kolonu **zorunlu**, `tenant_identity`'ye FK)
 ├── Vault (tenant-specific secrets path)
 ├── PDP (mobi_platform) — local instance
 ├── Business Center API (tenant-scoped)
@@ -267,7 +267,7 @@ Her Tenant VPS/Container:
 -- Beklenen: CI/CD şema testi FAIL
 ```
 
-**Açık Karar (R10-3):** Tenant başına ayrı VPS/DB mimarisi esas seçenektir. Ortak DB + RLS yedek/fallback olarak değerlendirilmez; risk profili ve operasyonel maliyet uygun değil. İletişim kanalı outbound mTLS/WebSocket olarak tanımlanmıştır; protokol seçimi açık karar (#5). `tenant_identity` tablo modeli zorunludur; sabit `id` + `CHECK` constraint ile tek satır garantisi zorunludur; alternatif model (tenant_id kolonu tamamen kaldırma) seçilirse tüm şema ve sözleşmelerde tutarlı uygulanmalı.
+**Açık Karar (R12-2):** Tenant başına ayrı VPS/DB mimarisi esas seçenektir. Ortak DB + RLS yedek/fallback olarak değerlendirilmez; risk profili ve operasyonel maliyet uygun değil. İletişim kanalı outbound mTLS/WebSocket olarak tanımlanmıştır; protokol seçimi açık karar (#5). `tenant_identity` tablo modeli zorunludur; sabit `id` + `CHECK` constraint ile tek satır garantisi zorunludur; alternatif model (tenant_id kolonu tamamen kaldırma) seçilirse tüm şema ve sözleşmelerde tutarlı uygulanmalı.
 
 ---
 
@@ -844,7 +844,7 @@ CREATE INDEX ON audit_log (tenant_id, seq);
 - **Üyelik/yetki değişimi:** `tenant_memberships` / `human_authorities` UPDATE → bekleyen `approval_requests` için `voter_id` geçersizse oylar iptal, `decision='revoked'`; aktif token/session `jti` blacklist + revocation version check
 
 ### E4 — Audit Bütünlüğü (güçlendirilmiş, R9-4)
-- **Eşzamanlı yazma kilidi:** `audit_log` INSERT'te tenant başına sıralılık için `pg_advisory_xact_lock(tenant_id_hash)`; veya `INSERT ... ON CONFLICT DO NOTHING` + `prev_hash` hesaplama trigger `BEFORE INSERT` (serializable etkisi). **Kilit kaldırılamaz (PROHIBITED / YASAK)** — eşzamanlı yazımlarda zincir bütünlüğü riske atar.
+- **Eşzamanlı yazma kilidi (ZORUNLU):** `audit_log` INSERT'te tenant başına sıralılık için `pg_advisory_xact_lock(tenant_id_hash)` **zorunludur**. Kilit **kaldırılamaz** — eşzamanlı yazımlarda zincir bütünlüğü riske atar. Kilitsiz alternatif (trigger tabanlı) **yoktur**; advisory lock tek kabul edilen mekanizmadır.
 - **Hash chain tek başına WORM/immutability DEĞİL:** uygulama runtime rolü `INSERT` yapabilir; geçmiş kayıtları değiştirme/silme yetkisi **yok** (`REVOKE UPDATE, DELETE`); ancak root/DBA yine de değiştirebilir
 - **Harici imzalı checkpoint/export:** Günlük `GET /api/audit/export` → imzalı JSONL (Ed25519, **tenant_audit_signing_key**); bağımsız doğrulama için `verify_audit_export(file, tenant_audit_public_key)` araç sağlanır
 - **Anahtar sahipliği/rotasyon/tenant ayrımı/merkezi ele geçirilme:** İmzalama anahtarı tenant başına ayrı (Vault `tenant/{id}/tenant_audit_signing_key`); rotasyon 90 gün; merkezi sistem ele geçirilse bile tenant audit export'ları **tenant_audit_signing_key** ile bağımsız doğrulanabilir

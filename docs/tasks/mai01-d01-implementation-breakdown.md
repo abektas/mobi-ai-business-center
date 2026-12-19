@@ -67,13 +67,13 @@ Toplam: ~42 gün (tek kişi), paralelleştirilebilir kısımlar ile ~28 güne in
 - Şema dosyaları: `db/schema/001_init.sql`…`NNN_*.sql` (sıralı, idempotent)
 - Migrasyon çalıştırıcı: `node-pg-migrate` veya `kysely-migrate`
 - Tablolar: §4.1 tablosu (15 tablo) + **`human_authorities`** + **`agent_keys`** + **`platform_operators`** (merkezi operatörler için) + **`audit_head`** (R2-6)
-- **R2-1 — RLS YOK (tek tenant verisi):** Her tenant ayrı PostgreSQL instance/veritabanı çalıştırır; tenant_id kolonu opsiyonel; RLS gerekmez
-- `tenant_id` kolonu opsiyonel (tek tenant verisi); cross-tenant query imkansız
+- **R2-1 — RLS YOK (tek tenant verisi):** Her tenant ayrı PostgreSQL instance/veritabanı çalıştırır; tenant_id kolonu **zorunludur** ve `tenant_identity`'ye FK; RLS gerekmez
+- `tenant_id` kolonu **zorunludur** (tenant-local identity, `tenant_identity`'ye FK); cross-tenant query imkansız
 - `human_authorities` tablo (R2-3): `human_id`, `tenant_id`, `scope`, `allowed_actions[]`, `valid_from/until`, `mfa_required`, `revoked`, `break_glass:boolean`, `approved_by_owner_auditor`
 - `agent_keys` tablo (R2-5): `tenant_id`, `agent_id`, `key_id`, `public_key`, `allowed_event_types[]`, `valid_from/until`, `revoked`, `rotation_metadata`
 - `platform_operators` tablo (R4): sadece merkezi operatörler (`role IN ('support','billing','ops')`), müşteri verisi **yok**
 - `audit_head` tablo (R2-6): `tenant_id PK`, `seq BIGINT`, `head_hash BYTEA`, `updated_at`, `FOREIGN KEY (tenant_id) REFERENCES tenant_identity(id)`
-- `tenant_identity` tablo (R11-2): `id UUID PRIMARY KEY DEFAULT '00000000-0000-0000-0000-000000000000'::uuid, CHECK (id = '00000000-0000-0000-0000-000000000000'::uuid), created_at TIMESTAMPTZ NOT NULL DEFAULT now()`
+- `tenant_identity` tablo (R12-2): `id UUID PRIMARY KEY DEFAULT '00000000-0000-0000-0000-000000000000'::uuid, CHECK (id = '00000000-0000-0000-0000-000000000000'::uuid), created_at TIMESTAMPTZ NOT NULL DEFAULT now()`
 - `idempotency_keys` PK = `(tenant_id, key)` + `request_hash` (E2)
 - `idempotency_keys` TTL temizleme cron (pg_cron veya uygulama tarafı), soft delete + append-only audit trail
 
@@ -85,7 +85,7 @@ Toplam: ~42 gün (tek kişi), paralelleştirilebilir kısımlar ile ~28 güne in
 - Background job tenant ID zorunlu argüman; yanlış tenant DB'sine bağlanma imkansız
 - Admin/support erişimi: tenant-specific DB credential + MFA + audit; tenant enumeration engellenir (404)
 
-**Negatif Testler (R11-2):**
+**Negatif Testler (R12-2):**
 ```sql
 -- Tenant A DB'sine bağlan (tenant-A credentials)
 \c postgresql://tenant_a_user:***@tenant-a-db:5432/tenant_a
@@ -333,7 +333,7 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
   - PDP `advisor_stop_apply` çağrısı (R09) → `allow` ise `advisor_stop` INSERT `active=true` + `applied_by` (danışman agent_id) + `evidence` + `applied_at` + `pdp_reference` (R09 karar referansı)
   - `advisor_stop_audit` INSERT (`action='apply'`, `actor=danışman`, `evidence`, `pdp_reference`)
 - `GET /api/advisor-stop/status`: `advisor_stop` aktif mi?
-- **R11-2, R11-4 — `POST /api/advisor-stop/release`:**
+- **R12-2, R12-4 — `POST /api/advisor-stop/release`:**
   - **Yalnızca `human_authority` kaydı** (tablo `human_authorities`): `human_id` (JWT `sub`), `tenant_id`, `scope` (`advisor_stop.release`), `allowed_actions[]`, `valid_from`, `valid_until`, `mfa_required: true`, `revoked: false`, `break_glass:boolean`, `approved_by_owner_auditor`
     - `owner` rolü bile bu tablodan geçmeden stop kaldıramaz
     - `Yönetici` (agent), servis hesabı, platform operatörü — hiçbiri tek başına kaldıramaz
@@ -352,19 +352,19 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
 - Danışman (agent) `apply` → PDP R09 `allow` → `active=true`, audit var
 - Yönetici (agent) `apply` → 403 `NOT_AUTHORIZED` (manifest capability yok)
 - `active=true` iken `POST /api/tasks` → 403 `ADVISOR_STOP_ACTIVE`
-- **R11-2, R11-4:** Owner (JWT) `release` dener, `human_authority` yok → 403 `NOT_AUTHORIZED`
-- **R11-2, R11-4:** Agent (yönetici) `release` dener → 403 `NOT_AUTHORIZED` (manifest capability yok)
-- **R11-2, R11-4:** Servis hesabı / platform operatörü `release` dener → 403 `NOT_AUTHORIZED`
-- **R11-2, R11-4:** Geçerli `human_authority` ama MFA başarısız → 401 `MFA_REQUIRED` → stop `active=true` kalır
-- **R11-2, R11-4:** `human_authority` `valid_until` geçmiş → 403 `AUTHORITY_EXPIRED`
-- **R11-2, R11-4:** `human_authority` `scope` `advisor_stop.release` içermiyor → 403 `SCOPE_MISMATCH`
-- **R11-2, R11-4:** PDP R09 `deny` (kanıt yetersiz / insan yetkisi geçersiz) → 403 `PDP_DENY` → stop kalır
-- **R11-2, R11-4:** Aynı `approval_reference` ikinci kullanım → 409 `REPLAY_DENIED`
-- **R11-2, R11-4:** Break-glass 4h TTL geçmiş → 403 `BREAK_GLASS_EXPIRED`
-- **R11-2, R11-4:** `human_authority` `revoked=true` → 403 `AUTHORITY_REVOKED`
+- **R12-2, R12-4:** Owner (JWT) `release` dener, `human_authority` yok → 403 `NOT_AUTHORIZED`
+- **R12-2, R12-4:** Agent (yönetici) `release` dener → 403 `NOT_AUTHORIZED` (manifest capability yok)
+- **R12-2, R12-4:** Servis hesabı / platform operatörü `release` dener → 403 `NOT_AUTHORIZED`
+- **R12-2, R12-4:** Geçerli `human_authority` ama MFA başarısız → 401 `MFA_REQUIRED` → stop `active=true` kalır
+- **R12-2, R12-4:** `human_authority` `valid_until` geçmiş → 403 `AUTHORITY_EXPIRED`
+- **R12-2, R12-4:** `human_authority` `scope` `advisor_stop.release` içermiyor → 403 `SCOPE_MISMATCH`
+- **R12-2, R12-4:** PDP R09 `deny` (kanıt yetersiz / insan yetkisi geçersiz) → 403 `PDP_DENY` → stop kalır
+- **R12-2, R12-4:** Aynı `approval_reference` ikinci kullanım → 409 `REPLAY_DENIED`
+- **R12-2, R12-4:** Break-glass 4h TTL geçmiş → 403 `BREAK_GLASS_EXPIRED`
+- **R12-2, R12-4:** `human_authority` `revoked=true` → 403 `AUTHORITY_REVOKED`
 - Operator/Manager `release` → 403 `NOT_AUTHORIZED` (rol yetkisiz)
 
-**Negatif Testler (R11-2, R11-4 matrisi entegre):**
+**Negatif Testler (R12-2, R12-4 matrisi entegre):**
 | # | Senaryo | Beklenen |
 |---|---|---|
 | 1 | Owner JWT `release`, `human_authority` yok | 403 `NOT_AUTHORIZED` |
@@ -391,7 +391,7 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
 - **R11-4 — Monotonik sıra ve head güncellemesi (atomik):**
   - `INSERT INTO audit_log ...` + `UPDATE audit_head SET seq = seq + 1, head_hash = NEW.event_hash, updated_at = now() WHERE tenant_id = NEW.tenant_id` **tek transaction** içinde
   - Transaction başarısız olursa (constraint violation, deadlock, retry) → `seq` artmaz, `head_hash` değişmez; client retry eder
-  - Eşzamanlı yazıcılar: `pg_advisory_xact_lock(hashtext(NEW.tenant_id::text))` ile tenant başına seri hale getirme; veya `SELECT seq FROM audit_head WHERE tenant_id = ... FOR UPDATE` (row lock)
+  - **Eşzamanlı yazıcılar: `pg_advisory_xact_lock(hashtext(NEW.tenant_id::text))` ile tenant başına seri hale getirme ZORUNLUDUR.** Kilitsiz alternatif (row lock / trigger) **yoktur**; advisory lock tek kabul edilen mekanizmadır.
   - Başarısız transaction, retry, duplicate event: `seq` atlamaz, duplicate `correlation_id` (unique index) reddedilir
 - **R11-4 — Hash chain tek başına WORM/immutability DEĞİL:**
   - Uygulama runtime rolü `INSERT` yapabilir; geçmiş kayıtları değiştirme/silme yetkisi **yok** (`REVOKE UPDATE, DELETE ON audit_log FROM app_runtime`)
@@ -424,7 +424,7 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
 - **R11-4:** PDP deny / 403 / replay / tenant izolasyon bypass → `audit_log` `decision='deny'`, `rule_id` dolu
 - `prev_hash` ilk kayıt için `00...00` (32 byte)
 
-**Geri Dönüş:** Trigger + fonksiyon SQL dosyası; uygulama kodu sadece `INSERT` yapar. `pg_advisory_xact_lock` kaldırılabilir (performance için). Tenant anahtarları Vault'ta ayrı path'te.
+**Geri Dönüş:** Trigger + fonksiyon SQL dosyası; uygulama kodu sadece `INSERT` yapar. `pg_advisory_xact_lock` **kaldırılamaz** (zincir bütünlüğü için zorunlu). Tenant anahtarları Vault'ta ayrı path'te.
 
 ---
 
@@ -526,7 +526,7 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
   - **R11-1:** Tenant A DB'sine bağlanıp Tenant B verisine erişim denenir → RED (bağlantı hatası/tablo yok); cross-tenant pool reuse denenir → imkansız; background job tenant_id'siz → RED
   - **R11-1:** Her JWS negatif senaryo: `none`/`HS256`/`RS256`/`ES256`/`none` alg, `tenant_id`/`actor_id`/`agent_manifest_hash`/`action`/`resource`/`payload_hash`/`policy_version` uyuşmazlığı, `expires_at` geçmiş, `kid` revoke, `jti` replay, `iss`/`aud` uyuşmazlığı, clock skew, `expires_at` ≤ now → hepsi DENY
   - **R11-1:** JCS somut örnek testleri: `null` kalır, NFC/NFD farklı kalır, bilimsel gösterim izinlidir → PASS
-  - **R11-2:** Owner/agent/servis hesabı `release` dener → 403; `human_authority` MFA başarısız/scope/expired/revoked/break-glass expired → 401/403/409; PDP R09 deny → stop kalır; `tenant_identity` CHECK constraint ihlali (farklı UUID) → ERROR: check constraint violation; tenant_id FK'si olmayan tablo → CI/CD şema testi FAIL
+  - **R12-2:** Owner/agent/servis hesabı `release` dener → 403; `human_authority` MFA başarısız/scope/expired/revoked/break-glass expired → 401/403/409; PDP R09 deny → stop kalır; `tenant_identity` CHECK constraint ihlali (farklı UUID) → ERROR: check constraint violation; tenant_id FK'si olmayan tablo → CI/CD şema testi FAIL
   - **R11-3:** `NODE_ENV=production MOCK_PDP=true` → startup FAIL; migration DOWN sonrası veri tutarlılığı PASS; DEGRADED_MODE mutasyon 503; `DROP SCHEMA CASCADE`/`audit lock kaldırma`/`docker-compose down -v` rollback'ta grep ile YOK; **PROHIBITED** adımlar rollback'ta yer almaz
   - **R11-4:** `private_key` kolonu/tablo alanı DB şemasında YOK (grep); private key Vault path'inde; PDP signing key Vault'ta; grep kontrolü PASS
   - **R11-4:** Eşzamanlı 100 INSERT aynı tenant → `seq` 1'er artar; transaction FAIL → `seq` atlamaz; `UPDATE audit_log` → 403; export tenant audit public key ile PASS; merkezi key çalınır → tenant export yine PASS; duplicate `correlation_id` → 409
@@ -607,23 +607,25 @@ D-01.1
 
 ---
 
-## Geri Dönüş Planı (Her Görev İçin) — R12-3 PROHIBITED / YASAK
+## Geri Dönüş Planı (Her Görev İçin) — R12-3: GÜVENLİ SADECE
 
-| Görev | Geri Dönüş |
+| Görev | Güvenli Geri Dönüş |
 |---|---|
 | D-01.1 | `git checkout main` + `docker-compose down` (volume koruyarak) |
-| D-01.2 | `pg_dump` + `restore.sh` (migrasyon `DOWN` **PROHIBITED / YASAK**) |
+| D-01.2 | `pg_dump` + `restore.sh` (yalnız yedekten geri yükleme; migrasyon `DOWN` **YASAK**) |
 | D-01.3 | Cookie isimleri değiştir, eski cookie `Max-Age=0` ile sil |
-| D-01.4 | Middleware sırasını `app.ts`'de devre dışı bırakma (**PROHIBITED / YASAK**) |
-| D-01.5 | `PdpClient` mock implementation'a geç (config bayrağı) (**PROHIBITED / YASAK** — PDP mock fallback güvenlik zayıflatır) |
-| D-01.6 | Route'ları `app.ts`'de disable et (**PROHIBITED / YASAK** — endpoint kapatma güvenlik zayıflatır) |
-| D-01.7 | `advisor_stop` middleware'ini bypass etma (**PROHIBITED / YASAK**) |
-| D-01.8 | Trigger `DROP TRIGGER`, `audit_log` `REVOKE` kaldır (**PROHIBITED / YASAK**) |
-| D-01.9 | Vault configini dev mode'a çevir, env var fallback (**PROHIBITED / YASAK**) |
+| D-01.4 | **NO ROLLBACK — FAIL-CLOSED** (middleware devre dışı bırakma güvenlik zayıflatır) |
+| D-01.5 | **NO ROLLBACK — FAIL-CLOSED** (PDP mock fallback güvenlik zayıflatır) |
+| D-01.6 | **NO ROLLBACK — FAIL-CLOSED** (endpoint kapatma güvenlik zayıflatır) |
+| D-01.7 | **NO ROLLBACK — FAIL-CLOSED** (advisor_stop bypass güvenlik zayıflatır) |
+| D-01.8 | **NO ROLLBACK — FAIL-CLOSED** (audit trigger/REVOKE kaldırma zincir bütünlüğünü bozar) |
+| D-01.9 | **NO ROLLBACK — FAIL-CLOSED** (Vault dev mode / env fallback güvenlik zayıflatır) |
 | D-01.10 | Metrics endpoint'ini kapat |
-| D-01.11 | CSP `report-only` moduna al (**PROHIBITED / YASAK** — CSP zayıflatma güvenlik zayıflatır) |
-| D-01.12 | Testleri `skip` et (**PROHIBITED / YASAK**) |
+| D-01.11 | **NO ROLLBACK — FAIL-CLOSED** (CSP zayıflatma güvenlik zayıflatır) |
+| D-01.12 | **NO ROLLBACK — FAIL-CLOSED** (test atlama güvenlik zayıflatır) |
 | D-01.13 | `docker-compose down` (volume koruyarak) |
+
+> **Kural:** Güvenlik kontrollerini (PDP, middleware, Danışman stop, audit, REVOKE, Vault, CSP, test) devre dışı bırakan geri dönüş **yoktur**. Güvenli sürüme dönülemezse sistem **kapalı/işlem reddeden** modda kalır (`/ready` 503). Veri/volume silme **asla** geri dönüş yöntemi değildir.
 
 ---
 
