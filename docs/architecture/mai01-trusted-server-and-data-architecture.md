@@ -177,10 +177,10 @@ Bu tasarım:
 | `pdp_decisions` | `id` (PK) | Kritik | 2 yıl | PDP karar metadata + imza |
 | `events` | `id` (PK) | Orta | 1 yıl | Olay akışı |
 | `idempotency_keys` | `key` (PK) | Yüksek | 2 yıl | Replay koruması |
-| `audit_log` | `id` (PK) | Kritik | 2 yıl (WORM) | Değiştirilemez denetim izi |
+| `audit_log` | `id` (PK) | Kritik | 2 yıl | Değiştirilemez denetim izi (append-only, hash-chain, harci imzalı export) |
 | `agent_keys` | `id` (PK) | Yüksek | Sonsuz | Ajan imza anahtarları |
 | `human_authorities` | `id` (PK) | Kritik | 2 yıl | İnsan yetki kayıtları |
-| `audit_head` | `tenant_id` (PK) | Kritik | Sonsuz | Audit zinciri head |
+| `audit_head` | `tenant_id` (PK) | Kritik | Sonsuz | Audit zinciri head (`seq BIGINT`, `head_hash BYTEA`, `updated_at TIMESTAMPTZ`, `FOREIGN KEY (tenant_id) REFERENCES tenant_identity(id)`) |
 
 **Müşteri özel içeriği merkezi Business Center'a GELMEZ** (data-boundary.md §2-§5):
 - `restricted`: sözleşme, fiyat, müşteri kaydı, e-posta, şirket hafızası → **yalnız tenant DB**
@@ -194,7 +194,7 @@ Bu tasarım:
 
 > **Not:** Ortak PostgreSQL veritabanı + RLS seçeneği değerlendirildi ancak **reddedildi**. Gerekçe: custom GUC (`app.current_tenant`) uygulama rolü tarafından değiştirilebilir, `BYPASSRLS` riski, connection pool reuse sızıntısı, background job tenant karışması ve admin/owner erişimi kontrolleri ek karmaşıklık ve risk yaratır. Ayrı veritabanı yaklaşımı bu riskleri mimari olarak çözer.
 
-**Tenant-local kimlik modeli (R9-2):** Her tenant DB'sinde tek satırlı, immutable `tenant_identity` tablosu bulunur; `id` (UUID, PK) tek tenant UUID'sidir. Tenant tablolarındaki zorunlu `tenant_id` kolonları (ör. `agent_keys`, `idempotency_keys`, `audit_log`, `audit_head`, `human_authorities`) bu yerel tabloya FK verir. Tablo provisioning sırasında tek satırla oluşturulur, immutable (`UPDATE`/`DELETE` revoke), ve backup/restore sırasında tenant kimliğiyle birlikte taşınır. Bu FK yalnızca tenant DB içi veri bütünlüğüdür; tenant izolasyonunun güvenlik sınırı olarak sunulamaz.
+**Tenant-local kimlik modeli (R10-3):** Her tenant DB'sinde **tam olarak bir satırlı, immutable** `tenant_identity` tablosu bulunur; sabit `id = '00000000-0000-0000-0000-000000000000'::uuid` (veya tenant UUID'si) ile **tek satır garantisi** sağlanır (`CHECK (id = '00000000-0000-0000-0000-000000000000'::uuid)` + `PRIMARY KEY (id)`). Tenant tablolarındaki zorunlu `tenant_id` kolonları (ör. `agent_keys`, `idempotency_keys`, `audit_log`, `audit_head`, `human_authorities`) bu yerel tabloya FK verir (`FOREIGN KEY (tenant_id) REFERENCES tenant_identity(id)`). Tablo provisioning sırasında tek satırla oluşturulur, immutable (`UPDATE`/`DELETE` revoke: `REVOKE UPDATE, DELETE ON tenant_identity FROM app_runtime`), ve backup/restore sırasında tenant kimliğiyle birlikte taşınır. Bu FK yalnızca tenant DB içi veri bütünlüğüdür; tenant izolasyonunun güvenlik sınırı olarak sunulamaz.
 
 **R9-2 Zorunlu Hükümler:**
 1. Tenant veritabanında başka müşterinin verisi bulunmaz. Tenant başına ayrı bağlantı havuzu, credential, TLS kimliği ve secret referansı kullanılır.
@@ -207,14 +207,14 @@ Bu tasarım:
 8. Kontrol düzlemi operatör kimlikleri ile tenant içi kullanıcı/üyelik/oturum kimlikleri ayrıştırılır. Merkezi sistemde tenant kullanıcı parolaları, oturumları veya tam üyelik dizini tutulmaz.
 
 9. Kontrol düzlemi operatör kimlikleri ile tenant içi kullanıcı/üyelik/oturum kimlikleri ayrıştırılır. Merkezi sistemde tenant kullanıcı parolaları, oturumları veya tam üyelik dizini tutulmaz.
-10. `tenant_identity` tablo provisioning: `CREATE TABLE tenant_identity (id UUID PRIMARY KEY, created_at TIMESTAMPTZ NOT NULL DEFAULT now());` — `INSERT` tek satır, `UPDATE`/`DELETE` revoke (`REVOKE UPDATE, DELETE ON tenant_identity FROM app_runtime`); backup/restore sırasında `pg_dump`/`pg_restore` ile tenant kimliği korunur.
+10. `tenant_identity` tablo provisioning: `CREATE TABLE tenant_identity (id UUID PRIMARY KEY DEFAULT '00000000-0000-0000-0000-000000000000'::uuid, CHECK (id = '00000000-0000-0000-0000-000000000000'::uuid), created_at TIMESTAMPTZ NOT NULL DEFAULT now());` — `INSERT` tek satır, `UPDATE`/`DELETE` revoke (`REVOKE UPDATE, DELETE ON tenant_identity FROM app_runtime`); backup/restore sırasında `pg_dump`/`pg_restore` ile tenant kimliği korunur.
 
 **Ayrı Tenant Veritabanı Mimarisi:**
 
 ```text
 Her Tenant VPS/Container:
 ├── PostgreSQL Instance (sadece o tenant'in verileri)
-│   ├── tenant_identity (tek satır, immutable, PK=id)
+│   ├── tenant_identity (tek satır, immutable, PK=id, CHECK (id = '00000000-0000-0000-0000-000000000000'::uuid))
 │   ├── tasks, approvals, events, audit_log, idempotency_keys, ...
 │   ├── agent_keys, human_authorities, pdp_decisions, ...
 │   └── RLS YOK (tek tenant verisi, tenant_id kolonu opsiyonel)
@@ -238,7 +238,7 @@ Her Tenant VPS/Container:
 - Bağlantı havuzu (pool) tenant başına ayrı; cross-tenant connection reuse **yok**
 - Background job tenant ID zorunlu argüman; yanlış tenant DB'sine bağlanma imkansız
 - Admin/support erişimi: tenant-specific DB credential + MFA + audit; tenant enumeration engellenir (404)
-- `tenant_identity` tablo her tenant DB'sinde tek satır, immutable, PK=id; tenant tabloları buna FK verir
+- `tenant_identity` tablo her tenant DB'sinde tek satır, immutable, PK=id, **CHECK (id = '00000000-0000-0000-0000-000000000000'::uuid)**; tenant tabloları buna FK verir
 
 **Negatif Test Senaryoları (R9-2):**
 ```sql
@@ -260,11 +260,14 @@ Her Tenant VPS/Container:
 -- tenant_identity tablosunda ikinci satır INSERT deneniyor
 -- Beklenen: ERROR: unique constraint violation (PK=id)
 
+-- tenant_identity tablosunda CHECK constraint ihlali (farklı UUID)
+-- Beklenen: ERROR: check constraint violation
+
 -- tenant_id FK'si olmayan tablo oluşturma deneniyor
 -- Beklenen: CI/CD şema testi FAIL
 ```
 
-**Açık Karar (R9-2):** Tenant başına ayrı VPS/DB mimarisi esas seçenektir. Ortak DB + RLS yedek/fallback olarak değerlendirilmez; risk profili ve operasyonel maliyet uygun değil. İletişim kanalı outbound mTLS/WebSocket olarak tanımlanmıştır; protokol seçimi açık karar (#5). `tenant_identity` tablo modeli zorunludur; alternatif model (tenant_id kolonu tamamen kaldırma) seçilirse tüm şema ve sözleşmelerde tutarlı uygulanmalı.
+**Açık Karar (R10-3):** Tenant başına ayrı VPS/DB mimarisi esas seçenektir. Ortak DB + RLS yedek/fallback olarak değerlendirilmez; risk profili ve operasyonel maliyet uygun değil. İletişim kanalı outbound mTLS/WebSocket olarak tanımlanmıştır; protokol seçimi açık karar (#5). `tenant_identity` tablo modeli zorunludur; sabit `id` + `CHECK` constraint ile tek satır garantisi zorunludur; alternatif model (tenant_id kolonu tamamen kaldırma) seçilirse tüm şema ve sözleşmelerde tutarlı uygulanmalı.
 
 ---
 
@@ -376,7 +379,7 @@ Her Tenant VPS/Container:
 
 **Kurallar:**
 1. Header'da sabit `alg: EdDSA`, zorunlu `kid` ve tanımlı `typ` bulunur.
-2. **Kanonik JSON yöntemi açıkça tanımlanır (RFC 8785 / JCS uyumlu):** alan sıralaması ASCII sıralı; Unicode NFC normalize; sayı formatı bilimsel gösterim yok, noktalı sayı nokta ile; `null` değerler açıkça `"null"`; duplicate JSON key **tamamen reddedilir**; UTF-8 byte'lar hash'lenir. "canonical JSON" ifadesi tek başına yeterli değildir; RFC 8785 (JSON Canonicalization Scheme) referans alınır.
+2. **Kanonik JSON yöntemi açıkça tanımlanır (RFC 8785 / JCS uyumlu):** JCS (RFC 8785) şu dönüşümleri sırayla uygular: (1) Unicode NFC normalizasyonu; (2) tüm sayılar — bilimsel gösterim YOK, başlangıç/trailing sıfır YOK, tamsayı ve ondalık için nokta ayırıcı; `NaN`/`Infinity` YASAK; (3) JSON nesne anahtarları Unicode kod noktası sırasına göre (lexicographic) alfabetik sıralanır; (4) boşluk karakterleri tek bir boşluğa indirgenir; (5) `null` değeri `null` olarak kalır (stringe dönüştürülmez); (6) duplicate JSON key **tamamen reddedilir** (parsers hata verir); (7) UTF-8 byte dizisi hash girdisidir. "canonical JSON" ifadesi tek başına yeterli değildir; RFC 8785 (JSON Canonicalization Scheme) referans alınır.
 3. İstek ve yanıt arasında yukarıdaki bağlam alanlarının **birebir eşitliği** doğrulanır.
 4. `payload_hash` **zorunludur**; opsiyonel doğrulama, boş değer veya atlanan karşılaştırma kabul edilmez.
 5. `policy_version` **zorunludur** ve denetim kaydıyla ilişkilendirilir.
@@ -427,6 +430,8 @@ Her Tenant VPS/Container:
   "agent_manifest_hash": "sha256(manifest.json) hex",
   "action": "erp:order:create",
   "resource": "erp:bom:456",
+  "payload_hash": "sha256(canonical_json(body)) hex",
+  "policy_version": "2026.12",
   "decision": "allow | deny | human_approval | security_review",
   "reason_code": "R14",
   "decided_at": "2026-12-19T10:00:00.123Z",
@@ -620,7 +625,7 @@ CREATE INDEX ON idempotency_keys (tenant_id, expires_at);
 - Aynı `(tenant_id, key)` + **farklı** `request_hash` → 409 `IDEMPOTENCY_CONFLICT` (reddedilir)
 - Eşzamanlı isteklerde: `INSERT ... ON CONFLICT (tenant_id, key) DO NOTHING` + transaction; kazanan ilk istek işler, diğerleri saklı yanıtı alır
 - Kayıtlar **kalıcı** (2 yıl TTL, audit saklamasıyla uyumlu); süreç belleği tek güvence **değil**
-- Saklama süresi: 2 yıl; temizleme: `expires_at < now()` cron (pg_cron), soft delete (`deleted_at`) + WORM audit
+- Saklama süresi: 2 yıl; temizleme: `expires_at < now()` cron (pg_cron), soft delete (`deleted_at`) + append-only audit trail
 
 ### 5.5.1 Kalıcı Idempotency (eski 5.5 içeriği, E2 ile birleşmiş)
 
@@ -782,7 +787,7 @@ CREATE INDEX ON audit_log (tenant_id, seq);
 
 > **R5-4 Karar:** Rollback planında güvenlik kapılarını bypass eden, destructive işlem yapan veya lock kaldıran hiçbir adım **yok**. Geri dönüş genişletilebilir (expand/contract) migration pattern ile veri koruyucudur.
 
-**Yasaklanan rollback adımları (önceki plandan KALDIRILDI):**
+**Yasaklanan rollback adımları (önceki plandan KALDIRILDI — PROHIBITED / YASAK):**
 - Güvenlik middleware'ini atlama / bypass
 - Danışman stop'u devre dışı bırakma / override
 - Mock PDP'ye dönme / simülasyon bayrağı
@@ -804,12 +809,12 @@ CREATE INDEX ON audit_log (tenant_id, seq);
 
 | Adım | Ön Koşul | İzinli İşlem | Yasak İşlem | Veri Etkisi | Doğrulama | Başarısızlıkta Davranış |
 |---|---|---|---|---|---|---|
-| 1. Migration DOWN | `pg_dump` alındı, checksum doğrulandı | `DOWN` migration (expand/contract uyumlu) | `DROP SCHEMA CASCADE`, `TRUNCATE`, veri silme | Sadece şema; veri korunur | Row count, FK, checksum PASS | Migration DOWN FAIL → restore.sh çalıştır |
-| 2. Config rollback | Vault'tan eski config çekildi | Config map/secret geri yükleme | Dev mode Vault, mock PDP config | Config sadece | Config doğrulama (schema) | Config FAIL → startup FAIL (fail-closed) |
-| 3. PDP client rollback | Eski PDP client JAR/image hazır | Image/artifact geri yükleme | Mock PDP'ye dönme, simülasyon bayrağı | Sadece kod | PDP doğrulama PASS | PDP doğrulama FAIL → DEGRADED_MODE |
-| 4. Middleware rollback | Eski middleware bundle hazır | Bundle geri yükleme | Güvenlik middleware atlama (auth, tenant, RLS, idempotency, revocation) | Sadece kod | Middleware sıralama/func test | Middleware FAIL → startup FAIL |
-| 5. Audit lock rollback | `REVOKE` tekrar uygulanacak | `REVOKE UPDATE, DELETE` tekrar | Audit lock kaldırma (`GRANT UPDATE, DELETE`) | Sadece izin | `pg_policies` testi PASS | Lock FAIL → DEGRADED_MODE |
-| 6. Vault rollback | Eski secret Vault'ta mevcut | Secret geri yükleme (destroy etmez) | Dev mode Vault, secret silme | Secret metadata | Secret erişim testi | Vault erişim FAIL → startup FAIL |
+| 1. Migration DOWN | `pg_dump` alındı, checksum doğrulandı | `DOWN` migration (expand/contract uyumlu) | `DROP SCHEMA CASCADE`, `TRUNCATE`, veri silme (**PROHIBITED**) | Sadece şema; veri korunur | Row count, FK, checksum PASS | Migration DOWN FAIL → restore.sh çalıştır |
+| 2. Config rollback | Vault'tan eski config çekildi | Config map/secret geri yükleme | Dev mode Vault, mock PDP config (**PROHIBITED**) | Config sadece | Config doğrulama (schema) | Config FAIL → startup FAIL (fail-closed) |
+| 3. PDP client rollback | Eski PDP client JAR/image hazır | Image/artifact geri yükleme | Mock PDP'ye dönme, simülasyon bayrağı (**PROHIBITED**) | Sadece kod | PDP doğrulama PASS | PDP doğrulama FAIL → DEGRADED_MODE |
+| 4. Middleware rollback | Eski middleware bundle hazır | Bundle geri yükleme | Güvenlik middleware atlama (auth, tenant, RLS, idempotency, revocation) (**PROHIBITED**) | Sadece kod | Middleware sıralama/func test | Middleware FAIL → startup FAIL |
+| 5. Audit lock rollback | `REVOKE` tekrar uygulanacak | `REVOKE UPDATE, DELETE` tekrar | Audit lock kaldırma (`GRANT UPDATE, DELETE`) (**PROHIBITED**) | Sadece izin | `pg_policies` testi PASS | Lock FAIL → DEGRADED_MODE |
+| 6. Vault rollback | Eski secret Vault'ta mevcut | Secret geri yükleme (destroy etmez) | Dev mode Vault, secret silme (**PROHIBITED**) | Secret metadata | Secret erişim testi | Vault erişim FAIL → startup FAIL |
 | 7. DEGRADED_MODE | Otomatik tetiklendi | Salt okunur mod; mutasyon 503 | Yeni hassas işlem kabul etme | Sadece davranış | `/ready` 503, audit aktif | Manuel müdahale bekle |
 
 **Negatif test (R5-4):**

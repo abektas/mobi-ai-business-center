@@ -1,6 +1,6 @@
 # MAI-01 D-01 — Tasarım İnceleme Kontrol Listesi (Design Review Checklist)
 
-**Kaynak tasarım:** `docs/architecture/mai01-trusted-server-and-data-architecture.md` (revizyon: `READY_FOR_INDEPENDENT_REVIEW` — R2-1…R2-6 + R3-1…R3-6 + R4-1…R4-6 + R5-1…R5-6 + R6-1…R6-6 + R7-1…R7-6 + R8-1…R8-6 + R9-1…R9-8)
+**Kaynak tasarım:** `docs/architecture/mai01-trusted-server-and-data-architecture.md` (revizyon: `READY_FOR_INDEPENDENT_REVIEW` — R2-1…R2-6 + R3-1…R3-6 + R4-1…R4-6 + R5-1…R5-6 + R6-1…R6-6 + R7-1…R7-6 + R8-1…R8-6 + R9-1…R9-8 + R10-1…R10-8)
 **Uygulama planı:** `docs/tasks/mai01-d01-implementation-breakdown.md`
 **Amaci:** Güvenlik, tenant izolasyonu, MAI-01 yetki sınırları, veri minimizasyonu ve üretim hazırlığı için objektif, test edilebilir kontrol listesi.
 
@@ -87,10 +87,10 @@
 | 6.1 | Durdurma durumu **PDP state'inde** mi? (`advisor_stop` tablosu, `active=true`) | UI state (React) **değil**; her mutasyonda middleware + PDP R09 kontrolü | NOT REVIEWED | |
 | 6.2 | `apply` yalnız `capabilities.advisor_stop_apply=true` agent (danışman) yapabilir mi? | Manifest capability kontrolü; yönetici agent → 403 | NOT REVIEWED | |
 | 6.3 | `apply` için PDP R09 kanıt (`evidence`) zorunlu mu? | `POST /api/advisor-stop/apply` body: `task_id`, `rule_id`, `evidence`; PDP `allow` → `active=true` | NOT REVIEWED | |
-|| 6.4 | `release` **yalnız `human_authority` kaydı** + MFA + PDP R09 insan onayı ile mi? (R9-2, R9-5) | `human_authorities` tablo: `human_id`, `tenant_id`, `scope`(`advisor_stop.release`), `valid_from/until`, `mfa_required:true`, `revoked:false`, `break_glass:bool`, `approved_by_owner_auditor`; PDP `advisor_stop_release` insan onayı doğrular | NOT REVIEWED | ||
-|| 6.5 | Owner/agent/servis hesabı/owner etiketi tek başına KALDIARAMAZ mı? (R9-2, R9-5) | `human_authority` kaydı olmadan 403 `NOT_AUTHORIZED`; owner/manager/agent/service account tek başına reddedilir | NOT REVIEWED | ||
-|| 6.6 | `active=true` iken **tüm** mutasyonlar (task, approval, event) 403 `ADVISOR_STOP_ACTIVE` mı? | Middleware + PDP R09 `deny` | NOT REVIEWED | ||
-|| 6.7 | `advisor_stop_audit` hem `apply` hem `release` için yazılıyor mu? | `action='apply'|'release'`, `actor`, `evidence`, `approval_reference` | NOT REVIEWED | ||
+| 6.4 | `release` **yalnız `human_authority` kaydı** + MFA + PDP R09 insan onayı ile mi? (R10-3, R10-5) | `human_authorities` tablo: `human_id`, `tenant_id`, `scope`(`advisor_stop.release`), `valid_from/until`, `mfa_required:true`, `revoked:false`, `break_glass:bool`, `approved_by_owner_auditor`; PDP `advisor_stop_release` insan onayı doğrular | NOT REVIEWED | |
+| 6.5 | Owner/agent/servis hesabı/owner etiketi tek başına KALDIARAMAZ mı? (R10-3, R10-5) | `human_authority` kaydı olmadan 403 `NOT_AUTHORIZED`; owner/manager/agent/service account tek başına reddedilir | NOT REVIEWED | |
+| 6.6 | `active=true` iken **tüm** mutasyonlar (task, approval, event) 403 `ADVISOR_STOP_ACTIVE` mı? | Middleware + PDP R09 `deny` | NOT REVIEWED | |
+| 6.7 | `advisor_stop_audit` hem `apply` hem `release` için yazılıyor mu? | `action='apply'|'release'`, `actor`, `evidence`, `approval_reference` | NOT REVIEWED | |
 
 ---
 
@@ -98,11 +98,11 @@
 
 | # | Kontrol | Beklenen | PASS/FAIL/N/A | Not |
 |---|---|---|---|---|
-|| 7.1 | `agent_keys` **yalnız public key + metadata**; private key **Vault-only** (R9-4) | `agent_keys`: `tenant_id`, `agent_id`, `key_id`, `public_key`, `allowed_event_types[]`, `valid_from/until`, `revoked`; private key Vault'ta (`secret/data/agent/{tenant_id}/{agent_id}/private_key`) | NOT REVIEWED | ||
-|| 7.2 | Olay imzası JWS EdDSA (payload+event_id+tenant_id+agent_id+occurred_at) mi? | `signature` alanı; `agent_keys.public_key` ile doğrular | NOT REVIEWED | ||
-|| 7.3 | `occurred_at` ±10 dakika penceresi zorunlu mu? | Sunucu saati ile karşılaştırma; dışarısı → 400 `TIMESTAMP_STALE` | NOT REVIEWED | ||
-|| 7.4 | `event_id` kalıcı idempotency key mi? (`idempotency_keys` PK=`(tenant_id,key)` + `request_hash`) | Aynı `event_id` tekrar → ilk yanıt; store sıfırlanınca da koruma | NOT REVIEWED | ||
-|| 7.5 | Payload allowlist zorunlu mu? | Sadece tanımlı alanlar; `disallowed-key-filtered` reddedilir | NOT REVIEWED | ||
+| 7.1 | `agent_keys` **yalnız public key + metadata**; private key **Vault-only** (R10-4) | `agent_keys`: `tenant_id`, `agent_id`, `key_id`, `public_key`, `allowed_event_types[]`, `valid_from/until`, `revoked`; private key Vault'ta (`secret/data/agent/{tenant_id}/{agent_id}/private_key`) | NOT REVIEWED | |
+| 7.2 | Olay imzası JWS EdDSA (payload+event_id+tenant_id+agent_id+occurred_at) mi? | `signature` alanı; `agent_keys.public_key` ile doğrular | NOT REVIEWED | |
+| 7.3 | `occurred_at` ±10 dakika penceresi zorunlu mu? | Sunucu saati ile karşılaştırma; dışarısı → 400 `TIMESTAMP_STALE` | NOT REVIEWED | |
+| 7.4 | `event_id` kalıcı idempotency key mi? (`idempotency_keys` PK=`(tenant_id,key)` + `request_hash`) | Aynı `event_id` tekrar → ilk yanıt; store sıfırlanınca da koruma | NOT REVIEWED | |
+| 7.5 | Payload allowlist zorunlu mu? | Sadece tanımlı alanlar; `disallowed-key-filtered` reddedilir | NOT REVIEWED | |
 
 ---
 
@@ -110,13 +110,13 @@
 
 | # | Kontrol | Beklenen | PASS/FAIL/N/A | Not |
 |---|---|---|---|---|
-|| 8.1 | `audit_log` **`seq` monotonik + `prev_hash`** zinciri var mı? (R9-4) | `seq` BIGINT monotonik; `prev_hash = sha256(prev_row || current_row_without_hash)`; `audit_head` tablosu ile head atomik | NOT REVIEWED | ||
-|| 8.2 | Monotonik sıra/head güncellemesi **transaction içinde atomik** mi? (R9-4.1) | `INSERT audit_log` + `UPDATE audit_head SET seq=seq+1, head_hash=NEW.event_hash` tek transaction; FAIL → seq atlamaz | NOT REVIEWED | ||
-| 8.2 | Eşzamanlı yazıcılar için tenant başına kilit (`pg_advisory_xact_lock` / `FOR UPDATE`) var mı? | `pg_advisory_xact_lock(hashtext(NEW.tenant_id::text))` veya `SELECT ... FOR UPDATE` | NOT REVIEWED | |
-| 8.3 | `UPDATE`/`DELETE` `audit_log` veritabanı seviyesinde `REVOKE` mi? | `REVOKE UPDATE, DELETE ON audit_log FROM app_runtime`; sadece `INSERT` | NOT REVIEWED | |
-|| 8.4 | Export imzalı JSONL mi? **Tenant_audit_signing_key ile** (Ed25519, R9-4.3) | `GET /api/audit/export` → `.jsonl.sig`; `verify_audit_export(file, tenant_audit_public_key)` PASS | NOT REVIEWED | ||
-|| 8.5 | Merkezi sistem ele geçirilse (kontrol düzlemi anahtarı çalınır) → tenant export **tenant_audit_signing_key ile bağımsız** doğrulanabilir mi? (R9-4) | Tenant_audit_signing_key ayrı (Vault `tenant/{id}/tenant_audit_signing_key`); rotasyon 90 gün; merkezi key çalınırsa tenant export yine PASS | NOT REVIEWED | ||
-| 8.6 | Reddedilen/engellenen denemeler de audit'e yazılıyor mu? | PDP `deny`, 403, 401, imza hatası, replay, tenant izolasyon bypass → `decision='deny'`, `rule_id='TENANT_ISOLATION_BYPASS_ATTEMPT'` | NOT REVIEWED | |
+| 8.1 | `audit_log` **`seq` monotonik + `prev_hash`** zinciri var mı? (R10-4) | `seq` BIGINT monotonik; `prev_hash = sha256(prev_row || current_row_without_hash)`; `audit_head` tablosu ile head atomik | NOT REVIEWED | |
+| 8.2 | Monotonik sıra/head güncellemesi **transaction içinde atomik** mi? (R10-4.1) | `INSERT audit_log` + `UPDATE audit_head SET seq=seq+1, head_hash=NEW.event_hash` tek transaction; FAIL → seq atlamaz | NOT REVIEWED | |
+| 8.3 | Eşzamanlı yazıcılar için tenant başına kilit (`pg_advisory_xact_lock` / `FOR UPDATE`) var mı? | `pg_advisory_xact_lock(hashtext(NEW.tenant_id::text))` veya `SELECT ... FOR UPDATE` | NOT REVIEWED | |
+| 8.4 | `UPDATE`/`DELETE` `audit_log` veritabanı seviyesinde `REVOKE` mi? | `REVOKE UPDATE, DELETE ON audit_log FROM app_runtime`; sadece `INSERT` | NOT REVIEWED | |
+| 8.5 | Export imzalı JSONL mi? **Tenant_audit_signing_key ile** (Ed25519, R10-4.3) | `GET /api/audit/export` → `.jsonl.sig`; `verify_audit_export(file, tenant_audit_public_key)` PASS | NOT REVIEWED | |
+| 8.6 | Merkezi sistem ele geçirilse (kontrol düzlemi anahtarı çalınır) → tenant export **tenant_audit_signing_key ile bağımsız** doğrulanabilir mi? (R10-4) | Tenant_audit_signing_key ayrı (Vault `tenant/{id}/tenant_audit_signing_key`); rotasyon 90 gün; merkezi key çalınırsa tenant export yine PASS | NOT REVIEWED | |
+| 8.7 | Reddedilen/engellenen denemeler de audit'e yazılıyor mu? | PDP `deny`, 403, 401, imza hatası, replay, tenant izolasyon bypass → `decision='deny'`, `rule_id='TENANT_ISOLATION_BYPASS_ATTEMPT'` | NOT REVIEWED | |
 
 ---
 
@@ -126,11 +126,13 @@
 |---|---|---|---|---|
 | 9.1 | HashiCorp Vault (tenant VPS'inde) production config mi? | Dev mode **değil**; unseal key'leri müşteride | NOT REVIEWED | |
 | 9.2 | Kodda **.env dosyası yok**, secret Vault'tan mı okunuyor? | Uygulama başlangıcında Vault'tan; CI'da `gitleaks`/`trufflehog` gate | NOT REVIEWED | |
-|| 9.3 | **Private key hiçbir DB tablosunda/kolonunda YOK** (R9-4) | `agent_keys.private_key` kolonu YOK (grep); PDP signing key Vault'ta; `private_key` grep → 0 sonuç | NOT REVIEWED | ||
-|| 9.4 | Private key Vault-only: `secret/data/agent/{tenant_id}/{agent_id}/private_key`, PDP signing key `secret/data/pdp/{tenant_id}/signing_key` | Ajan runtime'ındaki secret manager/HSM/OS keystore/Vault; DB'de plaintext/şifreli kolon YOK | NOT REVIEWED | ||
-|| 9.5 | Anahtar rotasyonu (90 gün) API ile mi? (sadece `owner` + MFA) | `POST /admin/secrets/rotate`; JWT rotasyonu 24h geçiş penceresi (`rev_version`) | NOT REVIEWED | ||
-|| 9.6 | CI/CD pipeline `npm audit --omit=dev` 0 high/critical gate mi? | `dependabot` + `gitleaks` + `trufflehog` | NOT REVIEWED | ||
-|| 9.7 | Container image `non-root`, `distroless`/`alpine`, `cap_drop: ALL` mi? | Dockerfile multi-stage; healthcheck `/ready` | NOT REVIEWED | ||
+| 9.1 | HashiCorp Vault (tenant VPS'inde) production config mi? | Dev mode **değil**; unseal key'leri müşteride | NOT REVIEWED | |
+| 9.2 | Kodda **.env dosyası yok**, secret Vault'tan mı okunuyor? | Uygulama başlangıcında Vault'tan; CI'da `gitleaks`/`trufflehog` gate | NOT REVIEWED | |
+| 9.3 | **Private key hiçbir DB tablosunda/kolonunda YOK** (R10-4) | `agent_keys.private_key` kolonu YOK (grep); PDP signing key Vault'ta; `private_key` grep → 0 sonuç | NOT REVIEWED | |
+| 9.4 | Private key Vault-only: `secret/data/agent/{tenant_id}/{agent_id}/private_key`, PDP signing key `secret/data/pdp/{tenant_id}/signing_key` | Ajan runtime'ındaki secret manager/HSM/OS keystore/Vault; DB'de plaintext/şifreli kolon YOK | NOT REVIEWED | |
+| 9.5 | Anahtar rotasyonu (90 gün) API ile mi? (sadece `owner` + MFA) | `POST /admin/secrets/rotate`; JWT rotasyonu 24h geçiş penceresi (`rev_version`) | NOT REVIEWED | |
+| 9.6 | CI/CD pipeline `npm audit --omit=dev` 0 high/critical gate mi? | `dependabot` + `gitleaks` + `trufflehog` | NOT REVIEWED | |
+| 9.7 | Container image `non-root`, `distroless`/`alpine`, `cap_drop: ALL` mi? | Dockerfile multi-stage; healthcheck `/ready` | NOT REVIEWED | |
 
 ---
 
@@ -184,24 +186,24 @@
 
 ---
 
-## 14. GÜV Bulguları Kapatma İzlenebilirliği (Tasarım Seviyesinde) — R9-1…R9-8
+## 14. GÜV Bulguları Kapatma İzlenebilirliği (Tasarım Seviyesinde) — R10-1…R10-8
 
 | GÜV | Tasarım Kontrolü | Bölüm | PASS/FAIL/N/A | Not |
 |---|---|---|---|---|
-| GÜV-01 | PDP yanıtı JWS EdDSA imzalı; API doğruluyor; fail-closed (R9-1) | §5.2 (R9-1) | NOT REVIEWED | |
-| GÜV-02 | Tenant/actor JWT'den; header/body/query reddediliyor; tenant başına ayrı DB (R9-2) | §3.1, §4.2 (R9-2) | NOT REVIEWED | |
+| GÜV-01 | PDP yanıtı JWS EdDSA imzalı; API doğruluyor; fail-closed (R10-1) | §5.2 (R10-1) | NOT REVIEWED | |
+| GÜV-02 | Tenant/actor JWT'den; header/body/query reddediliyor; tenant başına ayrı DB (R10-3) | §3.1, §4.2 (R10-3) | NOT REVIEWED | |
 | GÜV-03 | Onay uydurma kimlikle aşılıyor; tek oy → PDP nihai karar + decision_hash (E3) | §5.3, §10 (E3) | NOT REVIEWED | |
-| GÜV-04 | Danışman durdurması istemci state'i; tek rol kaldırıyor → `human_authority` + MFA + PDP R09 (R9-2, R9-5) | §5.4 (R9-2, R9-5) | NOT REVIEWED | |
-| GÜV-05 | Olay imzası JWS EdDSA (agent_keys) + tazelik ±10dk; kalıcı `idempotency_keys` (R9-4, E1/E2) | §5.5 (R9-4, E1, E2) | NOT REVIEWED | |
-| GÜV-06 | Audit log `seq` + `prev_hash` + `event_hash` zinciri; REVOKE UPDATE/DELETE; harci imzalı export (tenant_audit_signing_key, R9-4); rejected denemeler de audit (E4) | §6.2 (R9-4), §10 (E4) | NOT REVIEWED | |
-| GÜV-07 | Tenant filtreleri var ama sunucu yok → Tenant başına ayrı PostgreSQL instance (R9-2); RLS gerekmez | §4.2 (R9-2) | NOT REVIEWED | |
-| GÜV-08 | Cloudflare/MAI-01 canlı bağlantı yok → mock guard (R9-3); Cloudflare Tunnel + Access + mTLS PDP yolu | §7, §9 (R9-3) | NOT REVIEWED | |
+| GÜV-04 | Danışman durdurması istemci state'i; tek rol kaldırıyor → `human_authority` + MFA + PDP R09 (R10-3, R10-5) | §5.4 (R10-3, R10-5) | NOT REVIEWED | |
+| GÜV-05 | Olay imzası JWS EdDSA (agent_keys) + tazelik ±10dk; kalıcı `idempotency_keys` (R10-4, E1/E2) | §5.5 (R10-4, E1, E2) | NOT REVIEWED | |
+| GÜV-06 | Audit log `seq` + `prev_hash` + `event_hash` zinciri; REVOKE UPDATE/DELETE; harci imzalı export (tenant_audit_signing_key, R10-4); rejected denemeler de audit (E4) | §6.2 (R10-4), §10 (E4) | NOT REVIEWED | |
+| GÜV-07 | Tenant filtreleri var ama sunucu yok → Tenant başına ayrı PostgreSQL instance (R10-3); RLS gerekmez | §4.2 (R10-3) | NOT REVIEWED | |
+| GÜV-08 | Cloudflare/MAI-01 canlı bağlantı yok → mock guard (R10-2); Cloudflare Tunnel + Access + mTLS PDP yolu | §7, §9 (R10-2) | NOT REVIEWED | |
 
 ---
 
-## 15. Açık Sorular ve Varsayımlar (Tasarım Onayı İçin Karar Gerekli) — R9 Ref
+## 15. Açık Sorular ve Varsayımlar (Tasarım Onayı İçin Karar Gerekli) — R10 Ref
 
-| # | Soru | Etki | Karar | R9 Ref |
+| # | Soru | Etki | Karar | R10 Ref |
 |---|---|---|---|---|
 | 1 | KOBİ için `owner` iki kişi kuralı yerine `owner` + 24h itiraz penceresi? | D-04 onay akışı | | 1 |
 | 2 | Müşteri IdP yoksa yerel hesapta MFA (TOTP/WebAuthn) zorunlu? | D-02 kimlik | | 2 |
@@ -210,11 +212,11 @@
 | 5 | Kontrol düzlemi barındırma: kendi VPS mi, Cloudflare Workers/Pages mi? | Altyapı maliyeti | | 5 |
 | 6 | PDP `mobi_platform` sürüm stratejisi: tenant başına bağımsız upgrade? | Operasyon, uyumluluk | | 6 |
 | 7 | Tenant DB yedekleme sıklığı ve RPO/RTO hedefleri | §6.1, platform-mimarisi §12 | | 7 |
-| 8 | `human_authorities` tablo şeması ve MFA zorunluluğu | R9-2 stop release | | 8 |
-| 9 | `agent_keys` rotasyon penceresi (24h) ve `revoked` semantik | R9-4 event imza | | 9 |
-| 10 | `idempotency_keys` `request_hash` canonicalization algoritması | R9-1 replay koruması | | 10 |
-| 11 | Tenant başına ayrı VPS/DB mimarisi (R9-2) operasyonel maliyet/uygunluk onayı | Müşteri onboarding, maliyet | | 11 |
-| 12 | Merkezî-tenant iletişim kanalı protokolü (outbound mTLS/WebSocket) | R9-2 iletişim modeli | | 12 |
+| 8 | `human_authorities` tablo şeması ve MFA zorunluluğu | R10-3 stop release | | 8 |
+| 9 | `agent_keys` rotasyon penceresi (24h) ve `revoked` semantik | R10-4 event imza | | 9 |
+| 10 | `idempotency_keys` `request_hash` canonicalization algoritması | R10-1 replay koruması | | 10 |
+| 11 | Tenant başına ayrı VPS/DB mimarisi (R10-3) operasyonel maliyet/uygunluk onayı | Müşteri onboarding, maliyet | | 11 |
+| 12 | Merkezî-tenant iletişim kanalı protokolü (outbound mTLS/WebSocket) | R10-3 iletişim modeli | | 12 |
 
 ---
 
@@ -224,12 +226,12 @@
 |---|---|---|
 | Tasarım, mevcut SPA demo varsayımlarını üretim güvenliği olarak kabul etmiyor | | |
 | Tenant/actor kimliği istemci beyanından türetilmiyor | | |
-|| Her veri erişiminde tenant izolasyonu hem API hem veri katmanında zorunlu (R9-2) | | |
-| Müşteri özel verisinin merkezi Business Center'a taşınmadığı açıkça gösteriliyor (R9-2) | | |
-| PDP kararının doğruluğu ve bütünlüğü tarayıcıya bırakılmıyor (R9-1) | | |
-| Yönetici/Danışman ayrımı ve Danışman stop yetkisi korunuyor (R9-2, R9-5) | | |
-|| Kalıcı veri, replay/idempotency ve audit tasarımı birlikte ele alınıyor (R9-4) | | |
-| GÜV bulguları ile tasarım kontrolleri arasında izlenebilirlik matrisi var (R9-1…R9-8) | | |
+|| Her veri erişiminde tenant izolasyonu hem API hem veri katmanında zorunlu (R10-3) | | |
+| Müşteri özel verisinin merkezi Business Center'a taşınmadığı açıkça gösteriliyor (R10-3) | | |
+| PDP kararının doğruluğu ve bütünlüğü tarayıcıya bırakılmıyor (R10-1) | | |
+| Yönetici/Danışman ayrımı ve Danışman stop yetkisi korunuyor (R10-3, R10-5) | | |
+| Kalıcı veri, replay/idempotency ve audit tasarımı birlikte ele alınıyor (R10-4) | | |
+| GÜV bulguları ile tasarım kontrolleri arasında izlenebilirlik matrisi var (R10-1…R10-8) | | |
 | Tasarım kararları gerekçeli; varsayımlar ve açık sorular ayrı listelenmiş | | |
 | Uygulama adımları test edilebilir ve geri alınabilir şekilde bölünmüş | | |
 
