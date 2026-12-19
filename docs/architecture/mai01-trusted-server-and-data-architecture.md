@@ -194,7 +194,7 @@ Bu tasarım:
 
 > **Not:** Ortak PostgreSQL veritabanı + RLS seçeneği değerlendirildi ancak **reddedildi**. Gerekçe: custom GUC (`app.current_tenant`) uygulama rolü tarafından değiştirilebilir, `BYPASSRLS` riski, connection pool reuse sızıntısı, background job tenant karışması ve admin/owner erişimi kontrolleri ek karmaşıklık ve risk yaratır. Ayrı veritabanı yaklaşımı bu riskleri mimari olarak çözer.
 
-**Tenant-local kimlik modeli (R12-2):** Her tenant DB'sinde **tam olarak bir satırlı, immutable** `tenant_identity` tablosu bulunur; sabit `id = '00000000-0000-0000-0000-000000000000'::uuid` (veya tenant UUID'si) ile **tek satır garantisi** sağlanır (`CHECK (id = '00000000-0000-0000-0000-000000000000'::uuid)` + `PRIMARY KEY (id)`). Tenant tablolarındaki zorunlu `tenant_id` kolonları (ör. `agent_keys`, `idempotency_keys`, `audit_log`, `audit_head`, `human_authorities`) bu yerel tabloya FK verir (`FOREIGN KEY (tenant_id) REFERENCES tenant_identity(id)`). Tablo provisioning sırasında tek satırla oluşturulur, immutable (`UPDATE`/`DELETE` revoke: `REVOKE UPDATE, DELETE ON tenant_identity FROM app_runtime`), ve backup/restore sırasında tenant kimliğiyle birlikte taşınır. Bu FK yalnızca tenant DB içi veri bütünlüğüdür; tenant izolasyonunun güvenlik sınırı olarak sunulamaz.
+**Tenant-local kimlik modeli (R12-2):** Her tenant DB'sinde **tam olarak bir satırlı, immutable** `tenant_identity` tablosu bulunur; sabit `id = '00000000-0000-0000-0000-000000000000'::uuid` (veya tenant UUID'si) ile **tek satır garantisi** sağlanır (`CHECK (id = '00000000-0000-0000-0000-000000000000'::uuid)` + `PRIMARY KEY (id)`). Tenant tablolarındaki zorunlu `tenant_id` kolonları (ör. `agent_keys`, `idempotency_keys`, `audit_log`, `audit_head`, `human_authorities`) bu yerel tabloya FK verir (`FOREIGN KEY (tenant_id) REFERENCES tenant_identity(id)`). Tablo provisioning sırasında tek satırla oluşturulur, immutable (`UPDATE`/`DELETE` revoke: `REVOKE UPDATE, DELETE ON tenant_identity FROM app_runtime`), ve backup/restore sırasında tenant kimliğiyle birlikte taşınır. **Uygulama başlatılmadan önce `tenant_identity` tablosu kontrol edilir: 0 veya 1'den fazla satır varsa sistem başlatılmaz (startup FAIL `TENANT_IDENTITY_MISSING`). Bu FK yalnızca tenant DB içi veri bütünlüğüdür; tenant izolasyonunun güvenlik sınırı olarak sunulamaz.
 
 **R9-2 Zorunlu Hükümler:**
 1. Tenant veritabanında başka müşterinin verisi bulunmaz. Tenant başına ayrı bağlantı havuzu, credential, TLS kimliği ve secret referansı kullanılır.
@@ -207,7 +207,7 @@ Bu tasarım:
 8. Kontrol düzlemi operatör kimlikleri ile tenant içi kullanıcı/üyelik/oturum kimlikleri ayrıştırılır. Merkezi sistemde tenant kullanıcı parolaları, oturumları veya tam üyelik dizini tutulmaz.
 
 9. Kontrol düzlemi operatör kimlikleri ile tenant içi kullanıcı/üyelik/oturum kimlikleri ayrıştırılır. Merkezi sistemde tenant kullanıcı parolaları, oturumları veya tam üyelik dizini tutulmaz.
-10. `tenant_identity` tablo provisioning: `CREATE TABLE tenant_identity (id UUID PRIMARY KEY DEFAULT '00000000-0000-0000-0000-000000000000'::uuid, CHECK (id = '00000000-0000-0000-0000-000000000000'::uuid), created_at TIMESTAMPTZ NOT NULL DEFAULT now());` — `INSERT` tek satır, `UPDATE`/`DELETE` revoke (`REVOKE UPDATE, DELETE ON tenant_identity FROM app_runtime`); backup/restore sırasında `pg_dump`/`pg_restore` ile tenant kimliği korunur.
+10. `tenant_identity` tablo provisioning: `CREATE TABLE tenant_identity (id UUID PRIMARY KEY DEFAULT '00000000-0000-0000-0000-000000000000'::uuid, CHECK (id = '00000000-0000-0000-0000-000000000000'::uuid), created_at TIMESTAMPTZ NOT NULL DEFAULT now());` — `INSERT` tek satır, `UPDATE`/`DELETE` revoke (`REVOKE UPDATE, DELETE ON tenant_identity FROM app_runtime`); backup/restore sırasında `pg_dump`/`pg_restore` ile tenant kimliği korunur. **Uygulama başlatılmadan önce `tenant_identity` tablosu kontrol edilir: 0 veya 1'den fazla satır varsa sistem başlatılmaz (startup FAIL `TENANT_IDENTITY_MISSING`).**
 
 **Ayrı Tenant Veritabanı Mimarisi:**
 
@@ -698,7 +698,7 @@ CREATE INDEX ON audit_log (tenant_id, seq);
 - Her tenant için `audit_head` tablo: `tenant_id PK`, `seq BIGINT`, `head_hash BYTEA`, `updated_at`
 - `INSERT INTO audit_log ...` + `UPDATE audit_head SET seq = seq + 1, head_hash = NEW.event_hash, updated_at = now() WHERE tenant_id = NEW.tenant_id` **tek transaction** içinde
 - Transaction başarısız olursa (constraint violation, deadlock, retry) → `seq` artmaz, `head_hash` değişmez; client retry eder
-- Eşzamanlı yazıcılar: `pg_advisory_xact_lock(hashtext(NEW.tenant_id::text))` ile tenant başına seri hale getirme; veya `SELECT seq FROM audit_head WHERE tenant_id = ... FOR UPDATE` (row lock)
+- Eşzamanlı yazıcılar: `pg_advisory_xact_lock(hashtext(NEW.tenant_id::text))` ile tenant başına seri hale getirme **ZORUNLUDUR**. Row lock (`FOR UPDATE`) veya trigger tabanlı alternatif **yoktur**; advisory lock tek kabul edilen mekanizmadır.
 - Başarısız transaction, retry, duplicate event: `seq` atlamaz, duplicate `correlation_id` (unique index) reddedilir
 
 **R9-4.2 — Hash chain tek başına WORM/immutability DEĞİL:**
@@ -817,12 +817,12 @@ CREATE INDEX ON audit_log (tenant_id, seq);
 
 | Adım | Ön Koşul | İzinli İşlem | Yasak İşlem | Veri Etkisi | Doğrulama | Başarısızlıkta Davranış |
 |---|---|---|---|---|---|---|
-| 1. Migration DOWN | `pg_dump` alındı, checksum doğrulandı | `DOWN` migration (expand/contract uyumlu) | `DROP SCHEMA CASCADE`, `TRUNCATE`, veri silme (**PROHIBITED**) | Sadece şema; veri korunur | Row count, FK, checksum PASS | Migration DOWN FAIL → restore.sh çalıştır |
-| 2. Config rollback | Vault'tan eski config çekildi | Config map/secret geri yükleme | Dev mode Vault, mock PDP config (**PROHIBITED**) | Config sadece | Config doğrulama (schema) | Config FAIL → startup FAIL (fail-closed) |
-| 3. PDP client rollback | Eski PDP client JAR/image hazır | Image/artifact geri yükleme | Mock PDP'ye dönme, simülasyon bayrağı (**PROHIBITED**) | Sadece kod | PDP doğrulama PASS | PDP doğrulama FAIL → DEGRADED_MODE |
-| 4. Middleware rollback | Eski middleware bundle hazır | Bundle geri yükleme | Güvenlik middleware atlama (auth, tenant, RLS, idempotency, revocation) (**PROHIBITED**) | Sadece kod | Middleware sıralama/func test | Middleware FAIL → startup FAIL |
-| 5. Audit lock rollback | `REVOKE` tekrar uygulanacak | `REVOKE UPDATE, DELETE` tekrar | Audit lock kaldırma (`GRANT UPDATE, DELETE`) (**PROHIBITED**) | Sadece izin | `pg_policies` testi PASS | Lock FAIL → DEGRADED_MODE |
-| 6. Vault rollback | Eski secret Vault'ta mevcut | Secret geri yükleme (destroy etmez) | Dev mode Vault, secret silme (**PROHIBITED**) | Secret metadata | Secret erişim testi | Vault erişim FAIL → startup FAIL |
+| 1. Migration DOWN | `pg_dump` alındı, checksum doğrulandı | YOK (**YASAK**) | migration `DOWN` (**PROHIBITED**) | Sadece şema; veri korunur | N/A | Migration DOWN asla kullanılmaz; restore.sh |
+| 2. Config rollback | Vault'tan eski config çekildi | YOK (**NO ROLLBACK — FAIL-CLOSED**) | Dev mode Vault, mock PDP config (**PROHIBITED**) | Config sadece | Config doğrulama (schema) | Config FAIL → startup FAIL (fail-closed) |
+| 3. PDP client rollback | Eski PDP client JAR/image hazır | YOK (**NO ROLLBACK — FAIL-CLOSED**) | Mock PDP'ye dönme, simülasyon bayrağı (**PROHIBITED**) | Sadece kod | PDP doğrulama PASS | PDP doğrulama FAIL → DEGRADED_MODE |
+| 4. Middleware rollback | Eski middleware bundle hazır | YOK (**NO ROLLBACK — FAIL-CLOSED**) | Güvenlik middleware atlama (auth, tenant, RLS, idempotency, revocation) (**PROHIBITED**) | Sadece kod | Middleware sıralama/func test | Middleware FAIL → startup FAIL |
+| 5. Audit lock rollback | `REVOKE` tekrar uygulanacak | YOK (**NO ROLLBACK — FAIL-CLOSED**) | Audit lock kaldırma (`GRANT UPDATE, DELETE`) (**PROHIBITED**) | Sadece izin | `pg_policies` testi PASS | Lock FAIL → DEGRADED_MODE |
+| 6. Vault rollback | Eski secret Vault'ta mevcut | YOK (**NO ROLLBACK — FAIL-CLOSED**) | Dev mode Vault, secret silme (**PROHIBITED**) | Secret metadata | Secret erişim testi | Vault erişim FAIL → startup FAIL |
 | 7. DEGRADED_MODE | Otomatik tetiklendi | Salt okunur mod; mutasyon 503 | Yeni hassas işlem kabul etme | Sadece davranış | `/ready` 503, audit aktif | Manuel müdahale bekle |
 
 **Negatif test (R5-4):**

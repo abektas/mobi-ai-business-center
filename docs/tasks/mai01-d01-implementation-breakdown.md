@@ -73,7 +73,7 @@ Toplam: ~42 gün (tek kişi), paralelleştirilebilir kısımlar ile ~28 güne in
 - `agent_keys` tablo (R2-5): `tenant_id`, `agent_id`, `key_id`, `public_key`, `allowed_event_types[]`, `valid_from/until`, `revoked`, `rotation_metadata`
 - `platform_operators` tablo (R4): sadece merkezi operatörler (`role IN ('support','billing','ops')`), müşteri verisi **yok**
 - `audit_head` tablo (R2-6): `tenant_id PK`, `seq BIGINT`, `head_hash BYTEA`, `updated_at`, `FOREIGN KEY (tenant_id) REFERENCES tenant_identity(id)`
-- `tenant_identity` tablo (R12-2): `id UUID PRIMARY KEY DEFAULT '00000000-0000-0000-0000-000000000000'::uuid, CHECK (id = '00000000-0000-0000-0000-000000000000'::uuid), created_at TIMESTAMPTZ NOT NULL DEFAULT now()`
+- `tenant_identity` tablo (R12-2): `id UUID PRIMARY KEY DEFAULT '00000000-0000-0000-0000-000000000000'::uuid, CHECK (id = '00000000-0000-0000-0000-000000000000'::uuid), created_at TIMESTAMPTZ NOT NULL DEFAULT now()` — uygulama başlatılmadan önce `tenant_identity` tablosu kontrol edilir: 0 veya 1'den fazla satır varsa sistem başlatılmaz (startup FAIL `TENANT_IDENTITY_MISSING`)
 - `idempotency_keys` PK = `(tenant_id, key)` + `request_hash` (E2)
 - `idempotency_keys` TTL temizleme cron (pg_cron veya uygulama tarafı), soft delete + append-only audit trail
 
@@ -320,7 +320,7 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
 - Eşzamanlı aynı key + hash → bir tane işler, diğerleri saklı yanıtı alır
 - **E3:** `tenant_memberships` UPDATE sonrası bekleyen onay `voter_id` geçersiz → oylar iptal, `decision='revoked'`
 
-**Geri Dönüş:** Her endpoint ayrı route dosyası; PDP entegrasyonu `PdpClient` üzerinden; testlerde mock PDP. `agent_keys` / `human_authorities` tabloları migration `DOWN` ile kaldırılabilir.
+**Geri Dönüş:** Her endpoint ayrı route dosyası; PDP entegrasyonu `PdpClient` üzerinden; testlerde mock PDP. `agent_keys` / `human_authorities` tabloları migration `DOWN` ile **kaldırılamaz (NO ROLLBACK — FAIL-CLOSED)**; migration `DOWN` güvenlik tablolarını kaldırmaz.
 
 ---
 
