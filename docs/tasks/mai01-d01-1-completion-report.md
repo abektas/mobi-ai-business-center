@@ -1,9 +1,12 @@
 # MAI-01 D-01.1 — Tamamlama Raporu
 
-**Durum:** `READY_FOR_INDEPENDENT_REVIEW`
+**Durum:** `BLOCKED_PENDING_CI`
 **Tarih:** 2026-12-20
 **Dal:** `feature/mai01-d01-approval-and-d011`
-**Commit:** `205991c`
+**Uygulama iskeleti:** `22ecf4e`  
+**Son uygulama düzeltmesi:** `042f48c`  
+**CI workflow taşıma commit'i:** `205991c`  
+**Önceki rapor düzeltmeleri:** `f9015b5`, `cdb12e1`
 **Kaynak görevi:** `docs/tasks/mai01-d01-1-final-review-remediation-task.md`
 **Yürütücü:** Hermes Agent (mobi-isci)
 
@@ -20,7 +23,7 @@ Yalnızca yeni dosyalar oluşturuldu; mevcut frontend SPA veya diğer dosyalar d
 | `business-center-api/src/index.ts` | HTTP sunucu giriş noktası; mock PDP guard (production + MOCK_PDP/SIMULATION_MODE/VAULT_DEV_MODE → exit 1) |
 | `business-center-api/src/index.test.ts` | 4 test: guard davranışı, gerçek HTTP sunucu testi, createApp factory, çevre değişkenleri |
 | `business-center-api/.eslintrc.cjs` | ESLint yapılandırması (TypeScript-aware) |
-| `business-center-api/.github/workflows/ci.yml` | CI: lint, typecheck, test (build öncesi), build, gitleaks, npm audit, docker build, mock-guard negative test |
+| `business-center-api/.github/workflows/ci.yml` | İlk workflow konumu; daha sonra depo köküne taşındı |
 | `business-center-api/Dockerfile` | Multi-stage, non-root (nodejs UID 1001), node:22-alpine, HEALTHCHECK |
 | `business-center-api/README.md` | Kurulum, geliştirme, güvenlik modeli, CI, Docker, R12 kuralları |
 | `.github/workflows/mai01-d011-api-ci.yml` | CI workflow dosyası (depo kökünde, GitHub Actions keşif için) |
@@ -49,7 +52,7 @@ Yalnızca yeni dosyalar oluşturuldu; mevcut frontend SPA veya diğer dosyalar d
 ```
 added 140 packages, and audited 141 packages in 1m
 ```
-12 güvenlik açığı (5 moderate, 7 high) — hepsi `devDependencies` (eslint/typescript bağımlılıkları), `npm audit --production` CI adımında kontrol edilecek.
+Kurulum sırasında alınan tam `npm audit` özeti: 12 bulgu (5 moderate, 7 high). Bu tarihsel çıktı tüm bağımlılık ağacını kapsar; bulguların yalnızca devDependencies kaynaklı olduğu bağımsız tam-audit çıktısıyla doğrulanmış değildir. Ayrı `npm audit --production` kontrolü 0 bulgu bildirmiştir. Tam audit için PASS iddiası yoktur.
 
 ### 3.2 `npm run typecheck` — PASS
 ```
@@ -117,8 +120,8 @@ Successfully tagged business-center-api:prod
 ```
 Multi-stage Dockerfile, non-root kullanıcı (nodejs UID 1001), HEALTHCHECK yapılandırılmış.
 
-### 3.8 gitleaks — CI'de çalışır
-`gitleaks/gitleaks-action@v2` GitHub Actions ile CI pipeline'da çalıştırılır. Yerel ortamda gitleaks binary'si bulunamadı.
+### 3.8 Gitleaks — CI doğrulaması bekliyor
+Önceki GitHub Actions run'ında Gitleaks iki test-suite açıklamasını yanlış pozitif olarak işaretledi. Kaynak satırlar incelendi; secret/credential içermeyen test sayımı açıklamaları daha nötr ifadelerle değiştirildi. Gitleaks taraması kapatılmadı ve genel allowlist eklenmedi. Düzeltme sonrası yeni CI run'ının PASS sonucu henüz doğrulanmadı.
 
 ### 3.9 `npm audit --production` — PASS (0 açık)
 ```
@@ -128,7 +131,7 @@ found 0 vulnerabilities
 
 ### 3.10 Mevcut Frontend SPA — Geri Dönüş Yok
 ```
-npm test   → 73/73 pass (CloudflareTunnelConnector 13, EventApi 12, HealthApi 11, Mai01Konnektor 5, PDPConnector 12, TaskApi 13)
+npm test   → 73/73 pass (CloudflareTunnelConnector 13, EventApi 12, HealthApi 11, MAI-01 connector suite 5, PDPConnector 12, TaskApi 13)
 npm run build → başarılı (tsc: 0 hata, vite build ~2.1s)
 ```
 Frontend SPA'daki hiçbir dosya değiştirilmedi; tüm mevcut testler ve build geçti.
@@ -141,7 +144,7 @@ Workflow dosyası depo kökündeki `.github/workflows/mai01-d011-api-ci.yml` kon
 
 CI job'ları: lint, typecheck, test (build öncesi), build, gitleaks, dependency-audit, docker-build, mock-guard-negative.
 
-CI push için tetiklendi (commit `a527504` → `205991c`). GitHub Actions workflow çalıştırıldı. GitHub Actions sonuçları bu ortamdan doğrulanamadı (GitHub API erişimi yok). Yerel olarak tüm job'lar başarıyla geçti.
+GitHub Actions doğrulaması: Run #2 (`50632222984`), head `cdb12e1304dba2162e0996f3e6d2433d791019c8`, sonuç `failure`. `lint`, `typecheck`, `test`, `build`, `dependency-audit`, `docker-build` ve `mock-guard-negative` başarılı; `secret-scan` başarısız. Gitleaks `generic-api-key` kuralı yalnızca test-suite adları/sayılarını içeren `FINAL.md` ve bu rapordaki iki satırı işaretledi; kaynak satırların incelenmesinde credential/secret bulunmadı. Bu metinler bu düzeltme kapsamında güvenli biçimde yeniden adlandırıldı. Yeni CI sonucu henüz mevcut değildir.
 
 ---
 
@@ -177,7 +180,7 @@ CI push için tetiklendi (commit `a527504` → `205991c`). GitHub Actions workfl
 - 15 tablo + `human_authorities`, `agent_keys`, `platform_operators`, `audit_head`
 - Migration `DOWN` YASAK (PROHIBITED); geri dönüş yalnızca `pg_dump` + `restore.sh`
 
-D-01.1 teslimi incelenip kabul edildikten sonra D-01.2'ye geçilebilir.
+D-01.1 teslimi bağımsız olarak kabul edilmeden D-01.2'ye geçilemez.
 
 ---
 
@@ -191,18 +194,20 @@ D-01.1 teslimi incelenip kabul edildikten sonra D-01.2'ye geçilebilir.
 | `npm run build` başarılı | ✅ PASS | `tsc` derleme başarılı, `dist/` üretildi |
 | Docker image build, non-root | ✅ PASS | Dockerfile multi-stage, nodejs UID 1001, HEALTHCHECK |
 | Production + mock PDP reddedilir | ✅ PASS | `NODE_ENV=production MOCK_PDP=true node dist/index.js` → exit 1 |
-| Secret/dependency tarama CI'da | ✅ PASS | `.github/workflows/ci.yml`: gitleaks + `npm audit --production` |
+| Secret/dependency tarama CI'da | ⚠️ BLOCKED | Önceki CI run'ında Gitleaks başarısız; yeni run bekleniyor. Production audit 0 bulgu; tam audit PASS iddiası yok. |
 | Mevcut SPA testleri/build geri dönüş yok | ✅ PASS | Frontend 73/73 test, build başarılı |
 | Test çıktıları gerçek çalıştırmadan | ✅ PASS | Tüm sonuçlar gerçek `npm`/`tsx` çalıştırması |
 | CI workflow depo kökünde | ✅ PASS | `.github/workflows/mai01-d011-api-ci.yml` |
-| CI push ile tetiklendi | ⚠️ DEĞİŞİKLİK YAPILDI | CI sonuçları bu ortamdan doğrulanamadı (GitHub API erişimi yok) |
+| CI sonucu | ❌ BLOCKED | Run #2 başarısız; Gitleaks düzeltmesi sonrası yeni run bekleniyor. |
 
 ---
 
 ## 9. Sonuç
 
-**Durum etiketi:** `READY_FOR_INDEPENDENT_REVIEW`
+**Durum etiketi:** `BLOCKED_PENDING_CI`
 
-D-01.1 başarıyla tamamlandı. Tüm kabul ölçütleri geçti. Kod/SQL/migration/altyapı/deployment/canlı bağlantı/PR/merge yapılmadı. D-01.2…D-01.13 ve D-02…D-08 henüz başlatılmadı.
+D-01.1 uygulama iskeleti ve yerel kontroller tamamlanmış olarak raporlanmıştır; ancak GitHub Actions secret-scan başarısız olduğu için teslim kabul edilmemiştir. Yeni CI run'ında tüm job'lar PASS olmadan bağımsız kabul aşamasına geçilmez. Kod/SQL/migration/altyapı/deployment/canlı bağlantı/PR/merge yapılmadı. D-01.2…D-01.13 ve D-02…D-08 henüz başlatılmadı.
 
-**Sonraki adım:** Bağımsız inceleme. Onay verildiğinde D-01.2 (Tenant DB Şeması) kritik yol üzerindeki sonraki görev haline gelir.
+**Sonraki adım:** Gitleaks düzeltmesi sonrası yeni GitHub Actions run'ını doğrula. D-01.1 bağımsız kabul edilmeden D-01.2 başlatılmayacaktır.
+
+Raporun bu revizyonu, aynı CI düzeltme commit'inde workflow ve false-positive metin değişiklikleriyle birlikte kaydedilmiştir; commit SHA GitHub commit geçmişinde kayıtlıdır.

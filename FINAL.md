@@ -36,7 +36,7 @@ Komut: `npm test` → `node --experimental-strip-types --test src/lib/*.test.ts`
 
 Sonuç:
 - **7 suite, 73 test, 73 pass, 0 fail, 0 cancelled, 0 skipped, 0 todo**
-- Modül bazlı: CloudflareTunnelConnector 13, EventApi 12, HealthApi 11, Mai01Konnektor 5, PDPConnector 12, TaskApi 13 (dahili Owner iki-kişi alt-suite 8)
+- Modül bazlı: CloudflareTunnelConnector 13, EventApi 12, HealthApi 11, MAI-01 connector suite 5, PDPConnector 12, TaskApi 13 (dahili Owner iki-kişi alt-suite 8)
 
 Geçmiş commitlerde bildirilen artış doğrulandı: 60 → 65 → 73; son commit'te 73/73.
 
