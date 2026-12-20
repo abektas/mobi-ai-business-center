@@ -6,7 +6,7 @@
 **Repo:** abektas/mobi-ai-business-center
 **Dal:** feature/business-center-saas-product-plan
 **Ana plan:** docs/architecture/business-center-saas-product-plan.md (§13)
-**Bağımlılık:** P0, `business-center-saas-alignment-report.md`
+**Bağımlılık:** Ürün planı §13 ve mevcut platform/security belgeleri. P0 ana hizalama raporu referans girdisidir; P0 kapanışına bağımlı değildir.
 
 ## Amaç
 
@@ -34,7 +34,7 @@
 
 ## Bağımlılıklar
 
-- P0 (mimari hizalama raporu)
+- Ürün planı §13; `platform-architecture.md`; `security-threat-model.md`
 - `platform-architecture.md` §13 (iç operasyon)
 - `security-threat-model.md` (Danışman stop, onay semantiği)
 
