@@ -28,11 +28,11 @@
 
 | ID | Path | Amaç | Bağımlılık | Durum | Uygulama izni |
 |---|---|---|---|---|---|
-| BC-SaaS-P1.1 | docs/tasks/bc-saas-p1-core-saas-1-identity-task.md | SaaS giriş, MFA, tenant üyeliği, roller | P0 | READY_FOR_EXECUTION | Yok |
-| BC-SaaS-P1.2 | docs/tasks/bc-saas-p1-core-saas-2-tenant-isolation-test-task.md | Tenant izolasyon testleri | P0 | READY_FOR_EXECUTION | Yok |
-| BC-SaaS-P1.3 | docs/tasks/bc-saas-p1-core-saas-3-onboarding-task.md | Tenant onboarding, lisans, hesap yönetimi | P0 | READY_FOR_EXECUTION | Yok |
-| BC-SaaS-P1.4 | docs/tasks/bc-saas-p1-core-saas-4-env-separation-task.md | Demo / staging / production veri ayrımı | P0 | READY_FOR_EXECUTION | Yok |
-| BC-SaaS-P1.5 | docs/tasks/bc-saas-p1-core-saas-5-schema-test-task.md | Kontrol düzlemi şema testi (CI) | P0 | READY_FOR_EXECUTION | Yok |
+| BC-SaaS-P1.1 | docs/tasks/bc-saas-p1-core-saas-1-identity-task.md | SaaS giriş, MFA, tenant üyeliği, roller | P0 | PLANNED_BLOCKED_BY_P0_AND_HUMAN_APPROVAL | Yok |
+| BC-SaaS-P1.2 | docs/tasks/bc-saas-p1-core-saas-2-tenant-isolation-test-task.md | Tenant izolasyon testleri | P0 | PLANNED_BLOCKED_BY_P0_AND_HUMAN_APPROVAL | Yok |
+| BC-SaaS-P1.3 | docs/tasks/bc-saas-p1-core-saas-3-onboarding-task.md | Tenant onboarding, lisans, hesap yönetimi | P0 | PLANNED_BLOCKED_BY_P0_AND_HUMAN_APPROVAL | Yok |
+| BC-SaaS-P1.4 | docs/tasks/bc-saas-p1-core-saas-4-env-separation-task.md | Demo / staging / production veri ayrımı | P0 | PLANNED_BLOCKED_BY_P0_AND_HUMAN_APPROVAL | Yok |
+| BC-SaaS-P1.5 | docs/tasks/bc-saas-p1-core-saas-5-schema-test-task.md | Kontrol düzlemi şema testi (CI) | P0 | PLANNED_BLOCKED_BY_P0_AND_HUMAN_APPROVAL | Yok |
 
 ---
 
@@ -40,10 +40,10 @@
 
 | ID | Path | Amaç | Bağımlılık | Durum | Uygulama izni |
 |---|---|---|---|---|---|
-| BC-SaaS-P2.1 | docs/tasks/bc-saas-p2-customer-connection-1-enrollment-task.md | Connector enrollment, mTLS, sertifika yenileme / iptal | P0-D | READY_FOR_EXECUTION | Yok |
-| BC-SaaS-P2.2 | docs/tasks/bc-saas-p2-customer-connection-2-telemetry-task.md | Ajan envanteri, heartbeat, health, sürüm telemetrisi | P0-D | READY_FOR_EXECUTION | Yok |
-| BC-SaaS-P2.3 | docs/tasks/bc-saas-p2-customer-connection-3-task-events-task.md | Görev durum olayları ve güvenli sonuç özetleri | P0-D | READY_FOR_EXECUTION | Yok |
-| BC-SaaS-P2.4 | docs/tasks/bc-saas-p2-customer-connection-4-reconnect-task.md | Bağlantı kopması, tekrar oynatma, sıra / kimlik doğrulama | P0-D | READY_FOR_EXECUTION | Yok |
+| BC-SaaS-P2.1 | docs/tasks/bc-saas-p2-customer-connection-1-enrollment-task.md | Connector enrollment, mTLS, sertifika yenileme / iptal | P0-D | PLANNED_BLOCKED_BY_P0_AND_HUMAN_APPROVAL | Yok |
+| BC-SaaS-P2.2 | docs/tasks/bc-saas-p2-customer-connection-2-telemetry-task.md | Ajan envanteri, heartbeat, health, sürüm telemetrisi | P0-D | PLANNED_BLOCKED_BY_P0_AND_HUMAN_APPROVAL | Yok |
+| BC-SaaS-P2.3 | docs/tasks/bc-saas-p2-customer-connection-3-task-events-task.md | Görev durum olayları ve güvenli sonuç özetleri | P0-D | PLANNED_BLOCKED_BY_P0_AND_HUMAN_APPROVAL | Yok |
+| BC-SaaS-P2.4 | docs/tasks/bc-saas-p2-customer-connection-4-reconnect-task.md | Bağlantı kopması, tekrar oynatma, sıra / kimlik doğrulama | P0-D | PLANNED_BLOCKED_BY_P0_AND_HUMAN_APPROVAL | Yok |
 
 ---
 
@@ -51,11 +51,11 @@
 
 | ID | Path | Amaç | Bağımlılık | Durum | Uygulama izni |
 |---|---|---|---|---|---|
-| BC-SaaS-P3.1 | docs/tasks/bc-saas-p3-customer-workspace-1-task-queue-task.md | Talimat / görev oluşturma ve güvenli kuyruk | P0-E | READY_FOR_EXECUTION | Yok |
-| BC-SaaS-P3.2 | docs/tasks/bc-saas-p3-customer-workspace-2-cancel-task.md | Görev durumları, iptal talebi ve doğrulanmış iptal sonucu | P0-E | READY_FOR_EXECUTION | Yok |
-| BC-SaaS-P3.3 | docs/tasks/bc-saas-p3-customer-workspace-3-workflow-view-task.md | Görsel workflow / agent activity görünümü | P0-E | READY_FOR_EXECUTION | Yok |
-| BC-SaaS-P3.4 | docs/tasks/bc-saas-p3-customer-workspace-4-approval-audit-task.md | Onay / ret, Danışman stop görünümü ve audit | P0-E | READY_FOR_EXECUTION | Yok |
-| BC-SaaS-P3.5 | docs/tasks/bc-saas-p3-customer-workspace-5-cost-notifications-task.md | Maliyet, bütçe ve bildirimler | P0-E | READY_FOR_EXECUTION | Yok |
+| BC-SaaS-P3.1 | docs/tasks/bc-saas-p3-customer-workspace-1-task-queue-task.md | Talimat / görev oluşturma ve güvenli kuyruk | P0-E | PLANNED_BLOCKED_BY_P0_AND_HUMAN_APPROVAL | Yok |
+| BC-SaaS-P3.2 | docs/tasks/bc-saas-p3-customer-workspace-2-cancel-task.md | Görev durumları, iptal talebi ve doğrulanmış iptal sonucu | P0-E | PLANNED_BLOCKED_BY_P0_AND_HUMAN_APPROVAL | Yok |
+| BC-SaaS-P3.3 | docs/tasks/bc-saas-p3-customer-workspace-3-workflow-view-task.md | Görsel workflow / agent activity görünümü | P0-E | PLANNED_BLOCKED_BY_P0_AND_HUMAN_APPROVAL | Yok |
+| BC-SaaS-P3.4 | docs/tasks/bc-saas-p3-customer-workspace-4-approval-audit-task.md | Onay / ret, Danışman stop görünümü ve audit | P0-E | PLANNED_BLOCKED_BY_P0_AND_HUMAN_APPROVAL | Yok |
+| BC-SaaS-P3.5 | docs/tasks/bc-saas-p3-customer-workspace-5-cost-notifications-task.md | Maliyet, bütçe ve bildirimler | P0-E | PLANNED_BLOCKED_BY_P0_AND_HUMAN_APPROVAL | Yok |
 
 ---
 
@@ -63,10 +63,10 @@
 
 | ID | Path | Amaç | Bağımlılık | Durum | Uygulama izni |
 |---|---|---|---|---|---|
-| BC-SaaS-P4.1 | docs/tasks/bc-saas-p4-mobi-ai-operations-1-catalog-task.md | Ajan katalog / paketleri ve sürümlü manifestler | P0-D | READY_FOR_EXECUTION | Yok |
-| BC-SaaS-P4.2 | docs/tasks/bc-saas-p4-mobi-ai-operations-2-service-request-task.md | Müşteri için ajans kurulum / değişiklik talebi | P0-D | READY_FOR_EXECUTION | Yok |
-| BC-SaaS-P4.3 | docs/tasks/bc-saas-p4-mobi-ai-operations-3-provisioning-task.md | Güvenli provisioning, rollout, rollback ve destek erişim akışı | P0-D | READY_FOR_EXECUTION | Yok |
-| BC-SaaS-P4.4 | docs/tasks/bc-saas-p4-mobi-ai-operations-4-reports-task.md | Kurulum ve servis operasyon raporları | P0-D | READY_FOR_EXECUTION | Yok |
+| BC-SaaS-P4.1 | docs/tasks/bc-saas-p4-mobi-ai-operations-1-catalog-task.md | Ajan katalog / paketleri ve sürümlü manifestler | P0-D | PLANNED_BLOCKED_BY_P0_AND_HUMAN_APPROVAL | Yok |
+| BC-SaaS-P4.2 | docs/tasks/bc-saas-p4-mobi-ai-operations-2-service-request-task.md | Müşteri için ajans kurulum / değişiklik talebi | P0-D | PLANNED_BLOCKED_BY_P0_AND_HUMAN_APPROVAL | Yok |
+| BC-SaaS-P4.3 | docs/tasks/bc-saas-p4-mobi-ai-operations-3-provisioning-task.md | Güvenli provisioning, rollout, rollback ve destek erişim akışı | P0-D | PLANNED_BLOCKED_BY_P0_AND_HUMAN_APPROVAL | Yok |
+| BC-SaaS-P4.4 | docs/tasks/bc-saas-p4-mobi-ai-operations-4-reports-task.md | Kurulum ve servis operasyon raporları | P0-D | PLANNED_BLOCKED_BY_P0_AND_HUMAN_APPROVAL | Yok |
 
 ---
 
@@ -74,10 +74,10 @@
 
 | ID | Path | Amaç | Bağımlılık | Durum | Uygulama izni |
 |---|---|---|---|---|---|
-| BC-SaaS-P5.1 | docs/tasks/bc-saas-p5-production-hardening-1-security-review-task.md | Bağımsız güvenlik incelemesi ve tenant izolasyon saldırı testleri | P0-H | READY_FOR_EXECUTION | Yok |
-| BC-SaaS-P5.2 | docs/tasks/bc-saas-p5-production-hardening-2-backup-dr-task.md | Yük, yedekleme, felaket kurtarma, gözlemlenebilirlik | P0-H | READY_FOR_EXECUTION | Yok |
-| BC-SaaS-P5.3 | docs/tasks/bc-saas-p5-production-hardening-3-export-delete-task.md | Veri saklama, dışa aktarma, offboarding ve silme kanıtı | P0-H | READY_FOR_EXECUTION | Yok |
-| BC-SaaS-P5.4 | docs/tasks/bc-saas-p5-production-hardening-4-accessibility-task.md | Erişilebilirlik, mobil kullanım ve müşteri kabul testleri | P0-H | READY_FOR_EXECUTION | Yok |
+| BC-SaaS-P5.1 | docs/tasks/bc-saas-p5-production-hardening-1-security-review-task.md | Bağımsız güvenlik incelemesi ve tenant izolasyon saldırı testleri | P0-H | PLANNED_BLOCKED_BY_P0_AND_HUMAN_APPROVAL | Yok |
+| BC-SaaS-P5.2 | docs/tasks/bc-saas-p5-production-hardening-2-backup-dr-task.md | Yük, yedekleme, felaket kurtarma, gözlemlenebilirlik | P0-H | PLANNED_BLOCKED_BY_P0_AND_HUMAN_APPROVAL | Yok |
+| BC-SaaS-P5.3 | docs/tasks/bc-saas-p5-production-hardening-3-export-delete-task.md | Veri saklama, dışa aktarma, offboarding ve silme kanıtı | P0-H | PLANNED_BLOCKED_BY_P0_AND_HUMAN_APPROVAL | Yok |
+| BC-SaaS-P5.4 | docs/tasks/bc-saas-p5-production-hardening-4-accessibility-task.md | Erişilebilirlik, mobil kullanım ve müşteri kabul testleri | P0-H | PLANNED_BLOCKED_BY_P0_AND_HUMAN_APPROVAL | Yok |
 
 ---
 
