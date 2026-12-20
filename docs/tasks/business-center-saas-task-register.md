@@ -105,6 +105,8 @@ Eski "37" ve "44" ifadeleri farklı/eksik kapsamları sayıyordu; artık yalnız
 | 4 | docs/tasks/business-center-saas-task-register.md | Bu kayıt defteri | AKTİF |
 | 5 | docs/tasks/business-center-saas-p0-independent-review-request.md | Bağımsız inceleme talebi + paket | **AÇIK — İNCELEYİCİ ATANMADI** |
 
+> **Dışlanan meta-görev:** `docs/tasks/business-center-saas-p0-final-evidence-verification-task.md` (bu doğrulama görevi) envantere dahil edilmemiştir; B kapsamı 5 olarak kalır. Bu dosya yalnızca envanterin doğrulanmasını yürür, Scope A/B/C'de sayılmaz.
+
 ---
 
 ## 8. Açık Çakışmalar ve Sahiplik
@@ -133,6 +135,29 @@ Eski "37" ve "44" ifadeleri farklı/eksik kapsamları sayıyordu; artık yalnız
 ## 10. Tutarlılık Notu
 
 Önceki raporlarda üç farklı toplam sayı kullanıldı: "17 görev / 21 dosya", "37 dosya" ve "44 dosya". Üçü de farklı/eksik kapsamları sayıyordu ve hiçbiri tekrarlanabilir yöntemle üretilmemişti. Bu tutarsızlık `docs/architecture/business-center-saas-file-inventory-reconciliation.md` içinde `git ls-tree` kanıtıyla kapatıldı: **Kapsam A=32, B=5, C=21, A+B+C=58, D-01=38**. Bundan böyle kapsamı adlandırılmamış toplam sayı kullanılmaz.
+
+### 10.1 Doğrulama kanıtları (bu görev)
+
+- **Envanter sayımı:** `docs/.hermes/cache/scratch/count_p0_inventory.sh` (tekrarlanabilir betik) ile A=32, B=5, C=21, A+B+C=58 yeniden üretildi. Tüm 58 dosya `git cat-file` ile commit HEAD'te doğrulandı.
+- **"35 regex" ifadesi:** commit `24170b1`'de regex `bc-saas-p[0-5]|business-center-saas-p[0-5]-|tenant-office-digital-workforce-visual-task` 32 Scope A dosyası + 3 Scope B koordinasyon dosyası (gap-closure, reconciliation, independent-review-request) = 35 verebildi. "B" etiketi yanlıdı: regex 5'den sadece 3'ünü yakalar. `HEAD`'de (`f9d49f7`) `final-evidence-verification-task.md` eklendiğiyle regex 36 olur. Doğru sayım: açık liste A=32, B=5, C=21, toplam 58.
+- **D-01/D-01.1 diff:** `git diff --name-only 6003db3c1cb535e4f6df8551448bea2e4b59a00c HEAD` → boş. `mai01-d01` ailesi hiçbir yolda değişiklik göstermedi. D-01 dosya sayısı HEAD'te 38 (değişmedi).
+
+### 10.2 Değişen dosyalar (6003db3..HEAD)
+
+1. docs/architecture/business-center-identity-options-and-adr-resolution.md
+2. docs/architecture/business-center-saas-file-inventory-reconciliation.md
+3. docs/architecture/business-center-saas-p0-cross-audit-findings.md
+4. docs/architecture/business-center-saas-p0-integrated-readiness-review.md
+5. docs/architecture/business-center-saas-p0-progress-report.md
+6. docs/architecture/customer-data-retention-and-communication-permissions.md
+7. docs/architecture/mai01-workers-signed-command-and-approval-protocol.md
+8. docs/tasks/business-center-saas-p0-final-evidence-verification-task.md
+9. docs/tasks/business-center-saas-p0-independent-review-request.md
+10. docs/tasks/business-center-saas-p0-reconciliation-and-independent-review-task.md
+11. docs/tasks/business-center-saas-task-register.md
+
+D-01/D-01.1 dosyası hiçbiri değil.
+
 
 ---
 

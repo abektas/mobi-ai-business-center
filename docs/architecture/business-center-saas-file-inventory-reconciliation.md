@@ -125,6 +125,19 @@ git ls-tree -r --name-only HEAD | grep -c 'mai01-d01'   # → 38
 
 Bu görev ve önceki gap-closure görevi yalnızca `docs/architecture/business-center-saas-*`, `docs/architecture/mobi-ai-*`, `docs/architecture/customer-*`, `docs/architecture/mai01-workers-*`, `docs/architecture/business-center-identity-*`, `docs/architecture/business-center-two-zone-*`, `docs/architecture/tenant-office-*` ve `docs/tasks/bc-saas-*`, `docs/tasks/business-center-saas-*`, `docs/tasks/tenant-office-*` dosyalarını değiştirdi.
 
-## 6. Kural
+## 6. '35 regex' ifadesinin aciklamasi
+
+Kullanilan regex: `bc-saas-p[0-5]|business-center-saas-p[0-5]-|tenant-office-digital-workforce-visual-task`
+
+| Durum | Regex eslesme sayisi | Aciklama |
+|---|---|---|
+| Commit `24170b1` (onceki teslimat) | 35 | 32 Scope A gorev dosyasi + 3 Scope B koordinasyon dosyasi (gap-closure, reconciliation, independent-review-request). final-evidence-verification-task.md henuz yoktu. |
+| Commit `HEAD` (`f9d49f7`) | 36 | Yukaridaki 35 + final-evidence-verification-task.md (bu dogrulama aracı). |
+
+Kacinilmaz sonuc: regex **Scope B'nin 5 dosyasindan sadece 3'unu** yakalar. Kalan 2'si (`business-center-saas-plan-alignment-task.md`, `business-center-saas-task-register.md`) `p[0-5]-` kalipine uymadigi icin eslesmez. Dolayisiyla "35 = 32 A + 3 B" ifadesinin "B" kismi yanlidir; dogru okunmus "35 = 32 A + 3 (B'nin 3'usu)"dur. Su anki HEAD'de 36 olur.
+
+Duzgun sayim yontemi: bu dosyanin basindaki acik Scope A/B/C dosya listeleri (A=32, B=5, C=21, toplam 58). Regex eslesme sayisi asla dosya sayisi yerine kullanilmaz.
+
+## 7. Kural
 
 Bundan böyle üç raporun hiçbiri kapsamı adlandırılmamış "toplam dosya sayısı" vermeyecek. Sayım verirken "Kapsam A=32 / B=5 / C=21 / A+B+C=58 / D-01=38 (dokunulmadı)" formatı kullanılacak.

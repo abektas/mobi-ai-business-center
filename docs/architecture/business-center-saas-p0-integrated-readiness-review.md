@@ -208,3 +208,25 @@ Bu belge ve task register aynı çalışma kapsamında hazırlanmış öz-deneti
 **Doğrulanmayanlar (NOT VERIFIED olarak korundu):** Workers main/release statüsü, güncel HEAD CI, canlı entegrasyon; F-5 revoke semantiği; tüm Q kararları ve saklama süreleri.
 
 **Durum:** `DOCUMENTATION_RECONCILED — INDEPENDENT REVIEW PENDING`. P0-H `BLOCKED`; bu görev tek başına kapanış veya uygulama izni oluşturmaz.
+
+---
+
+## 12. Final evidence verification — 2026-12-20 (rev. 4)
+
+`docs/tasks/business-center-saas-p0-final-evidence-verification-task.md` (commit `f9d49f7`) doğruluğu:
+
+| Doğrulama | Sonuç | Kanıt |
+|---|---|---|
+| Scope A (P0-P5 görev) | 32 | `count_p0_inventory.sh` açık liste, `git cat-file` ile her dosya HEAD'te doğrulandı |
+| Scope B (koordinasyon) | 5 | 5 dosya hepsi VAR; `final-evidence-verification-task.md` dışlanmış (meta-görev) |
+| Scope C (mimari belge) | 21 | 21 dosya hepsi VAR |
+| A+B+C toplam | 58 | Eşit |
+| "35 regex" ifadesi | AÇIKLANDI | `24170b1`: 32 A + 3 B = 35 ("B" etiketi yanlış, regex 5'den 3'ünü yakalar). `HEAD` (`f9d49f7`): 36 çünkü final-evidence-verification-task.md eklendi |
+| D-01/D-01.1 diff `6003db3..HEAD` | BOŞ | `mai01-d01` ailesi hiçbir yolda değişiklik göstermedi |
+| D-01 dosya sayısı HEAD | 38 | Değişmedi |
+
+Tüm iddialar tek tekrarlanabilir komutla (`count_p0_inventory.sh HEAD`) üretilmiştir.
+
+**Bağımsız inceleme durumu: inceleme yapılmadı, inceleyici atanmadı. Talep açık; P0-H `BLOCKED`.**
+Durum etiketi: `EVIDENCE_RECONCILED — INDEPENDENT REVIEW PENDING`.
+
