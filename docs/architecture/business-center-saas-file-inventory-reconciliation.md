@@ -65,9 +65,9 @@ Bundan böyle BC-SaaS belgelerinde yalnızca aşağıdaki adlandırılmış kaps
 | 4 | docs/tasks/business-center-saas-task-register.md |
 | 5 | docs/tasks/business-center-saas-p0-independent-review-request.md (bu görevde eklenir) |
 
-### Kapsam C — BC-SaaS mimari belgeleri (20 dosya)
+### Kapsam C — BC-SaaS mimari belgeleri (21 dosya)
 
-BC-SaaS planı kapsamında yazılmış veya BC-SaaS kararı üreten mimari belgeler:
+BC-SaaS planı kapsamında yazılmış veya BC-SaaS kararı üreten mimari belgeler (bu görev commit'i sonrası):
 
 | # | Dosya |
 |---|---|
@@ -91,8 +91,9 @@ BC-SaaS planı kapsamında yazılmış veya BC-SaaS kararı üreten mimari belge
 | 18 | mobi-ai-internal-hermes-permission-and-operating-matrix.md |
 | 19 | mobi-ai-management-console-spec.md |
 | 20 | tenant-office-digital-workforce-visual-concept.md |
+| 21 | business-center-saas-p0-cross-audit-findings.md (bu görevde eklendi — çapraz denetim) |
 
-Bu görevde eklenen: 6 (envanter), 21 → `business-center-saas-p0-cross-audit-findings.md` (çapraz denetim) — toplam C = 21 (bu görev commit'inden sonra).
+Bu görevde eklenen: 6 (envanter) ve 21 (cross-audit) — toplam C = 21 (bu görev commit'i sonrası).
 
 ### Kapsam D — Referans alınan genel mimari belgeler (yalnızca okundu; BC-SaaS envanterine sayılmaz)
 
