@@ -5,7 +5,7 @@
 **Durum:** READY_FOR_EXECUTION
 **Repo:** abektas/mobi-ai-business-center
 **Dal:** feature/business-center-saas-product-plan
-**Bağımlılık:** `platform-architecture.md` §4, §6, §10; `security-threat-model.md` T-02, T-06, T-07, P0
+**Bağımlılık:** `platform-architecture.md` §4, §6, §10; `security-threat-model.md` T-02, T-06, T-07; MAI-01 stop/reversal kararları; P0-H kapanışı ve açık uygulama onayı
 
 ## Amaç
 
@@ -35,7 +35,7 @@ Onay/ret işlemleri, Danışman durdurma görünümü ve denetim kaydı ekle.
 ## Test / Kanıt
 
 - Onay tek kullanımlık (R14/R15)
-- Danışman durdurma owner onayı ile kaldırılır
+- Danışman stop yalnızca mevcut MAI-01 kararlarında önceden yetkilendirilmiş insan reversal prosedürüyle kaldırılabilir; genel owner onayı veya müşteri UI işlemi tek başına yeterli değildir.
 - `audit_log` yalnızca INSERT; `prev_hash` zinciri
 
 ## Kabul kriteri
