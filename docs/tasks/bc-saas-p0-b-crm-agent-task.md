@@ -6,7 +6,7 @@
 **Repo:** abektas/mobi-ai-business-center
 **Dal:** feature/business-center-saas-product-plan
 **Ana plan:** docs/architecture/business-center-saas-product-plan.md (§14)
-**Bağımlılık:** P0, `business-center-saas-alignment-report.md`
+**Bağımlılık:** Ürün planı §14, `data-boundary.md` ve `security-threat-model.md`. P0 ana hizalama raporu referans girdisidir; P0 kapanışına bağımlı değildir.
 
 ## Amaç
 
@@ -36,7 +36,7 @@ Her tenant için ayrı Müşteri İlişkileri Hermes Ajanı (Customer Success & 
 
 ## Bağımlılıklar
 
-- P0 (mimari hizalama raporu)
+- Ürün planı §14; `data-boundary.md`; `security-threat-model.md`
 - `data-boundary.md` §3 (asgari telemetri)
 - `security-threat-model.md` (tenant izolasyon, T-01, T-03)
 
