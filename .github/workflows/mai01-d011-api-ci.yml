@@ -65,12 +65,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-          allowed-endpoints: >-
-            api.github.com:443
-            github.com:443
       - uses: step-security/harden-runner@v2
         with:
           egress-policy: block
+          allowed-endpoints: >-
+            api.github.com:443
+            github.com:443
       - name: Run gitleaks secret scan
         uses: gitleaks/gitleaks-action@v2
 
