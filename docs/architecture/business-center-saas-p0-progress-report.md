@@ -93,7 +93,7 @@ Bu raporda test çalıştırıldığı iddia edilmemektedir. GitHub Actions'taki
 
 Birleşik inceleme raporunda önceki PASS işaretlerinin bir kısmı yalnızca tasarım belgesinin varlığını gösteriyordu; uygulama veya bağımsız kanıt anlamına gelmiyordu. Bu nedenle aşağıdaki açık bulgular kayda geçirildi:
 
-1. **P0-D kaynak kanıtı çelişkisi:** Bu rapor Workers kaynak kodunun `work/mobi-ai-architecture-review` dalında `cf18a7984cb29931564ef8f7844d8b15af3ac02c` commit'inde bulunduğunu bildiriyor. Buna karşılık `mai01-workers-source-provenance-audit.md` kaynak/test/CI içeriğini BLOCKED/UNKNOWN olarak tanımlıyor. İki rapor tek kanıt zincirinde uzlaştırılmalı; güncel HEAD CI ve release kanıtı hâlâ doğrulanmış sayılmaz.
+1. **P0-D kaynak kanıtı:** `mai01-workers-source-provenance-audit.md` dosyasına düzeltici ek not işlendi: kaynak çalışma dalında bulundu; eski BLOCKED/UNKNOWN metni önceki erişim engelini yansıtıyor. Main/release statüsü ve güncel HEAD CI hâlâ doğrulanmış değil.
 2. **P0-G kimlik kararı:** ADR-002 müşteri OIDC birincil / yerel hesap yedek yaklaşımı ile merkezi SaaS oturum/üyelik modeli arasındaki sınır henüz kesin bir ADR kararıyla kapatılmadı.
 3. **P0-F saklama:** Müşteri hafızası ve talepler için sabit iki yıllık sürelerin veri sınıfı ve hukuki/sözleşmesel dayanağı doğrulanmadı.
 4. **P1.3 ödeme verisi:** Ham PAN, CVV ve tam kart kimlik bilgilerinin kontrol düzleminde tutulması açıkça yasaklanmalı; yalnızca ödeme sağlayıcı referansları ve izinli faturalama metadata'sı kullanılmalı.
