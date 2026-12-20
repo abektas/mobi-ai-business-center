@@ -215,3 +215,104 @@ Mevcut platform mimarisi, ADR, veri modeli ve roadmap içindeki bazı tasarımla
 - Müşteri UI'sının ajan/workflow teknik düzenleyicisi değil operasyonel gözlem ve talimat arayüzü olması.
 
 Bu dosya ürün yönünü tanımlar; ilgili ADR ve veri modeli değişiklikleri P0 mimari incelemesinde gerekçeli şekilde önerilmeli, mevcut kararlar sessizce değiştirilmemelidir. Herhangi bir yeni güvenlik sınırı veya veri aktarım kararı uygulanmadan önce MAI-01 ile tutarlılık denetlenir.
+
+
+---
+
+## 13. Mobi AI iç operasyonu ve Hermes organizasyonu
+
+Mobi AI, Business Center SaaS'ını ve müşteri hizmetlerini bir veya birden fazla kendi Hermes ajanıyla yönetebilir. Bu iç operasyon yapısı müşteri ajanlarından ve müşteri tenant'larından ayrı tutulur.
+
+### 13.1 İç Hermes rolleri
+
+- **Yönetici Hermes:** Kurucu/yetkili insanın talimatlarını alır; işleri uzman ajanlara dağıtır; müşteri portföyü, hizmet operasyonu ve SaaS durumuna ilişkin özet üretir. Tek başına güvenlik/politika otoritesi değildir.
+- **Ürün ve Yazılım Hermes:** GitHub görevlerini, mimari dokümantasyonu, geliştirme/test kanıtlarını ve sürüm hazırlığını yürütür. Korunan dallar ve görev kapsamları dışında işlem yapamaz.
+- **Operasyon Hermes:** Müşteri onboarding, kurulum envanteri, sürüm/sağlık, destek ve servis taleplerini takip eder.
+- **Araştırma ve İş Geliştirme Hermes:** Pazar, sektör, potansiyel müşteri ve ürün fırsatları araştırır; bulguları kaynaklarıyla raporlar.
+- **Danışman Hermes:** MAI-01 ilkeleri ve güvenlik sınırları açısından bağımsız kontrol yapar; durdurma yetkisi kendi tanımlı sınırları içinde kalır. Yönetici Hermes veya diğer ajanlar bu durdurmayı kaldıramaz.
+- Başlangıçta bu roller ayrı fiziksel sunucular olmak zorunda değildir; ancak kimlik, profil, araç izinleri, hafıza, sırlar, görev kapsamı ve audit bakımından ayrıştırılmalıdır. Gerekli olduğunda ayrı Hermes örneklerine ayrılır.
+
+İç ajanlar yalnızca kendilerine tanımlanmış görevleri ve veri kapsamlarını kullanır. Müşteri ortamlarına sınırsız erişim, tenantlar arası veri erişimi veya kendi yetkisini artırma imkânı verilmez. Kritik değişiklik, yayınlama, harcama ve müşteri verisine erişim MAI-01 ve yetkili insan onaylarına tabidir.
+
+### 13.2 Mobi AI Yönetim Konsolu
+
+Business Center SaaS içinde müşteri alanından ayrı bir Mobi AI personel/operasyon konsolu bulunur. Bu konsol yalnızca Mobi AI'nın yetkili personeli ve iç ajanları içindir:
+- SaaS servis sağlığı, tenant onboarding ve lisans durumu.
+- Müşteri başına Hermes kurulum envanteri, sürüm, bağlantı ve sağlık.
+- İç Hermes ajanlarının görevleri, durumları, maliyetleri ve performans özetleri.
+- GitHub görevleri, CI kanıtları, release hazırlığı ve onay kuyruğu.
+- Müşteri talepleri, destek/SLA, kurulum ve değişiklik iş listeleri.
+- Maliyet, kaynak, abonelik ve hizmet operasyonu raporları.
+- Güvenlik olayları, audit ve insan onayları.
+
+Mobi AI Yönetim Konsolu müşteri Business Center arayüzünden ayrı rol/izin ve veri erişim sınırlarına sahip olmalıdır. Konsolun varlığı keyfi müşteri sunucusu komutu, terminal veya doğrudan DB erişimi sağlamaz.
+
+## 14. Her müşteriye atanmış Müşteri İlişkileri Hermes Ajanı
+
+Her firma/tenant için ayrı kimlik ve tenant'a özel hafıza alanına sahip bir **Müşteri İlişkileri Hermes Ajanı (Customer Success & Relationship Agent)** atanır. Bu ajan Mobi AI hizmet ekibinin müşteri temsilcisi ve ihtiyaç takip koordinatörüdür; müşterinin teknik sistem yöneticisi değildir.
+
+### 14.1 Sorumluluklar
+- Firmanın faaliyet alanını, iş modelini, organizasyonunu ve çalışma biçimini öğrenmek.
+- Yetkili müşteri kişilerini, iletişim tercihlerini ve hizmet kapsamını kayıt altında tutmak.
+- Müşterinin istek, ihtiyaç, şikâyet, beklenti ve geliştirme taleplerini toplamak.
+- Talepleri kategori, öncelik, etki, aciliyet ve hedef tarih ile sınıflandırmak.
+- Açık, bekleyen, engellenmiş ve tamamlanmış talepleri takip etmek; durum güncellemeleri hazırlamak.
+- Müşterinin dijital çalışanları, iş akışları, kullanım ve izinli performans metriklerini izleyerek iyileştirme fırsatları belirlemek.
+- Periyodik müşteri durum, memnuniyet, kullanım, değer/ROI ve risk raporu hazırlamak.
+- Destek, yeni ajan, entegrasyon ve özel geliştirme taleplerini Mobi AI iç operasyon kuyruğuna aktarmak.
+- Müşteriye verilecek yanıtları taslaklamak; yalnızca kendisine açıkça verilmiş iletişim yetkisi kapsamında göndermek.
+- Müşteri ile Mobi AI Yönetici Hermes/Operasyon Hermes arasında koordinasyon sağlamak.
+
+### 14.2 İzolasyon ve sınırlar
+- Her müşteri ilişkileri ajanı yalnızca kendi tenant'ına ait müşteri profili, görüşme özeti, talepler, hizmet geçmişi ve izinli operasyon metadata'sına erişir.
+- Müşteri hafızası tenant bazında ayrıdır; başka müşterinin verisi, konuşması veya ticari sırrı hiçbir koşulda bağlam olarak kullanılmaz.
+- Müşteri ajanı kendi başına teknik ajan kuramaz/kaldıramaz, Hermes yapılandırması veya entegrasyon değiştiremez, politika/rol/bütçe yükseltemez.
+- Müşteri talebini doğrudan yürütme komutuna dönüştüremez; önce servis talebi veya iç görev oluşturur. Teknik uygulama ilgili Mobi AI uzmanı, müşteri tarafı çalışma ortamı ve MAI-01 kontrollerinden geçer.
+- Fiyat/taahhüt/sözleşme değişikliği, harcama, veri aktarım izni, erişim yetkisi veya kritik müşteri iletişimi için yetkili insan onayı gerekir.
+- Müşteri ajanının müşteriyle iletişim yetkisi kanal, alıcı, konu, sıklık ve içerik kapsamı bakımından ayrıca tanımlanır ve denetlenir.
+- Ajanın müşteriyle ilişkisi sona erdiğinde tenant hafızası, açık talepler ve devir paketi kontrollü offboarding sürecine tabi olur.
+
+### 14.3 Müşteri talep yaşam döngüsü
+1. Talep müşteri paneli, yetkili iletişim kanalı veya Mobi AI personeli üzerinden alınır.
+2. Müşteri İlişkileri Hermes talebi kaydeder; kategori, öncelik, etki ve kapsamı belirler.
+3. Eksik bilgi varsa müşteriden açıklama ister; karar/taahhüt uydurmaz.
+4. Talep destek, operasyon, ürün/yazılım veya araştırma kuyruğuna yönlendirilir.
+5. Yetki ve güvenlik kontrolü yapılır; gerekiyorsa insan onayı beklenir.
+6. İlerleme ve engeller müşteri kaydına işlenir; izinli durum bilgisi müşteriye bildirilir.
+7. Tamamlanma müşteri tarafından doğrulanır veya doğrulanabilir kanıtla kapatılır.
+8. Tekrarlayan talepler ürün iyileştirme ve müşteri başarı raporuna girdi olur.
+
+## 15. Birleşik işletim modeli ve mimari akış
+
+- **Kurucu / yetkili insan:** Nihai ticari ve kritik operasyon kararları.
+- **Mobi AI Yönetici Hermes:** İç operasyon koordinasyonu; yetki devri veya politika oluşturma yapamaz.
+- **Mobi AI uzman Hermes ajanları:** Ürün/yazılım, operasyon, araştırma ve müşteri hizmetleri görevleri.
+- **Danışman / MAI-01:** Bağımsız politika ve güvenlik kontrolü; stop kararını yetkisiz taraflar kaldıramaz.
+- **Mobi AI Business Center:** İki ayrı alanı olan merkezi SaaS: (A) yalnızca Mobi AI personeli için Yönetim Konsolu, (B) her tenant için izole müşteri çalışma alanı.
+- **Müşteri İlişkileri Hermes Ajanı:** Her müşteri için ayrı tenant-bound temsilci; müşteri ihtiyaç ve taleplerini izler, iç ekibe yönlendirir.
+- **Müşteri Hermes çalışma ortamı:** Her firmaya özel izole ajanlar, veri, araçlar, sırlar ve MAI-01 PDP.
+
+Temel akış: Yetkili insan → Mobi AI Yönetici Hermes → ilgili uzman/iç müşteri ajanı → görev ve onay iş akışı → müşteri tenant'ındaki Hermes ortamı → MAI-01 PDP kontrolü → izinli sonuç/metadata → Business Center. Müşteri talebi Müşteri İlişkileri Hermes Ajanı üzerinden iç operasyon kuyruğuna girer; teknik değişiklikler doğrudan müşteri temsilcisi ajan tarafından uygulanmaz.
+
+## 16. Güncellenmiş aşamalı yol haritası
+
+Mevcut P0-P5 aşamalarına aşağıdaki iş paketleri eklenir; D-01/D-01.1 kapıları ve sırası değişmez:
+
+- **P0-A — İç Hermes organizasyonu ve yetki matrisi:** Yönetici, Ürün/Yazılım, Operasyon, Araştırma/İş Geliştirme ve Danışman rollerinin görev, araç, hafıza, bütçe ve insan onay sınırlarını tanımla.
+- **P0-B — Tenant başına Müşteri İlişkileri Ajanı:** Kimlik, tenant'a özel hafıza, müşteri profili, talep yaşam döngüsü, iletişim yetkileri, devir ve offboarding gereksinimlerini tanımla.
+- **P0-C — İki alanlı SaaS yönetim modeli:** Mobi AI Yönetim Konsolu ile müşteri çalışma alanının rol, veri ve erişim sınırlarını tanımla.
+- **P1/P2 — Envanter ve telemetri:** Müşteri ilişkileri ajanı, müşteri Hermes ortamı ve dijital çalışanların durumunu minimum gerekli metadata ile ilişkilendir.
+- **P3/P4 — Talep ve servis operasyonu:** Müşteri talebi → sınıflandırma → iç uzman kuyruğu → insan/MAI-01 kontrolü → müşteri bilgilendirme akışını kur.
+- **P5 — Pilot ve güvence:** Birden fazla tenant üzerinde hafıza izolasyonu, müşteri iletişim yetkisi, talep takibi, rol ayrımı ve audit testleri yap.
+
+## 17. İlave kabul kriterleri
+
+- Her müşteri için ayrı Müşteri İlişkileri Hermes kimliği ve tenant'a bağlı hafıza bulunur.
+- Tenant A müşteri ajanı Tenant B'ye ait hiçbir profil, talep, konuşma, dosya veya telemetriyi okuyamaz.
+- Müşteri talepleri kayıtlı, durumlu, öncelikli, sorumlusu ve audit izi olan iş öğelerine dönüşür.
+- Müşteri ajanı teknik yapılandırma, ajan provisioning, güvenlik politikası veya yetki değişikliği yapamaz.
+- Müşteri iletişimi tanımlı kanal/alıcı/kapsam yetkisine bağlıdır; ticari taahhüt ve kritik mesajlar insan onayına tabidir.
+- Mobi AI iç ajanları ile müşteri tenant ajanları kimlik, hafıza, sır ve araç yetkileri bakımından ayrıdır.
+- Yönetici Hermes Danışman stop kararını kaldıramaz; MAI-01 tek politika otoritesi olarak kalır.
+- Mobi AI Yönetim Konsolu müşteri çalışma alanından ayrı yetki ve veri sınırlarıyla korunur.
+- Hiçbir yeni rol veya ajan D-01/D-01.1 kararlarını, kabul kapılarını veya insan yetkilerini genişletmez.
