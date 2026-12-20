@@ -87,3 +87,19 @@ Bu raporda test çalıştırıldığı iddia edilmemektedir. GitHub Actions'taki
 - D-01/D-01.1 korunan 38 dosya yolu, baseline commit `10184e45d00e1a6001baec64f6aeae5b5c17dd47` ile blob SHA bazında karşılaştırıldı; tümü eşleşti.
 
 **Sonuç:** P0-H tamamlanmış veya bağımsız incelemeye onaylanmış sayılmaz. Bağımsız mimari/güvenlik incelemesi ve açık gap'lerin çözümü gereklidir.
+
+
+## 9. P0-H çapraz belge denetimi — 2026-12-20
+
+Birleşik inceleme raporunda önceki PASS işaretlerinin bir kısmı yalnızca tasarım belgesinin varlığını gösteriyordu; uygulama veya bağımsız kanıt anlamına gelmiyordu. Bu nedenle aşağıdaki açık bulgular kayda geçirildi:
+
+1. **P0-D kaynak kanıtı çelişkisi:** Bu rapor Workers kaynak kodunun `work/mobi-ai-architecture-review` dalında `cf18a7984cb29931564ef8f7844d8b15af3ac02c` commit'inde bulunduğunu bildiriyor. Buna karşılık `mai01-workers-source-provenance-audit.md` kaynak/test/CI içeriğini BLOCKED/UNKNOWN olarak tanımlıyor. İki rapor tek kanıt zincirinde uzlaştırılmalı; güncel HEAD CI ve release kanıtı hâlâ doğrulanmış sayılmaz.
+2. **P0-G kimlik kararı:** ADR-002 müşteri OIDC birincil / yerel hesap yedek yaklaşımı ile merkezi SaaS oturum/üyelik modeli arasındaki sınır henüz kesin bir ADR kararıyla kapatılmadı.
+3. **P0-F saklama:** Müşteri hafızası ve talepler için sabit iki yıllık sürelerin veri sınıfı ve hukuki/sözleşmesel dayanağı doğrulanmadı.
+4. **P1.3 ödeme verisi:** Ham PAN, CVV ve tam kart kimlik bilgilerinin kontrol düzleminde tutulması açıkça yasaklanmalı; yalnızca ödeme sağlayıcı referansları ve izinli faturalama metadata'sı kullanılmalı.
+5. **P1.2 veri izolasyonu:** Merkezi kontrol düzlemi ile müşteri veri düzlemi ayrımı kesinleştirilmeden RLS/şema tercihi uygulama kararı sayılamaz.
+6. **P4.3 destek erişimi:** Dört saat varsayılanı onaylanmış politika değil; süre, kapsam, müşteri onayı, iptal ve audit şartları insan kararı bekliyor.
+7. **P5.2/P5.3:** RPO/RTO ve veri saklama süreleri öneri niteliğinde; SLA/hukuk/veri sınıfı gerekçesi ve tatbikat kanıtı gerekiyor.
+8. **Task status:** P1–P5 dosyalarındaki READY_FOR_EXECUTION metni uygulama yetkisi doğurmaz. Task register'daki PLANNED_BLOCKED... durumu ve açık insan onayı kapısı geçerlidir.
+
+Bu rapor kendi kendine yapılan çapraz belge kontrolüdür; bağımsız inceleme değildir. P0-H kapanış onayı verilmemiştir.
