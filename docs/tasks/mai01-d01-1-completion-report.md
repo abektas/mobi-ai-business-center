@@ -3,8 +3,8 @@
 **Durum:** `READY_FOR_INDEPENDENT_REVIEW`
 **Tarih:** 2026-12-19
 **Dal:** `feature/mai01-d01-approval-and-d011`
-**Commit:** `d4632db`
-**Kaynak görevi:** `docs/tasks/mai01-d01-approval-and-d011-task.md`
+**Commit:** `042f48c`
+**Kaynak görevi:** `docs/tasks/mai01-d01-1-final-review-remediation-task.md`
 **Yürütücü:** Hermes Agent (mobi-isci)
 
 ---
@@ -18,9 +18,9 @@ Yalnızca yeni dosyalar oluşturuldu; mevcut frontend SPA veya diğer dosyalar d
 | `business-center-api/package.json` | Node.js 22 + TypeScript ESM proje yapılandırması (scripts: build/start/dev/lint/typecheck/test) |
 | `business-center-api/tsconfig.json` | Strict TypeScript, ES2022, ESM module resolution |
 | `business-center-api/src/index.ts` | HTTP sunucu giriş noktası; mock PDP guard (production + MOCK_PDP/SIMULATION_MODE/VAULT_DEV_MODE → exit 1) |
-| `business-center-api/src/index.test.ts` | 4 test: guard davranışı, modül import, createApp factory, çevre değişkenleri |
+| `business-center-api/src/index.test.ts` | 4 test: guard davranışı, gerçek HTTP sunucu testi, createApp factory, çevre değişkenleri |
 | `business-center-api/.eslintrc.cjs` | ESLint yapılandırması (TypeScript-aware) |
-| `business-center-api/.github/workflows/ci.yml` | CI: lint, typecheck, test, build, gitleaks, npm audit, docker build, mock-guard negative test |
+| `business-center-api/.github/workflows/ci.yml` | CI: lint, typecheck, test (build öncesi), build, gitleaks, npm audit, docker build, mock-guard negative test |
 | `business-center-api/Dockerfile` | Multi-stage, non-root (nodejs UID 1001), node:22-alpine, HEALTHCHECK |
 | `business-center-api/README.md` | Kurulum, geliştirme, güvenlik modeli, CI, Docker, R12 kuralları |
 
@@ -75,13 +75,13 @@ added 140 packages, and audited 141 packages in 1m
 ### 3.4 `npm test` — PASS (4/4)
 ```
 > business-center-api@0.1.0 test
-> node --experimental-strip-types --test src/**/*.test.ts
+> tsx src/index.test.ts
 
 TAP version 13
 # Subtest: MOCK_GUARD_VIOLATION: production + MOCK_PDP=true exits with code 1
 ok 1 - MOCK_GUARD_VIOLATION: production + MOCK_PDP=true exits with code 1
-# Subtest: production without MOCK_PDP starts successfully
-ok 2 - production without MOCK_PDP starts successfully
+# Subtest: production without MOCK_PDP starts and serves HTTP
+ok 2 - production without MOCK_PDP starts and serves HTTP
 # Subtest: createApp returns a Server instance
 ok 3 - createApp returns a Server instance
 # Subtest: exported environment values are consistent
@@ -91,7 +91,7 @@ ok 4 - exported environment values are consistent
 # pass 4
 # fail 0
 ```
-Gerçek PDP mock guard testi: `NODE_ENV=production MOCK_PDP=true node dist/index.js` → exit code 1 (fail-closed çalışıyor). `createApp()` factory fonksiyonu test edildi: `Server` instance döndürür.
+Gerçek PDP mock guard testi: `NODE_ENV=production MOCK_PDP=true node dist/index.js` → exit code 1 (fail-closed çalışıyor). `createApp()` factory fonksiyonu test edildi: `Server` instance döndürür. Gerçek HTTP sunucu testi: sunucu başlatılır, HTTP yanıtı doğrulanır (`status: ok`, `env: production`, `mockPdp: false`), işlem sonlandırılır.
 
 ### 3.5 `npm run build` — PASS
 ```
@@ -111,7 +111,7 @@ Production + `MOCK_PDP=true` doğru şekilde reddedildi.
 ### 3.7 Docker Build — PASS
 ```
 docker build -t business-center-api:prod -f Dockerfile .
-Successfully built 37e4f21653b5
+Successfully built 1ea6224f16cf
 Successfully tagged business-center-api:prod
 ```
 Multi-stage Dockerfile, non-root kullanıcı (nodejs UID 1001), HEALTHCHECK yapılandırılmış.
@@ -119,15 +119,11 @@ Multi-stage Dockerfile, non-root kullanıcı (nodejs UID 1001), HEALTHCHECK yap�
 ### 3.8 gitleaks — CI'de çalışır
 `gitleaks/gitleaks-action@v2` GitHub Actions ile CI pipeline'da çalıştırılır. Yerel ortamda gitleaks binary'si bulunamadı.
 
-### 3.9 `npm audit --production` — 1 yüksek seviyeli güvenlik açığı
+### 3.9 `npm audit --production` — 0 güvenlik açığı
 ```
-zod  <4.6.6
-Severity: high
-Zod can exhaust memory while validating oversized constrained collections - https://github.com/advisories/GHSA-mrhx-c7xc-m3w5
-fix available via `npm audit fix --force`
-Will install zod@4.6.7, which is a breaking change
+found 0 vulnerabilities
 ```
-Bu, `zod` dependency'sindeki önceden var olan bir güvenlik açığıdır, bu değişiklikle ilgili değil. `zod@4.6.7` düzeltmesi breaking change içerir, bu yüzden manuel değerlendirme gereklidir.
+`zod` `^3.22.4` → `^4.6.7` ile güncellendi (GHSA-mrhx-c7xc-m3w5 yüksek seviyeli açık giderildi).
 
 ### 3.10 Mevcut Frontend SPA — Geri Dönüş Yok
 ```
@@ -140,9 +136,9 @@ Frontend SPA'daki hiçbir dosya değiştirilmedi; tüm mevcut testler ve build g
 
 ## 4. Mimari Kararlar
 
-| Karar | Neden |
-|---|---|
-| **Karar 1** | `restricted` sınıfındaki içerik müşteri ortamından çıkmaz; bulut aktarım varsayılan olarak yasak | `architecture/mai01-trusted-server-and-data-architecture.md` §8 |
+| Karar | İçerik | Dosya/Bölüm |
+|---|---|---|
+| **Karar 1** | Restricted veri / bulut model (varsayılan yasak, istisna yalnızca açık insan kararıyla) | `architecture/mai01-trusted-server-and-data-architecture.md` §8, §9.1; `breakdown.md` D-01.2 |
 | **Karar 2** | Break-glass: insan, MFA, açık gerekçe, dar kapsam, kısa süre, tek kullanım, değiştirilemez audit | `architecture/mai01-trusted-server-and-data-architecture.md` §5.4; `breakdown.md` D-01.7 |
 | **Karar 3** | PDP sürüm sabitlenir, imzalı manifest, onaysız otomatik yükseltme yok, fail-closed | `architecture/mai01-trusted-server-and-data-architecture.md` §5.2.x; `breakdown.md` D-01.5 |
 | **Karar 4** | Servis hesap/ajan/operatör kendi kendine insan yetkisi üretemez; MFA/PDP R09 | `architecture/mai01-trusted-server-and-data-architecture.md` §5.4; `breakdown.md` D-01.7 |
@@ -158,7 +154,7 @@ Frontend SPA'daki hiçbir dosya değiştirilmedi; tüm mevcut testler ve build g
 |---|---|---|
 | Gerçek PDP sunucusu yok; `src/lib/mai01-konnektor.ts` simülasyon modunda | D-01.5 tam entegrasyon D-01 onayı sonrası | D-01.5'te gerçek PDP mTLS + JWKS entegrasyonu |
 | Gerçek Vault yok; secret'ler env var'dan okunur | D-01.9 tam Vault entegrasyonu D-01 onayı sonrası | D-01.9'ta HashiCorp Vault entegrasyonu |
-| `npm audit` 1 yüksek seviyeli açık (`zod <4.6.6`) | Üretimde doğrudan etkisi yok (dependency'i) | `zod@4.6.7` düzeltmesi breaking change içerir, manuel değerlendirme gereklidir |
+| `npm audit` 1 yüksek seviyeli açık (`zod <4.6.6`) | Üretimde doğrudan etkisi yok (dependency'i) | `zod@4.6.7` ile güncellendi, `npm audit --production` 0 açık |
 
 ---
 
@@ -186,7 +182,7 @@ D-01.1 teslimi incelenip kabul edildikten sonra D-01.2'ye geçilebilir.
 | Production + mock PDP reddedilir | ✅ PASS | `NODE_ENV=production MOCK_PDP=true node dist/index.js` → exit 1 |
 | Secret/dependency tarama CI'da | ✅ PASS | `.github/workflows/ci.yml`: gitleaks + `npm audit --production` |
 | Mevcut SPA testleri/build geri dönüş yok | ✅ PASS | Frontend 73/73 test, build başarılı |
-| Test çıktıları gerçek çalıştırmadan | ✅ PASS | Tüm sonuçlar gerçek `npm` çalıştırması |
+| Test çıktıları gerçek çalıştırmadan | ✅ PASS | Tüm sonuçlar gerçek `npm`/`tsx` çalıştırması |
 
 ---
 
