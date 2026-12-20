@@ -5,7 +5,7 @@
 **Durum:** READY_FOR_EXECUTION
 **Repo:** abektas/mobi-ai-business-center
 **Dal:** feature/business-center-saas-product-plan
-**Bağımlılık:** ADR-002 (kimlik), ADR-11 (merkezi arayüz), P0 (mimari hizalama raporu)
+**Bağımlılık:** ADR-002 ve ADR-11 kararlarının yetkili insan tarafından netleştirilmesi; P0-H kapanışı ve açık uygulama onayı. Bu görev tanımı tek başına uygulama izni değildir.
 
 ## Amaç
 
@@ -22,7 +22,7 @@ Merkezi Business Center SaaS'a kimlik doğrulama, MFA, tenant üyeliği ve rol a
 ## Kapsam dışı
 
 - Müşteri tarafı Hermes yapılandırması
-- PDP (politik motoru) — zaten `mobi_platform` ile var
+- MAI-01 PDP bu görevin kapsamı dışındadır ve müşteri tarafında ayrı bileşendir. Business Center deposunda mevcut kabul edilmez; Workers kaynak/branch/release durumu P0-D kanıtına göre ayrıca doğrulanır.
 - Veri düzlemi (tenant DB, kova, token dizini)
 - Müşteri teknik yapılandırma değişikliği
 
