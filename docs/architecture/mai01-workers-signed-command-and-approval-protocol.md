@@ -69,7 +69,7 @@ Bu belge uygulama kodu, SQL, migration, altyapı veya deployment değişikliği 
 | Akış | Davranış |
 |---|---|
 | **Yürütme öncesi PDP** | Müşteri tarafındaki PDP her eylem öncesi yeniden değerlendirilir |
-| **Danışman stop** | Tüm yürütme yollarını keser; kaldırılamaz (yalızca önceden yetkilendirilmiş insan ile tanımlı kapsam ve audit kaydıyla) |
+| **Danışman stop** | Tüm yürütme yollarını keser; ajanlar/müşteri/Danışman'ın kendisi kaldıramaz; yalnızca önceden yetkilendirilmiş insan tanımlı reversal süreciyle kaldırabilir |
 | **DENY** | Eylem yürütülmez; kural ve neden denetim kaydına yazılır |
 | **REQUIRE_APPROVAL** | Eylem bekletilir; insan onayı beklenir |
 
@@ -154,7 +154,7 @@ Kaynak kodun varlığını, main/release durumunu veya CI başarısını yeniden
 
 ---
 
-## 11. Kesinlikle Yapılmayacaklar
+## 12. Kesinlikle Yapılmayacaklar
 
 - Uygulama kodu, SQL, migration, altyapı veya deployment değişikliği.
 - Canlı müşteri bağlantısı, gerçek token / secret kullanımı veya uzaktan komut.
@@ -166,13 +166,13 @@ Kaynak kodun varlığını, main/release durumunu veya CI başarısını yeniden
 
 ---
 
-## 12. Teslimatlar
+## 13. Teslimatlar
 
 - `docs/architecture/mai01-workers-signed-command-and-approval-protocol.md` (bu belge)
 
 ---
 
-## 13. Doğrulama ve Raporlama
+## 14. Doğrulama ve Raporlama
 
 - Mevcut belgelerle çelişki taraması yapıldı; çelişki sessizce çözülmedi.
 - İmzalı talimat, PDP onayı, insan onayı, audit ve egress sınırları tanımlanmış.

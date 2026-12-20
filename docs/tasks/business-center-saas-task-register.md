@@ -1,10 +1,16 @@
 # Business Center SaaS — Görev Kayıt Defteri
 
-**Durum:** DRAFT — BAĞIMSIZ İNCELEME İÇİN HAZIR
-**Tarih:** 2026-12-20
+**Durum:** DRAFT — BAĞIMSIZ İNCELEME TALEBİ AÇIK (İNCELEYİCİ ATANMADI)
+**Tarih:** 2026-12-20 (rev. 3 — kanonik sayımlar)
 **Task:** P0-H (BC-SaaS-P0-H)
-**Toplam görev:** 32
-**Toplam dosya:** 37 (32 görev dosyası + 5 mimari belge)
+**Kanonik envanter (kanıt: `docs/architecture/business-center-saas-file-inventory-reconciliation.md`):**
+- Kapsam A — P0–P5 iş görevleri: **32**
+- Kapsam B — koordinasyon dosyaları: **5**
+- Kapsam C — BC-SaaS mimari belgeleri: **21**
+- Toplam BC-SaaS envanteri (A+B+C): **58**
+- D-01 (`mai01-d01-*`): **38** (dokunulmadı)
+
+Eski "37" ve "44" ifadeleri farklı/eksik kapsamları sayıyordu; artık yalnızca yukarıdaki adlandırılmış kapsamlar kullanılır.
 
 ---
 
@@ -89,6 +95,18 @@
 
 ---
 
+## 7.5 Koordinasyon dosyaları (Kapsam B — 5 dosya)
+
+| # | Path | Rol | Durum |
+|---|---|---|---|
+| 1 | docs/tasks/business-center-saas-plan-alignment-task.md | Orijinal hizalama görevi | TAMAMLANDI (taslak çıktı) |
+| 2 | docs/tasks/business-center-saas-p0-gap-closure-hermes-task.md | P0 gap-closure görevi | UYGULANDI (6003db3) |
+| 3 | docs/tasks/business-center-saas-p0-reconciliation-and-independent-review-task.md | Birleşik tutarlılık + inceleme hazırlığı | UYGULANIYOR (bu görev) |
+| 4 | docs/tasks/business-center-saas-task-register.md | Bu kayıt defteri | AKTİF |
+| 5 | docs/tasks/business-center-saas-p0-independent-review-request.md | Bağımsız inceleme talebi + paket | **AÇIK — İNCELEYİCİ ATANMADI** |
+
+---
+
 ## 8. Açık Çakışmalar ve Sahiplik
 
 | Çakışan görev | Açıklama | Karar |
@@ -114,11 +132,13 @@
 
 ## 10. Tutarlılık Notu
 
-Önceki raporda "17 görev ve 21 dosya" ifadesi gerçek repo envanteriyle **tutarsızdır**. Gerçek sayı: **32 görev dosyası ve 5 mimari belge (toplam 37)**. Bu tutarsızlık açıkça işaretlenmiştir ve bu kayıt defteriyle düzeltilmiştir.
+Önceki raporlarda üç farklı toplam sayı kullanıldı: "17 görev / 21 dosya", "37 dosya" ve "44 dosya". Üçü de farklı/eksik kapsamları sayıyordu ve hiçbiri tekrarlanabilir yöntemle üretilmemişti. Bu tutarsızlık `docs/architecture/business-center-saas-file-inventory-reconciliation.md` içinde `git ls-tree` kanıtıyla kapatıldı: **Kapsam A=32, B=5, C=21, A+B+C=58, D-01=38**. Bundan böyle kapsamı adlandırılmamış toplam sayı kullanılmaz.
 
 ---
 
 ## 11. P0-H ayrıntılı kabul kriteri denetimi — 2026-12-20
+
+> **Rev. 3 notu (birleşik tutarlılık görevi):** Bu bölümün aşağıdaki "Açık kabul kriteri boşlukları" listesi P0 gap-closure öncesi durumu yansıtır. Güncel kanıt durumları için: `business-center-saas-p0-cross-audit-findings.md` (F-1…F-6), `business-center-saas-file-inventory-reconciliation.md` (sayılar), `business-center-saas-p0-independent-review-request.md` §4 (P0 kabul kriteri kanıt tablosu) ve §8 (birleşik açık karar listesi). Özet: P0-A/B/C/E/F/G DOCUMENTED (bulgularla), P0-D PARTIAL (main/CI NOT VERIFIED), P0-H **BLOCKED — inceleyici atanmadı**.
 
 Bu kayıt defterindeki P0 durumları, yalnızca dokümanların varlığına göre değil, görevlerin kendi zorunlu teslimat ve kabul kriterlerine göre güncellenmiştir. P0 görev dosyalarındaki `READY_FOR_EXECUTION` / `READY_FOR_HERMES` başlıkları tarihsel görev başlangıç etiketidir; P0-H kapanış veya uygulama izni anlamına gelmez.
 

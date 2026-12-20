@@ -124,3 +124,21 @@ Bu rapor kendi kendine yapılan çapraz belge kontrolüdür; bağımsız incelem
 | 2 | `docs/architecture/customer-data-retention-and-communication-permissions.md` | P0-F | DRAFT — NOT APPROVED FOR IMPLEMENTATION |
 | 3 | `docs/architecture/business-center-identity-options-and-adr-resolution.md` | P0-G | DRAFT — NOT APPROVED FOR IMPLEMENTATION |
 | 4 | `docs/architecture/mai01-workers-signed-command-and-approval-protocol.md` | P0-D | DRAFT — NOT APPROVED FOR IMPLEMENTATION |
+
+## 11. Birleşik tutarlılık ve bağımsız inceleme hazırlığı — 2026-12-20 (rev. 3)
+
+Girdi: `docs/tasks/business-center-saas-p0-reconciliation-and-independent-review-task.md` (commit `d8e2c8f`).
+
+Yeni teslimatlar:
+- `business-center-saas-file-inventory-reconciliation.md` — 37/44 sayım çelişkisi `git ls-tree` kanıtıyla kapatıldı: Kapsam A=32, B=5, C=21, A+B+C=58, D-01=38 (dokunulmadı).
+- `business-center-saas-p0-cross-audit-findings.md` — P0-A/D/E/F çapraz denetimi: F-1 (taksonomi eşleme), F-2 (audit veri sınıfı yok), F-3 (break-glass matriste yok), F-5 (revoke kuyruk semantiği iddia edilip tanımlanmamış), F-6 (egress sağlık alanı); F-4 ve F-M2 düzeltildi.
+- `docs/tasks/business-center-saas-p0-independent-review-request.md` — bağımsız inceleme paketi + kontrol listesi + IR-Q1…Q5.
+
+Güncellenenler:
+- P0-G kimlik belgesi rev.2: adım adım OIDC/PKCE akışı, session broker semantiği, JWKS/rotasyon, MFA/step-up, logout/revoke/break-glass, T-1…T-9 tehdit matrisi, Q-1…Q-10 açık kararlar; öneri Seçenek 1 (yalnızca PROPOSED).
+- Retention §5: "belirtilir" iddiası `NOT VERIFIED — HUMAN DECISION REQUIRED` olarak düzeltildi (F-5).
+- Signed-command protokolü: bölüm numaralandırma + Danışman stop ifadesi netleştirme.
+- Task register rev.3 ve bu rapor: kanonik sayımlar.
+
+**Bağımsız inceleme durumu: inceleme yapılmadı, inceleyici atanmadı. Talep açık; P0-H `BLOCKED`.**
+Durum etiketi: `DOCUMENTATION_RECONCILED — INDEPENDENT REVIEW PENDING`.

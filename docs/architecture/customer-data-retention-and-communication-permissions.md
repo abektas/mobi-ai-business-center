@@ -68,9 +68,9 @@ Sabit iki yıllık saklama süresi onaylanmış karar olarak **kullanılmayacak*
 
 ## 5. İzin İptali
 
-- İzin iptalinin mevcut kuyrukta, planlanmış ve devam eden iletişimde nasıl uygulanacağı belirtilir.
-- İptalden sonra yeni iletişim başlatılmaymalı.
+- İptalden sonra yeni iletişim başlatılmaz.
 - İptal, audit kaydına kaydedilir.
+- **AÇIK KARAR — `NOT VERIFIED — HUMAN DECISION REQUIRED`:** iptalin mevcut kuyruktaki, planlanmış ve gönderilmekte olan iletişimde nasıl uygulanacağı henüz kararlaştırılmamıştır. Öneri (PROPOSED): bekleyen/planlanmış mesajlar gönderim öncesi kontrolde iptal edilir; gönderilmekte olan tek mesaj tamamlanır. Alternatifler ve kesin semantik çapraz denetim bulgusu F-5'te listelenmiştir; P3 onay/iletişim görevi ve hukuki inceleme karar verir.
 
 ---
 

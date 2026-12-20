@@ -1,7 +1,7 @@
 # Birleşik Mimari Hazırlık, Görev Envanteri ve Bağımsız İnceleme Paketi
 
-**Durum:** DRAFT — BAĞIMSIZ İNCELEME İÇİN HAZIR
-**Tarih:** 2026-12-20
+**Durum:** DRAFT — `DOCUMENTATION_RECONCILED — INDEPENDENT REVIEW PENDING`; P0-H `BLOCKED`
+**Tarih:** 2026-12-20 (rev. 3 — birleşik tutarlılık görevi)
 **Task:** P0-H (BC-SaaS-P0-H)
 **Bağımlılık:** P0 ana görev, P0-A…P0-G, ürün planı §1–17, hizalama raporu, ilgili ADR ve güvenlik belgeleri
 
@@ -35,27 +35,23 @@ P0 görevlerinin tamamını tek bir izlenebilir mimari pakette birleştirmek; te
 
 ## 3. Envanter ve Tutarlılık
 
-### 3.1 Görev dosyası envanteri (gerçek repo)
+### 3.1 Görev dosyası envanteri — KANONİK (eski "37/44" çelişkisi kapatıldı)
 
-| Grub | Görev dosyası sayısı | Dosyalar |
+Tam dosya listesi ve tekrarlanabilir kanıt yöntemi (`git ls-tree`) için: `business-center-saas-file-inventory-reconciliation.md`. Bu görev commit'i sonrası kanonik sayılar:
+
+| Kapsam | Sayı | İçerik |
 |---|---|---|
-| P0 (business-center-saas-p0-*) | 5 | p0-d, p0-e, p0-f, p0-g, p0-h |
-| P0 (bc-saas-p0-*) | 4 | p0-core-alignment, p0-a-internal-org, p0-b-crm-agent, p0-c-two-zone-console |
-| P1 | 5 | p1-core-saas-1…5 |
-| P2 | 4 | p2-customer-connection-1…4 |
-| P3 | 5 | p3-customer-workspace-1…5 |
-| P4 | 4 | p4-mobi-ai-operations-1…4 |
-| P5 | 4 | p5-production-hardening-1…4 |
-| UX | 1 | tenant-office-digital-workforce-visual-task |
-| **Toplam** | **32** | — |
+| A — P0–P5 iş görevleri | 32 | P0 9 + P1 5 + P2 4 + P3 5 + P4 4 + P5 4 + UX 1 |
+| B — koordinasyon dosyaları | 5 | alignment, gap-closure, reconciliation, task-register, independent-review-request |
+| C — BC-SaaS mimari belgeleri | 21 | plan, alignment-report, readiness, progress, self-audit, envanter, cross-audit, kimlik ×2, two-zone, retention, CRM ×3, workers ×3, iç Hermes ×3, ofis konsepti |
+| A+B+C | 58 | BC-SaaS envanteri |
+| D-01 (`mai01-d01-*`) | 38 | değişmedi (diff kanıtı envanter raporunda) |
 
-Mimari belgeler: alignment-report + 4 gap-closure docs + progress-report + integrated-readiness-review + 4 original zone/identity docs = 12 mimari belge.
-
-**Toplam envanter dosyası: 32 + 12 = 44**
+Eski "toplam 37" ve "toplam 44" ifadeleri farklı/eksik kapsamların tahmini sayımlarıydı; geçersiz sayıldı, tek kanonik kaynak envanter raporudur.
 
 ### 3.2 Tutarlılık kontrolü
 
-Önceki raporda "17 görev ve 21 dosya" ifadesi, gerçek repo envanteriyle **tutarsız**. Gerçek sayı: **32 görev dosyası ve 12 mimari belge (toplam 44)**. Bu tutarsızlık açıkça işaretlenir ve düzeltilir.
+Önceki raporlardaki "17 görev ve 21 dosya", "37 dosya" ve "44 dosya" ifadeleri gerçek repo envanteriyle **tutarsızdı**. Kanonik sayımlar §3.1'de `git ls-tree` kanıtıyla verildi; bu rapor artık yalnızca o kapsam adlarını kullanır.
 
 Her task için: ID, path, amaç, owner / agent rolü, bağımlılık, teslimat, acceptance criteria, durum ve uygulama izni alanlarını içeren tek bir task register hazırlanmıştır (aşağıda).
 
@@ -193,3 +189,22 @@ Ek bulgular:
 Bu belge ve task register aynı çalışma kapsamında hazırlanmış öz-denetim çıktılarıdır; bağımsız inceleme değildir. P0-H ancak farklı bir yetkili mimari/güvenlik inceleyicisi kaynak belgeleri ve commit kanıtlarını doğruladığında, GAP/BLOCKED maddelerini gerekçeli karara bağladığında, D-01/D-01.1 koruma kontrolünü doğruladığında ve uygulama kapsamı/izin sınırını açıkça belirlediğinde kapatılabilir.
 
 **Nihai durum: P0-H BLOCKED — yalnızca dokümantasyon denetimi yapıldı; uygulama izni yoktur.**
+
+---
+
+## 11. Birleşik tutarlılık görevi sonucu — 2026-12-20 (rev. 3)
+
+`business-center-saas-p0-reconciliation-and-independent-review-task.md` (girdi commit `d8e2c8f`) bu revizyonda uygulandı:
+
+| Madde | Sonuç | Kanıt |
+|---|---|---|
+| 1. Sayım tutarsızlığı | KAPADI — kanonik kapsamlar: A=32, B=5, C=21, A+B+C=58, D-01=38; tekrarlanabilir `git ls-tree` yöntemi | `business-center-saas-file-inventory-reconciliation.md` |
+| 2. P0-G karar verilebilirlik | KAPADI (karar hariç) — akışlar, token/oturum semantiği, JWKS, MFA, revoke, break-glass, T-1…T-9 tehditler, Q-1…Q-10 açık sorular; statü `PROPOSED — HUMAN DECISION REQUIRED` | `business-center-identity-options-and-adr-resolution.md` rev.2 |
+| 3. P0-A/D/E/F çapraz denetim | YAPILDI — 6 bulgu (F-1, F-2, F-3, F-5, F-6 açık; F-4, F-M2 düzeltildi); uydurma saklama/SLA yok | `business-center-saas-p0-cross-audit-findings.md` |
+| 4. Bağımsız inceleme paketi | HAZIR — kapsam, kanıtlar, kontrol listesi, IR-Q1…Q5 | `docs/tasks/business-center-saas-p0-independent-review-request.md` |
+| 4b. İnceleyici ataması | **YAPILMADI** — uygun ayrı inceleyici yok; talep AÇIK | review-request §1 |
+| 5. Rapor güncellemeleri | Bu rev + task register rev.3 + progress report rev.3 | commit diff |
+
+**Doğrulanmayanlar (NOT VERIFIED olarak korundu):** Workers main/release statüsü, güncel HEAD CI, canlı entegrasyon; F-5 revoke semantiği; tüm Q kararları ve saklama süreleri.
+
+**Durum:** `DOCUMENTATION_RECONCILED — INDEPENDENT REVIEW PENDING`. P0-H `BLOCKED`; bu görev tek başına kapanış veya uygulama izni oluşturmaz.
