@@ -142,3 +142,46 @@ Ek bulgular:
 - P1–P5 task dosyalarındaki `READY_FOR_EXECUTION` başlıkları, task register'daki blokeli statüyle çelişkili görünebilir. Task register ve açık insan onayı kapısı esas alınmalı; bu başlıklar uygulama izni değildir.
 
 **Sonuç:** Bu paket dokümantasyon hazırlığı bakımından incelenebilir; mimari kararların tümü kapanmış değildir. Bağımsız mimari/güvenlik incelemesi ve yetkili insan kararları gereklidir. Uygulama izni verilmez.
+
+
+## 10. Kabul kriterleri ve bağımlılıkların ayrıntılı denetimi — 2026-12-20
+
+### 10.1 P0 görevleri
+
+| Görev | Denetim sonucu | Kapatma koşulu |
+|---|---|---|
+| P0 ana hizalama | PARTIAL | C-01…C-11, ADR taslakları ve veri sınırları bağımsız review'dan geçmeli; çelişkili eski referanslar uzlaştırılmalı |
+| P0-A iç organizasyon | GAP | 5 rol için doldurulmuş görev×araç×veri×bütçe×onay×audit matrisi |
+| P0-B CRM ajanı | PARTIAL | P0-F sözleşmesiyle sahiplik/tekrar net; veri saklama ve iletişim yetkisi boşlukları kapanmalı |
+| P0-C iki alan | PARTIAL | P0-G ile sahiplik net; kimlik ve oturum kararı kesinleşmeli |
+| P0-D Workers entegrasyonu | PARTIAL | Çalışma dalı kaynak kanıtı mevcut; main/release ve güncel CI doğrulaması yok. Normatif connector/PDP protokolü eksik |
+| P0-E iç işletim | GAP | Rol matrisi, escalation, approval, GitHub/release zinciri ve KPI/audit alanları somut teslimat olarak tamamlanmalı |
+| P0-F müşteri ilişkileri | PARTIAL | Sabit 2 yıl saklama gerekçelendirilmeli; iletişim grant/revoke ve veri yaşam döngüsü tamamlanmalı |
+| P0-G kimlik/ADR | GAP | ADR-002 müşteri OIDC ile merkezi SaaS oturumunun ilişkisi seçenekli karar ve akışla çözülmeli |
+| P0-H birleşik kapanış | BLOCKED | Tüm P0 gap'leri kapanmalı ve bağımsız mimari/güvenlik incelemesi yapılmalı |
+
+### 10.2 Kabul kriteri semantiği ve belge kusurları
+
+- Task register'daki P0 dosyalarının önceki READY/READY_FOR_HERMES etiketleri kabul kriterleri tamamlandı anlamına gelmiyordu. Register artık gerçek denetim durumlarını yansıtır. Kaynak task dosyalarının üst başlıklarındaki eski statüler uygulama izni değildir.
+- P0-D entegrasyon belgesindeki REQUIRE_APPROVAL sonrası yürütme ifadesi yeterince kesin değil. Onay tenant/agent/task/action/payload hash/policy version/süre/yetkili insan kimliğine bağlı, tek kullanımlık ve replay korumalı olmalı; yürütme öncesi yerel PDP yeniden değerlendirmesi ve Danışman stop kontrolü zorunlu olmalı.
+- P0-D bağlantı kesintisinde kuyruğa alma ve devam etme genel ifadesi riskli. Süresi dolmuş talimat/onaylar otomatik çalıştırılmamalı; yeniden bağlantıda imza, TTL, tenant, replay ve PDP kontrollerinden tekrar geçmeli.
+- P0-G kimlik belgesinde merkezi SaaS oturumu ile müşteri OIDC/SAML/yerel hesap iki katman gibi sunuluyor; fakat token issuer, audience, session binding, IdP initiated flow, account linking, MFA enforcement ve recovery sorumluluğu tanımlanmamış. ADR-002 kararı olmadan bu model uygulama girdisi olamaz.
+- P0-F talep yaşam döngüsündeki SLA sürelerinin hedef mi sözleşmesel SLA mı olduğu ve takvim/mesai/eskalasyon tanımı belirtilmemiş. Müşteriye taahhüt olarak sunulmamalı.
+- P0-F veri tablosundaki güvenli özet ve telemetri alanları içerik sızıntısı riski taşır. Alan bazlı şema, boyut/format sınırı, PII/secret redaction, allowlist sürümü ve egress testleri gereklidir.
+- P0-E Danışman bağımsızlığı rol tanımı olarak var; fakat aynı Hermes altyapısı/credential yönetiminde Yönetici veya uzman ajanların Danışman stop'unu kaldıramayacağı teknik kontrol tasarımı henüz yok.
+
+### 10.3 P1–P5 bağımlılık ve kapsam doğrulaması
+
+| Faz | Bağımlılık denetimi | Sonuç |
+|---|---|---|
+| P1 SaaS temel | P0-G kimlik; P0-C iki alan; kontrol düzlemi veri sahipliği; ödeme sağlayıcı token/reference sınırı | BLOCKED |
+| P2 müşteri bağlantısı | P0-D imzalı connector, sertifika yenileme/iptal, replay/offline/idempotency sözleşmesi | BLOCKED |
+| P3 müşteri çalışma alanı | P0-E görev/approval/audit/maliyet matrisi; P0-F talep ve iletişim yetkisi | BLOCKED |
+| P4 Mobi AI operasyon | P0-D imzalı paket/sürüm uyumluluğu; P0-E kontrollü provisioning ve destek modeli | BLOCKED |
+| P5 üretim sertleştirme | P0-H, onaylı retention/RPO/RTO ve bağımsız güvenlik test planı | BLOCKED |
+
+### 10.4 Bağımsız inceleme kapısı
+
+Bu belge ve task register aynı çalışma kapsamında hazırlanmış öz-denetim çıktılarıdır; bağımsız inceleme değildir. P0-H ancak farklı bir yetkili mimari/güvenlik inceleyicisi kaynak belgeleri ve commit kanıtlarını doğruladığında, GAP/BLOCKED maddelerini gerekçeli karara bağladığında, D-01/D-01.1 koruma kontrolünü doğruladığında ve uygulama kapsamı/izin sınırını açıkça belirlediğinde kapatılabilir.
+
+**Nihai durum: P0-H BLOCKED — yalnızca dokümantasyon denetimi yapıldı; uygulama izni yoktur.**
