@@ -44,6 +44,8 @@ jobs:
       - working-directory: business-center-api
         run: npm ci
       - working-directory: business-center-api
+        run: npm run build
+      - working-directory: business-center-api
         run: npm test
 
   build:
