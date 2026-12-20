@@ -1,6 +1,6 @@
 # Business Center SaaS — P0 İlerleme ve Kanıt Raporu
 
-**Durum:** DRAFT_FOR_INDEPENDENT_REVIEW  
+**Durum:** SELF_REVIEW_COMPLETE — INDEPENDENT_REVIEW_REQUIRED  
 **Tarih:** 2026-12-20  
 **Dal:** `feature/business-center-saas-product-plan`  
 **Kapsam:** P0-D kaynak incelemesi ve P0-E/F/G dokümantasyon taslakları.
@@ -72,3 +72,18 @@ Müşteri alanı ve Mobi AI personel konsolu ayrı kimlik/rol/oturum/API scope'l
 Bu teslimatlar mimari taslaklardır; bağımsız inceleme ve yetkili insan kararı gerektirir. P0-H henüz tamamlanmış sayılmaz. P0-H; P0-A…P0-G dosyalarının gerçek envanterini, görev sayısını, bağımlılıkları, tekrarları ve kabul kriterlerini tek tek denetlemelidir. P1–P5 uygulama görevleri P0 kapanış ve insan onayı olmadan başlamaz.
 
 Bu raporda test çalıştırıldığı iddia edilmemektedir. GitHub Actions'taki önceki başarılı run yeni HEAD'e mal edilmemiştir.
+
+
+## 8. P0-H öz tutarlılık denetimi — 2026-12-20
+
+`business-center-saas-p0-self-consistency-audit.md` oluşturuldu. Bu çalışma bağımsız inceleme değildir; P0-H için öz tutarlılık ve görev envanteri denetimidir.
+
+- Git tree envanteri: P0 9 + P1 5 + P2 4 + P3 5 + P4 4 + P5 4 = 31 görev dosyası; hizalama raporuyla toplam 32 envanter dosyası.
+- P0 / P0-A/B/C görev bağımlılığı döngüsü giderildi.
+- P1.1 PDP sahiplik ifadesi, P3.4 Danışman stop reversal semantiği ve P5.1 S-01…S-14 kapsamı düzeltildi.
+- P0-D Workers kaynak/CI ve canlı entegrasyon kanıtı hâlâ kısmi/beklemede.
+- P1–P5 uygulama izni verilmedi. Görev dosyalarındaki READY_FOR_EXECUTION ibaresi uygulama yetkisi olarak yorumlanamaz.
+- Açık gap'ler: ödeme kartı verisi sınırı, DB izolasyon tercihi, 4 saat destek erişimi varsayımı, RPO/RTO hedefleri, veri saklama süreleri ve bağımsız inceleme.
+- D-01/D-01.1 değiştirilmedi; branch-wide hash karşılaştırması bu denetimin kapsamı dışında kaldığından ayrıca doğrulanmalıdır.
+
+**Sonuç:** P0-H tamamlanmış veya bağımsız incelemeye onaylanmış sayılmaz. Bağımsız mimari/güvenlik incelemesi ve açık gap'lerin çözümü gereklidir.
