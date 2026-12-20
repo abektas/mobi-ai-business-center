@@ -72,3 +72,17 @@ Kaynak koduna erişim için:
 1. GitHub API erişimi açılmalı (token / oturum).
 2. Veya `git clone --depth 1` çalıştırılmalı (sistem onay gerektirebilir).
 3. Kaynak erişildiğinde `docs/architecture/mai01-workers-source-provenance-audit.md` güncellenir ve P0-D Kabul Kriteri #6 yeniden değerlendirilir.
+
+
+## 6. Düzeltici kaynak erişim notu — 2026-12-20
+
+Bu belgenin §§1–4 bölümlerindeki “kaynak kodu erişilemedi / tüm kaynak UNKNOWN” sonucu, daha sonraki GitHub branch/tree incelemesiyle güncelliğini yitirmiştir. Önceki erişim engeli nedeniyle yazılmış bu sonuç tek başına güncel kaynak durumu olarak kullanılmamalıdır.
+
+Sonraki GitHub incelemesinde:
+- `abektas/mobi-ai-workers` deposunun `main` HEAD'i `e8a1222cf1dbe57544fc62e6ae9214e64ab372a2` olarak görüldü; bu ağaçta `mobi_platform/` ve test dizini bulunmadı.
+- Kaynak kodu `work/mobi-ai-architecture-review` dalında, HEAD `cf18a7984cb29931564ef8f7844d8b15af3ac02c` altında bulundu.
+- İncelenen kaynaklar: `mobi_platform/policy.py`, `manifest.py`, `capabilities.py`, `cli.py`; testler: `tests/test_policy_security.py`, `tests/test_mobi_platform.py` ve probe testleri; ayrıca CI workflow ve örnekler.
+- Bu bulgu kaynak kodunun bir çalışma dalında mevcut olduğunu gösterir; main/release içine alınmış veya dağıtıma hazır olduğunu göstermez.
+- Önceki başarılı Actions run #26, SHA `055e84f2fcd54c3a7205a94c64350aeab49fb1b8` için raporlanmıştır. `cf18a7984cb29931564ef8f7844d8b15af3ac02c` güncel HEAD CI sonucu doğrulanmış değildir.
+
+**Güncel sonuç:** Kaynak varlığı çalışma dalında VERIFIED; main/release sahipliği ve desteklenen sürüm BLOCKED/UNRESOLVED; güncel HEAD CI NOT_VERIFIED; canlı Business Center entegrasyonu NOT_IMPLEMENTED/NOT_VERIFIED. P0-D bu nedenle tam kapanmış değildir. Önceki bölümlerdeki UNKNOWN ifadeleri bu ek notla birlikte okunmalıdır.
