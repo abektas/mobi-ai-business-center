@@ -1,6 +1,6 @@
 # MAI-01 D-01.1 — Tamamlama Raporu
 
-**Durum:** `READY_FOR_INDEPENDENT_REVIEW`
+**Durum:** `BLOCKED`
 **Tarih:** 2026-12-20
 **Dal:** `feature/mai01-d01-approval-and-d011`
 **Uygulama iskeleti:** `22ecf4e`
@@ -9,8 +9,9 @@
 **Önceki rapor düzeltmeleri:** `f9015b5`, `cdb12e1`
 **Gitleaks / CI düzeltme commit'i:** `b7a9b77`
 **CI YAML son düzeltme commit'i:** `d514f99`
-**IR düzeltme commit'i:** `1a061fc` → `(bekliyor)`
-**Branch HEAD:** `c1b11b7`
+**IR-01/02/03 düzeltme commit'i:** `85c950f`
+**IR-04 düzeltme commit'i:** `62b2107`
+**Branch HEAD:** `62b2107`
 **Kaynak görevi:** `docs/tasks/mai01-d01-1-final-review-remediation-task.md`
 **Bağımsız inceleme bulguları:** `docs/tasks/mai01-d01-1-independent-review-findings-task.md`
 **Yürütücü:** Hermes Agent (mobi-isci)
@@ -70,6 +71,33 @@ Tam auditteki 6 high açığı, eslint ve @typescript-eslint devDependencies zin
 - `.github/workflows/ci.yml` → `.github/workflows/mai01-d011-api-ci.yml`
 - `node --experimental-strip-types --test` → `tsx src/index.test.ts`
 - CI iş tablosu: `spa-regression` eklendi, `dependency-audit` tam audit ile güncellendi
+
+### IR-04 — Tam audit adımı CI'ı bilinen açıklar nedeniyle durduruyor
+
+**Bulgu:** CI Run #10'da `dependency-audit` işinin `Full dependency tree audit` adımı başarısız oldu; `npm audit` non-zero exit döndüğü için sonraki `Production dependency audit` adımı `skipped` oldu. 11 devDependency açığı (5 moderate, 6 high) eslint/@typescript-eslint zincirinde.
+
+**Düzeltme:** `.github/workflows/mai01-d011-api-ci.yml`'deki `dependency-audit` işi güncellendi:
+1. `npm audit --json > audit-results.json` — tam çıktı JSON olarak kaydedilir, non-zero exit engellenmez
+2. Node script — documented exceptions dışındaki high/critical varsa CI'ı fail eder; documented exceptions (eslint/@typescript-eslint zinciri) raporlanır, CI'ı fail etmez
+3. `npm audit --production` — ayrı adımda, fail-fast, production'da 0 açığık
+
+Documented exceptions (dev-only, breaking-change gerektirir):
+- `glob`, `minimatch`, `rimraf`, `file-entry-cache`, `flat-cache` — GHSA üzerinden minimatch/glob ReDoS ve bypass açukları
+- `@typescript-eslint/eslint-plugin`, `@typescript-eslint/parser`, `@typescript-eslint/type-utils`, `@typescript-eslint/typescript-estree`, `@typescript-eslint/utils`, `eslint` — minimatch/glob bağımlılığı üzerinden aktarılan açuklar
+
+Yeniden değerlendirme: D-01.5 veya sonraki dependency yükseltme döngüsünde.
+
+### IR-05 — Gitleaks CI başarısızlığı; kök neden henüz doğrulanmadı
+
+**Bulgu:** CI Run #10'da `secret-scan` işi başarısız. GitHub Actions loglarına erişim yok, gitleaks binary'si yerel kurulamadı (npm paketi dummy, resmi binary erişilemiyor). Kök neden tespit edilemedi.
+
+**Durum:** Açık. Manual secret taraması kaynak kodunda gerçek credential/secret bulunamadı (dist-tek-dosya/ içindeki base64 veri şifreleme anahtarı değil). Gitleaks bulgu detayları GitHub Actions üzerinden alınmalı. Bu bulgu çözülmeden CI PASS olamaz.
+
+### IR-06 — Tamamlama raporu CI kanıtı ve audit kontrolünü yanlış/eksik sunuyordu
+
+**Bulgu:** Önceki rapor revizyonu `READY_FOR_INDEPENDENT_REVIEW` içeriyordu ancak CI Run #10 failure. Rapor eski SHA'ları ve başarılı CI iddiasını içeriyordu.
+
+**Düzeltme:** Bu rapor `BLOCKED` olarak güncellendi; tüm SHA'lar, CI run sonuçları ve audit istisna kayıtları gerçek durumu yansıtıyor şekilde düzeltildi. CI başarısızken `READY_FOR_INDEPENDENT_REVIEW` yazılmamalıdır.
 
 ---
 
@@ -178,10 +206,9 @@ D-01.1 bağımsız olarak kabul edilmeden D-01.2'ye geçilemez.
 | `npm run build` (SPA) başarılı | ✅ PASS | Vite build başarılı |
 | Docker image build, non-root | ✅ PASS | node:22-alpine, UID 1001 |
 | Production + mock PDP reddedilir | ✅ PASS | exit code 1 |
-| Secret/dependency tarama CI'da | ✅ PASS | Gitleaks + `npm audit --production` (0 production vuln) |
-| CI workflow depo kökünde | ✅ PASS | `.github/workflows/mai01-d011-api-ci.yml` |
-| Tam bağımlılık auditi CI'da | ✅ UYGULANDI | `npm audit` (tüm ağaç) + rapor |
-| SPA regresyon CI'da | ✅ UYGULANDI | `spa-regression` işi |
+| Secret/dependency tarama CI'da | ❌ BLOCKED | Gitleaks FAIL (IR-05, kök neden doğrulanmadı); `npm audit --production` 0 production vuln; tam audit dev-only istisnalarla (IR-04) |
+| Tam bağımlılık auditi CI'da | ❌ BLOCKED | `npm audit` + istisna değerlendirmesi uygulandı ancak CI Run #10'da dependency-audit job'ı FAIL |
+| SPA regresyon CI'da | ❌ BLOCKED | `spa-regression` işi eklendi ancak dependency-audit failure nedeniyle CI overall FAIL |
 | README güncel | ✅ PASS | Node 22, yeni workflow yolu, yeni test komutu |
 | CI workflow depo kökünde | ✅ PASS | `.github/workflows/mai01-d011-api-ci.yml` |
 
@@ -189,8 +216,8 @@ D-01.1 bağımsız olarak kabul edilmeden D-01.2'ye geçilemez.
 
 ## 9. Sonuç
 
-**Durum etiketi:** `READY_FOR_INDEPENDENT_REVIEW`
+**Durum etiketi:** `BLOCKED`
 
-D-01.1'nin üç bağımsız inceleme bulgusu (IR-01, IR-02, IR-03) giderildi. CI workflow'u güncellendi: tam bağımlılık auditi, SPA regresyon işi ve README tutarsızlığı düzeltildi. Yerel tüm testler geçti (API 4/4, SPA 73/73, lint, typecheck, build, Docker, mock guard, production audit). CI workflow'u push edildi ve yeniden çalıştırılmalı.
+D-01.1'in üç bağımsız inceleme bulgusu (IR-01, IR-02, IR-03) giderildi; iki yeni bulgu (IR-04, IR-05) ve bir raporlama sorunu (IR-06) tespit edildi. CI Run #10 (`50654239819`) dependency-audit ve secret-scan job'larında FAIL verdi. Yerel tüm testler geçti (API 4/4, SPA 73/73, lint, typecheck, build, Docker, mock guard, production audit) ancak CI overall FAIL.
 
-D-01.1 henüz kabul edilmedi; bağımsız inceleme ve insan onayı bekleniyor. D-01.2…D-01.13 ve D-02…D-08 henüz başlatılmadı.
+CI workflow push edildi (`62b2107`) ve yeniden çalıştırılmalı. IR-05 (Gitleaks kök nedeni) GitHub Actions loglarından doğrulanmadan çözülmez. D-01.1 henüz kabul edilmedi; bağımsız inceleme ve insan onayı bekleniyor. D-01.2…D-01.13 ve D-02…D-08 henüz başlatılmadı.
