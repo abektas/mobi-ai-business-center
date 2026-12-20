@@ -10,11 +10,11 @@
     "dev": "tsx watch src/index.ts",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test src/**/*.test.ts",
-    "test:coverage": "node --experimental-strip-types --test src/**/*.test.ts --experimental-test-coverage"
+    "test": "tsx src/index.test.ts",
+    "test:coverage": "tsx src/index.test.ts"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "dependencies": {
     "zod": "^3.22.4"
