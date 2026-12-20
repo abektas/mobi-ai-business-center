@@ -4,7 +4,7 @@
 **Tarih:** 2026-12-20
 **Task:** P0-H (BC-SaaS-P0-H)
 **Toplam görev:** 31
-**Toplam dosya:** 31 (30 görev dosyası + 1 hizalama raporu)
+**Toplam dosya:** 32 (31 görev dosyası + 1 hizalama raporu)
 
 ---
 
@@ -13,9 +13,9 @@
 | ID | Path | Amaç | Owner / agent rolü | Bağımlılık | Teslimat | Kabul kriteri özeti | Durum | Uygulama izni |
 |---|---|---|---|---|---|---|---|---|
 | BC-SaaS-P0 | docs/tasks/bc-saas-p0-core-alignment-task.md | Ürün yönünü mevcut ADR / veri modeli / güvenlik modeli ile tutarlı hale getirme | Mimari | P0-A, P0-B, P0-C | business-center-saas-alignment-report.md | Çelişki matrisi, ADR önerileri, MAI-01 kontrolü | READY | Yok |
-| BC-SaaS-P0-A | docs/tasks/bc-saas-p0-a-internal-org-task.md | İç Hermes organizasyonu ve yetki matrisi | Mümkün ürün mimarisi | P0 | Hizalama raporu §D-4 | 5 rol, yetki matrisi | READY | Yok |
-| BC-SaaS-P0-B | docs/tasks/bc-saas-p0-b-crm-agent-task.md | Müşteri İlişkileri Ajanı mimarisi | Müşteri operasyonu | P0 | Hizalama raporu §D-5 | CRM ajanı, tenant izolasyonu | READY | Yok |
-| BC-SaaS-P0-C | docs/tasks/bc-saas-p0-c-two-zone-console-task.md | İki alanlı SaaS yönetim modeli | Müşteri operasyonu | P0 | Hizalama raporu §D-6 | İki alan, rol / veri izolasyonu | READY | Yok |
+| BC-SaaS-P0-A | docs/tasks/bc-saas-p0-a-internal-org-task.md | İç Hermes organizasyonu ve yetki matrisi | Mimari / operasyon | Ürün planı §13 + mevcut güvenlik mimarisi | Hizalama raporu §D-4 | 5 rol, yetki matrisi | READY_FOR_REVIEW | Yok |
+| BC-SaaS-P0-B | docs/tasks/bc-saas-p0-b-crm-agent-task.md | Müşteri İlişkileri Ajanı mimarisi | Müşteri operasyonu | Ürün planı §14 + veri sınırı ve güvenlik mimarisi | Hizalama raporu §D-5 | CRM ajanı, tenant izolasyonu | READY_FOR_REVIEW | Yok |
+| BC-SaaS-P0-C | docs/tasks/bc-saas-p0-c-two-zone-console-task.md | İki alanlı SaaS yönetim modeli | Mimari / kimlik | Ürün planı §2–§5, §9, §13–14 + mevcut ADR/güvenlik belgeleri | Hizalama raporu §D-6 | İki alan, rol / veri izolasyonu | READY_FOR_REVIEW | Yok |
 | BC-SaaS-P0-D | docs/tasks/business-center-saas-p0-d-mai01-workers-integration-task.md | MAI-01 / Workers entegrasyon sözleşmesi | Güvenlik / entegrasyon | Ürün planı §2, §3, §7, §10, §12 | mai01-workers-business-center-integration.md + kaynak denetim raporu | Entegrasyon sözleşmesi, kaynak BLOCKED | READY_FOR_HERMES | Yok |
 | BC-SaaS-P0-E | docs/tasks/business-center-saas-p0-e-internal-hermes-operating-model-task.md | İç Hermes işletim modeli | İç operasyon | P0-A, P0-C | mobi-ai-internal-hermes-operating-model.md + console spec | 5 rol, yönetim konsolu | READY_FOR_HERMES | Yok |
 | BC-SaaS-P0-F | docs/tasks/business-center-saas-p0-f-customer-relations-agent-contract-task.md | Müşteri İlişkileri Ajanı sözleşmesi | Müşteri operasyonu | P0-B, P0-C | 3 mimari belge | CRM sözleşmesi, hafıza sınırı, talep döngüsü | READY_FOR_HERMES | Yok |
