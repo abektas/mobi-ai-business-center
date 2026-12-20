@@ -6,7 +6,7 @@
 **Repo:** abektas/mobi-ai-business-center
 **Dal:** feature/business-center-saas-product-plan
 **Ana plan:** docs/architecture/business-center-saas-product-plan.md (§13.2, §14)
-**Bağımlılık:** P0, `business-center-saas-alignment-report.md`
+**Bağımlılık:** Ürün planı §2–§5, §9, §13–14 ve mevcut ADR/security belgeleri. P0 ana hizalama raporu referans girdisidir; P0 kapanışına bağımlı değildir.
 
 ## Amaç
 
@@ -31,7 +31,7 @@ Mobi AI Yönetim Konsolu ile müşteri çalışma alanının rol, veri ve erişi
 
 ## Bağımlilikler
 
-- P0 (mimari hizalama raporu)
+- Ürün planı §2–§5, §9, §13–14; `platform-architecture.md`; `security-threat-model.md`
 - `platform-architecture.md` §9 (Mobi AI operasyon alanı)
 - `security-threat-model.md` (tenant izolasyon, PDP)
 
