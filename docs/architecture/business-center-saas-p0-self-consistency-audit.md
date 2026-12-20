@@ -17,7 +17,7 @@
 | P0-D Workers provenance | BLOCKED / PARTIAL | Source was found on `work/mobi-ai-architecture-review` at `cf18a7984cb29931564ef8f7844d8b15af3ac02c`, not on main. Current HEAD CI evidence is not verified; integration is a proposal, not a live implementation. |
 | P1–P5 readiness | BLOCKED | Task files exist, but register implementation permission remains “Yok”. P1–P5 must not start before P0 closure and explicit human approval. |
 | Independent review | REQUIRED | No independent reviewer has reviewed this package. |
-| D-01 / D-01.1 | NOT TOUCHED IN THIS AUDIT | No D-01/D-01.1 task or source file was intentionally changed. A final tree comparison is still required before claiming branch-wide unchanged status. |
+| D-01 / D-01.1 | VERIFIED UNCHANGED AGAINST BASELINE | All 38 D-01/D-01.1-related paths in the current tree match baseline commit `10184e45d00e1a6001baec64f6aeae5b5c17dd47` by blob SHA; no additions, removals or content changes. |
 | Tenant Office visual concept | DRAFT / OPEN | Visual task is separate; further user reference images are pending. It does not block the non-visual P0 audit. |
 
 ## 2. P0 dependency and inventory corrections
@@ -112,6 +112,6 @@ MAI-01 remains the sole policy authority on the customer side. DENY and REQUIRE_
 
 1. Independent architecture/security review of P0 deliverables.
 2. Resolve G-01…G-08 with evidence or explicit human decisions.
-3. Verify D-01/D-01.1 file hashes against the agreed baseline before making a branch-wide unchanged claim.
+3. Independent reviewer should re-check D-01/D-01.1 baseline hashes as part of the review.
 4. Only after independent review and human approval, reclassify eligible P1–P5 tasks for execution.
 5. Keep Tenant Office visual design provisional until the user supplies the remaining reference images.
