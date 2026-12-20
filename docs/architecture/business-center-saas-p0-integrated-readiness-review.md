@@ -135,7 +135,7 @@ Dokümantasyon dosyalarını ilgili çalışma dalına commit / push etmek serbe
 Bu belgenin §2 tablosundaki önceki PASS ifadeleri, tasarım gereksinimlerinin dokümante edilmiş olmasını uygulama/kanıtlanmış kabul kriteriyle karıştırıyordu. Yukarıdaki durumlar bu nedenle PARTIAL veya DOCUMENT CHECK REPORTED olarak düzeltildi.
 
 Ek bulgular:
-- P0-D kaynak kanıtı belgeleri birbiriyle tutarsız: progress report, kaynak kodun `work/mobi-ai-architecture-review` dalında `cf18a7984cb29931564ef8f7844d8b15af3ac02c` commit'inde bulunduğunu söylüyor; `mai01-workers-source-provenance-audit.md` ise kaynak içeriğine erişilemediğini ve tüm kaynak/test/CI alanlarının BLOCKED olduğunu söylüyor. Tek bir kanıt zinciriyle uzlaştırılmadan P0-D kapanamaz.
+- P0-D kaynak kanıtı belgesine düzeltici ek not eklendi: kaynak kodu `work/mobi-ai-architecture-review` dalında `cf18a7984cb29931564ef8f7844d8b15af3ac02c` commit'inde bulundu. Önceki BLOCKED/UNKNOWN metni tarihsel erişim engelini anlatıyor. Main/release statüsü ve güncel HEAD CI kanıtı hâlâ eksik; bu nedenle P0-D kapanamaz.
 - P0-G kimlik modeli, ADR-002 müşteri OIDC birincil / yerel yedek yaklaşımını koruduğunu söylese de merkezi SaaS session broker tanımıyla ilişkiyi kesinleştirmiyor. Yetkili insan kararı ve ADR çözümü gerekiyor.
 - P0-F hafıza belgesindeki sabit iki yıllık saklama süreleri, veri sınıfı, sözleşme, hukuki yükümlülük ve minimizasyon gerekçesiyle doğrulanmış değil.
 - P1.3 ödeme verisi, P1.2 veri izolasyon tercihi, P4.3 destek erişim süresi, P5.2 RPO/RTO ve P5.3 saklama politikası öz denetim raporunda açık karar/gap olarak işaretli.
