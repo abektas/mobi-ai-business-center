@@ -6,7 +6,8 @@
 **Uygulama iskeleti:** `22ecf4e`  
 **Son uygulama düzeltmesi:** `042f48c`  
 **CI workflow taşıma commit'i:** `205991c`  
-**Önceki rapor düzeltmeleri:** `f9015b5`, `cdb12e1`
+**Önceki rapor düzeltmeleri:** `f9015b5`, `cdb12e1`  
+**Gitleaks / CI düzeltme commit'i:** `b7a9b77`
 **Kaynak görevi:** `docs/tasks/mai01-d01-1-final-review-remediation-task.md`
 **Yürütücü:** Hermes Agent (mobi-isci)
 
