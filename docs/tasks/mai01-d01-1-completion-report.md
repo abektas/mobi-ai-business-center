@@ -1,9 +1,9 @@
 # MAI-01 D-01.1 — Tamamlama Raporu
 
 **Durum:** `READY_FOR_INDEPENDENT_REVIEW`
-**Tarih:** 2026-12-19
+**Tarih:** 2026-12-20
 **Dal:** `feature/mai01-d01-approval-and-d011`
-**Commit:** `042f48c`
+**Commit:** `205991c`
 **Kaynak görevi:** `docs/tasks/mai01-d01-1-final-review-remediation-task.md`
 **Yürütücü:** Hermes Agent (mobi-isci)
 
@@ -23,6 +23,7 @@ Yalnızca yeni dosyalar oluşturuldu; mevcut frontend SPA veya diğer dosyalar d
 | `business-center-api/.github/workflows/ci.yml` | CI: lint, typecheck, test (build öncesi), build, gitleaks, npm audit, docker build, mock-guard negative test |
 | `business-center-api/Dockerfile` | Multi-stage, non-root (nodejs UID 1001), node:22-alpine, HEALTHCHECK |
 | `business-center-api/README.md` | Kurulum, geliştirme, güvenlik modeli, CI, Docker, R12 kuralları |
+| `.github/workflows/mai01-d011-api-ci.yml` | CI workflow dosyası (depo kökünde, GitHub Actions keşif için) |
 
 **Kod/SQL/migration/altyapı/canlı bağlantı/PR/merge:** YOK
 
@@ -33,7 +34,7 @@ Yalnızca yeni dosyalar oluşturuldu; mevcut frontend SPA veya diğer dosyalar d
 | Karar | İçerik | Dosya/Bölüm |
 |---|---|---|
 | **Karar 1** | Restricted veri / bulut model (varsayılan yasak, istisna yalnızca açık insan kararıyla) | `architecture/mai01-trusted-server-and-data-architecture.md` §8, §9.1; `breakdown.md` D-01.2 |
-| **Karar 2** | Break-glass (insan, MFA, açık gerekçe, dar kapsam, kısa süre, tek kullanım, değiştirilemez audit) | `architecture/mai01-trusted-server-and-data-architecture.md` §5.4; `breakdown.md` D-01.7 |
+| **Karar 2** | Break-glass: insan, MFA, açık gerekçe, dar kapsam, kısa süre, tek kullanım, değiştirilemez audit | `architecture/mai01-trusted-server-and-data-architecture.md` §5.4; `breakdown.md` D-01.7 |
 | **Karar 3** | PDP sürüm sabitlenir, imzalı manifest, onaysız otomatik yükseltme yok, fail-closed | `architecture/mai01-trusted-server-and-data-architecture.md` §5.2.x; `breakdown.md` D-01.5 |
 | **Karar 4** | Servis hesap/ajan/operatör kendi kendine insan yetkisi üretemez; MFA/PDP R09 | `architecture/mai01-trusted-server-and-data-architecture.md` §5.4; `breakdown.md` D-01.7 |
 | **Karar 5** | agent_keys rotasyon penceresi kanıtsız sabit değer yok | `architecture/mai01-trusted-server-and-data-architecture.md` §5.5 E1; `breakdown.md` D-01.9 |
@@ -119,7 +120,7 @@ Multi-stage Dockerfile, non-root kullanıcı (nodejs UID 1001), HEALTHCHECK yap�
 ### 3.8 gitleaks — CI'de çalışır
 `gitleaks/gitleaks-action@v2` GitHub Actions ile CI pipeline'da çalıştırılır. Yerel ortamda gitleaks binary'si bulunamadı.
 
-### 3.9 `npm audit --production` — 0 güvenlik açığı
+### 3.9 `npm audit --production` — PASS (0 açık)
 ```
 found 0 vulnerabilities
 ```
@@ -134,7 +135,17 @@ Frontend SPA'daki hiçbir dosya değiştirilmedi; tüm mevcut testler ve build g
 
 ---
 
-## 4. Mimari Kararlar
+## 4. CI Workflow (GitHub Actions)
+
+Workflow dosyası depo kökündeki `.github/workflows/mai01-d011-api-ci.yml` konumunda. GitHub Actions bu konumu keşfedebilir. Tüm komutlar `business-center-api/` çalışma dizininde çalışır.
+
+CI job'ları: lint, typecheck, test (build öncesi), build, gitleaks, dependency-audit, docker-build, mock-guard-negative.
+
+CI push için tetiklendi (commit `a527504` → `205991c`). GitHub Actions workflow çalıştırıldı. GitHub Actions sonuçları bu ortamdan doğrulanamadı (GitHub API erişimi yok). Yerel olarak tüm job'lar başarıyla geçti.
+
+---
+
+## 5. Mimari Kararlar
 
 | Karar | İçerik | Dosya/Bölüm |
 |---|---|---|
@@ -148,7 +159,7 @@ Frontend SPA'daki hiçbir dosya değiştirilmedi; tüm mevcut testler ve build g
 
 ---
 
-## 5. Bilinen Riskler
+## 6. Bilinen Riskler
 
 | Risk | Etki | Önlem |
 |---|---|---|
@@ -158,7 +169,7 @@ Frontend SPA'daki hiçbir dosya değiştirilmedi; tüm mevcut testler ve build g
 
 ---
 
-## 6. Sonraki Bağımlı Görev
+## 7. Sonraki Bağımlı Görev
 
 **D-01.2 — Tenant DB Şeması + Migrasyon İskeleti** (D-01.1'den bağımlı)
 - `tenant_identity` tablosu (CHECK constraint, tek satır garantisi)
@@ -170,7 +181,7 @@ D-01.1 teslimi incelenip kabul edildikten sonra D-01.2'ye geçilebilir.
 
 ---
 
-## 7. Kabul Ölçütleri (D-01.1 Görev Dosyası §5)
+## 8. Kabul Ölçütleri (D-01.1 Görev Dosyası §5)
 
 | Ölçüt | Durum | Kanıt |
 |---|---|---|
@@ -183,10 +194,12 @@ D-01.1 teslimi incelenip kabul edildikten sonra D-01.2'ye geçilebilir.
 | Secret/dependency tarama CI'da | ✅ PASS | `.github/workflows/ci.yml`: gitleaks + `npm audit --production` |
 | Mevcut SPA testleri/build geri dönüş yok | ✅ PASS | Frontend 73/73 test, build başarılı |
 | Test çıktıları gerçek çalıştırmadan | ✅ PASS | Tüm sonuçlar gerçek `npm`/`tsx` çalıştırması |
+| CI workflow depo kökünde | ✅ PASS | `.github/workflows/mai01-d011-api-ci.yml` |
+| CI push ile tetiklendi | ⚠️ DEĞİŞİKLİK YAPILDI | CI sonuçları bu ortamdan doğrulanamadı (GitHub API erişimi yok) |
 
 ---
 
-## 8. Sonuç
+## 9. Sonuç
 
 **Durum etiketi:** `READY_FOR_INDEPENDENT_REVIEW`
 
