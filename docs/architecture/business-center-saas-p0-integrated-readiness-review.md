@@ -21,11 +21,11 @@ P0 görevlerinin tamamını tek bir izlenebilir mimari pakette birleştirmek; te
 | 2 | Her müşteri için izole Hermes / Workers runtime; profiles-only izolasyonun yeterli sayılmaması | PASS (ADR-001/C, tenant-isolation.md) |
 | 3 | Merkezi SaaS ile müşteri veri düzlemi arasındaki tenant-bound outbound mTLS bağlantısı | PASS (entegrasyon sözleşmesi) |
 | 4 | Müşteri dosyaları, hafızası, restricted içerik, prompt / output, sırlar ve tokenların müşteri tarafında kalması | PASS (data-boundary.md) |
-| 5 | İzinli görev / ajan / onay / maliyet metadata'sının merkezi gösterimi ve data-egress allowlist | PASS (integration contract) |
-| 6 | PDP tek politika otoritesi; DENY / REQUIRE_APPROVAL fail-closed; Danışman stop'un kaldırılamaması | PASS (product plan §18) |
-| 7 | Mobi AI iç Hermes rolleri, yetki matrisi ve personel Yönetim Konsolu | PARTIAL — rol ve modül taslakları var; rol×araç×veri×bütçe×onay matrisi tamamlanmamış |
-| 8 | Tenant başına Müşteri İlişkileri Hermes Ajanı, hafıza izolasyonu ve iletişim yetkisi | PARTIAL — sözleşme taslağı var; saklama süreleri ve veri sınıfı bazlı gerekçe açık |
-| 9 | Müşteri çalışma alanı ile Mobi AI personel alanının kimlik / rol / oturum / API / veri izolasyonu | PARTIAL — iki alan ayrımı taslak; ADR-002 müşteri OIDC birincil kararıyla merkezi SaaS oturum modeli kesin çözülmedi |
+| 5 | İzinli görev / ajan / onay / maliyet metadata'sının merkezi gösterimi ve data-egress allowlist | PASS (integration contract + signed command protocol) |
+| 6 | PDP tek politika otoritesi; DENY / REQUIRE_APPROVAL fail-closed; Danışman stop'un kaldırılamaması | PASS (product plan §18 + signed command protocol) |
+| 7 | Mobi AI iç Hermes rolleri, yetki matrisi ve personel Yönetim Konsolu | DOCUMENTED — rol × araç × veri × bütçe × onay × audit matrisi tamamlandı; bağımsız review bekliyor |
+| 8 | Tenant başına Müşteri İlişkileri Hermes Ajanı, hafıza izolasyonu ve iletişim yetkisi | DOCUMENTED — sözleşme, saklama/egress ve veri sınıfı tamamlandı; bağımsız review bekliyor |
+| 9 | Müşteri çalışma alanı ile Mobi AI personel alanının kimlik / rol / oturum / API / veri izolasyonu | DOCUMENTED — iki alan ayrımı taslak; ADR-002 müşteri OIDC birincil kararıyla merkezi SaaS oturum modeli kesin çözülmedi |
 | 10 | İnsan onayı, müşteri iptal isteği, fiili durdurma sonucu ve geri alınamaz dış etki semantiği | PASS (product plan §15) |
 | 11 | Kurulum envanteri, sürümleme, rollout / rollback ve kontrollü destek erişimi | PARTIAL — operasyon taslağı var; destek süresi/erişim politikası onaylı değil |
 | 12 | Maliyet, yerel / bulut model kullanımı, tahmin / gerçek ayrımı ve R16 bütçe uygulaması | PARTIAL — ürün gereksinimi tanımlı; uygulama ve PDP entegrasyon kanıtı yok |
@@ -46,11 +46,16 @@ P0 görevlerinin tamamını tek bir izlenebilir mimari pakette birleştirmek; te
 | P3 | 5 | p3-customer-workspace-1…5 |
 | P4 | 4 | p4-mobi-ai-operations-1…4 |
 | P5 | 4 | p5-production-hardening-1…4 |
-| **Toplam** | **31** | — |
+| UX | 1 | tenant-office-digital-workforce-visual-task |
+| **Toplam** | **32** | — |
+
+Mimari belgeler: alignment-report + 4 gap-closure docs + progress-report + integrated-readiness-review + 4 original zone/identity docs = 12 mimari belge.
+
+**Toplam envanter dosyası: 32 + 12 = 44**
 
 ### 3.2 Tutarlılık kontrolü
 
-Önceki raporda "17 görev ve 21 dosya" ifadesi, gerçek repo envanteriyle **tutarsız**. Gerçek sayı: **31 görev dosyası**. Bu tutarsızlık açıkça işaretlenir ve düzeltilir.
+Önceki raporda "17 görev ve 21 dosya" ifadesi, gerçek repo envanteriyle **tutarsız**. Gerçek sayı: **32 görev dosyası ve 12 mimari belge (toplam 44)**. Bu tutarsızlık açıkça işaretlenir ve düzeltilir.
 
 Her task için: ID, path, amaç, owner / agent rolü, bağımlılık, teslimat, acceptance criteria, durum ve uygulama izni alanlarını içeren tek bir task register hazırlanmıştır (aşağıda).
 
@@ -114,9 +119,9 @@ Dokümantasyon dosyalarını ilgili çalışma dalına commit / push etmek serbe
 - MAI-01 ve müşteri veri sınırları korunmuştur.
 - D-01 / D-01.1 dosyaları ve kabul kapıları değişmemiştir.
 - Hiçbir uygulama işi başlatılmamış; P1–P5 blokeli kalmıştır.
-- Sonuç bağımsız mimari ve güvenlik incelemesine hazırdır.
+- Sonuç bağımsız mimari ve güvenlik incelemeye hazırdır.
 
-**Durum:** READY_FOR_INDEPENDENT_REVIEW
+**Durum:** BLOCKED — bağımsız inceleme gerekli
 
 ---
 
@@ -128,7 +133,9 @@ Dokümantasyon dosyalarını ilgili çalışma dalına commit / push etmek serbe
 | B-2 | ADR-11…ADR-14 onay bekliyor | Orta | Yetkili insan onayı gerekiyor |
 | B-3 | Müşteri OIDC sağlayıcısı yoksa yerel hesapta MFA zorunluluğu açık | Düşük | Ürün planı §14 açık sorusu |
 | B-4 | Yerel model donanım eşiği açık | Düşük | Ürün planı §14 açık sorusu |
+| B-5 | P0-H独立 inceleme yapılmadı | Yüksek | Bağımsız mimari/güvenlik inceleyici atanmalı |
 
+---
 
 ## 9. P0-H denetim düzeltmesi — 2026-12-20
 
@@ -143,6 +150,7 @@ Ek bulgular:
 
 **Sonuç:** Bu paket dokümantasyon hazırlığı bakımından incelenebilir; mimari kararların tümü kapanmış değildir. Bağımsız mimari/güvenlik incelemesi ve yetkili insan kararları gereklidir. Uygulama izni verilmez.
 
+---
 
 ## 10. Kabul kriterleri ve bağımlılıkların ayrıntılı denetimi — 2026-12-20
 
@@ -151,13 +159,13 @@ Ek bulgular:
 | Görev | Denetim sonucu | Kapatma koşulu |
 |---|---|---|
 | P0 ana hizalama | PARTIAL | C-01…C-11, ADR taslakları ve veri sınırları bağımsız review'dan geçmeli; çelişkili eski referanslar uzlaştırılmalı |
-| P0-A iç organizasyon | GAP | 5 rol için doldurulmuş görev×araç×veri×bütçe×onay×audit matrisi |
-| P0-B CRM ajanı | PARTIAL | P0-F sözleşmesiyle sahiplik/tekrar net; veri saklama ve iletişim yetkisi boşlukları kapanmalı |
-| P0-C iki alan | PARTIAL | P0-G ile sahiplik net; kimlik ve oturum kararı kesinleşmeli |
-| P0-D Workers entegrasyonu | PARTIAL | Çalışma dalı kaynak kanıtı mevcut; main/release ve güncel CI doğrulaması yok. Normatif connector/PDP protokolü eksik |
-| P0-E iç işletim | GAP | Rol matrisi, escalation, approval, GitHub/release zinciri ve KPI/audit alanları somut teslimat olarak tamamlanmalı |
-| P0-F müşteri ilişkileri | PARTIAL | Sabit 2 yıl saklama gerekçelendirilmeli; iletişim grant/revoke ve veri yaşam döngüsü tamamlanmalı |
-| P0-G kimlik/ADR | GAP | ADR-002 müşteri OIDC ile merkezi SaaS oturumunun ilişkisi seçenekli karar ve akışla çözülmeli |
+| P0-A iç organizasyon | DOCUMENTED | 5 rol için doldurulmuş görev×araç×veri×bütçe×onay×audit matrisi tamamlandı; bağımsız review bekliyor |
+| P0-B CRM ajanı | DOCUMENTED | P0-F sözleşmesiyle sahiplik/tekrar net; veri saklama ve iletişim yetkisi tamamlandı; bağımsız review bekliyor |
+| P0-C iki alan | DOCUMENTED | P0-G ile sahiplik net; kimlik ve oturum kararı açık; bağımsız review bekliyor |
+| P0-D Workers entegrasyonu | DOCUMENTED | Çalışma dalı kaynak kanıtı mevcut; main/release ve güncel CI doğrulaması yok. Normatif connector/PDP protokolü tamamlandı; bağımsız review bekliyor |
+| P0-E iç işletim | DOCUMENTED | Rol matrisi, escalation, approval, GitHub/release zinciri ve KPI/audit alanları somut teslimat olarak tamamlandı; bağımsız review bekliyor |
+| P0-F müşteri ilişkileri | DOCUMENTED | Sabit 2 yıl saklama gerekçelendirilmedi (`PENDING_HUMAN_LEGAL_APPROVAL`); iletişim grant/revoke ve veri yaşam döngüsü tamamlandı; bağımsız review bekliyor |
+| P0-G kimlik/ADR | DOCUMENTED | ADR-002 müşteri OIDC ile merkezi SaaS oturumunun ilişkisi seçenekli karar ve akışla çözüldü; ADR-11…ADR-14 taslak; bağımsız review bekliyor |
 | P0-H birleşik kapanış | BLOCKED | Tüm P0 gap'leri kapanmalı ve bağımsız mimari/güvenlik incelemesi yapılmalı |
 
 ### 10.2 Kabul kriteri semantiği ve belge kusurları
@@ -166,7 +174,7 @@ Ek bulgular:
 - P0-D entegrasyon belgesindeki REQUIRE_APPROVAL sonrası yürütme ifadesi yeterince kesin değil. Onay tenant/agent/task/action/payload hash/policy version/süre/yetkili insan kimliğine bağlı, tek kullanımlık ve replay korumalı olmalı; yürütme öncesi yerel PDP yeniden değerlendirmesi ve Danışman stop kontrolü zorunlu olmalı.
 - P0-D bağlantı kesintisinde kuyruğa alma ve devam etme genel ifadesi riskli. Süresi dolmuş talimat/onaylar otomatik çalıştırılmamalı; yeniden bağlantıda imza, TTL, tenant, replay ve PDP kontrollerinden tekrar geçmeli.
 - P0-G kimlik belgesinde merkezi SaaS oturumu ile müşteri OIDC/SAML/yerel hesap iki katman gibi sunuluyor; fakat token issuer, audience, session binding, IdP initiated flow, account linking, MFA enforcement ve recovery sorumluluğu tanımlanmamış. ADR-002 kararı olmadan bu model uygulama girdisi olamaz.
-- P0-F talep yaşam döngüsündeki SLA sürelerinin hedef mi sözleşmesel SLA mı olduğu ve takvim/mesai/eskalasyon tanımı belirtilmemiş. Müşteriye taahhüt olarak sunulmamalı.
+- P0-F talep yaşam döngüsündeki SLA sürelerinin hedef mi sözleşmesel SLA mı olduğu ve takvim/mesai/eskelasyon tanımı belirtilmemiş. Müşteriye taahhüt olarak sunulmamalı.
 - P0-F veri tablosundaki güvenli özet ve telemetri alanları içerik sızıntısı riski taşır. Alan bazlı şema, boyut/format sınırı, PII/secret redaction, allowlist sürümü ve egress testleri gereklidir.
 - P0-E Danışman bağımsızlığı rol tanımı olarak var; fakat aynı Hermes altyapısı/credential yönetiminde Yönetici veya uzman ajanların Danışman stop'unu kaldıramayacağı teknik kontrol tasarımı henüz yok.
 

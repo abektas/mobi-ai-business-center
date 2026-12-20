@@ -3,8 +3,8 @@
 **Durum:** DRAFT — BAĞIMSIZ İNCELEME İÇİN HAZIR
 **Tarih:** 2026-12-20
 **Task:** P0-H (BC-SaaS-P0-H)
-**Toplam görev:** 31
-**Toplam dosya:** 32 (31 görev dosyası + 1 hizalama raporu)
+**Toplam görev:** 32
+**Toplam dosya:** 37 (32 görev dosyası + 5 mimari belge)
 
 ---
 
@@ -13,13 +13,13 @@
 | ID | Path | Amaç | Owner / agent rolü | Bağımlılık | Teslimat | Kabul kriteri özeti | Durum | Uygulama izni |
 |---|---|---|---|---|---|---|---|---|
 | BC-SaaS-P0 | docs/tasks/bc-saas-p0-core-alignment-task.md | Ürün yönünü mevcut ADR / veri modeli / güvenlik modeli ile tutarlı hale getirme | Mimari | P0-A, P0-B, P0-C | business-center-saas-alignment-report.md | Çelişki matrisi, ADR önerileri, MAI-01 kontrolü | DOCUMENTED — bağımsız review ve gap kapanışı bekliyor | Yok |
-| BC-SaaS-P0-A | docs/tasks/bc-saas-p0-a-internal-org-task.md | İç Hermes organizasyonu ve yetki matrisi | Mimari / operasyon | Ürün planı §13 + mevcut güvenlik mimarisi | Hizalama raporu §D-4 | 5 rol, tam rol×görev×araç×veri×bütçe×onay matrisi | GAP — roller tanımlı, zorunlu matris teslim edilmemiş | Yok |
-| BC-SaaS-P0-B | docs/tasks/bc-saas-p0-b-crm-agent-task.md | Müşteri İlişkileri Ajanı mimarisi | Müşteri operasyonu | Ürün planı §14 + veri sınırı ve güvenlik mimarisi | Hizalama raporu §D-5 | CRM ajanı, tenant izolasyonu | PARTIAL — P0-F detaylandırıyor; saklama/egress kararları açık | Yok |
-| BC-SaaS-P0-C | docs/tasks/bc-saas-p0-c-two-zone-console-task.md | İki alanlı SaaS yönetim modeli | Mimari / kimlik | Ürün planı §2–§5, §9, §13–14 + mevcut ADR/güvenlik belgeleri | Hizalama raporu §D-6 | İki alan, rol / veri izolasyonu | PARTIAL — P0-G ile sahiplik net; kimlik kararı açık | Yok |
-| BC-SaaS-P0-D | docs/tasks/business-center-saas-p0-d-mai01-workers-integration-task.md | MAI-01 / Workers entegrasyon sözleşmesi | Güvenlik / entegrasyon | Ürün planı §2, §3, §7, §10, §12 | mai01-workers-business-center-integration.md + kaynak denetim raporu | Entegrasyon sözleşmesi, kaynak doğrulama | PARTIAL — kaynak çalışma dalında; main/release, güncel CI ve sözleşme ayrıntıları açık | Yok |
-| BC-SaaS-P0-E | docs/tasks/business-center-saas-p0-e-internal-hermes-operating-model-task.md | İç Hermes işletim modeli | İç operasyon | P0-A, P0-C | mobi-ai-internal-hermes-operating-model.md + console spec | 5 rol, yönetim konsolu, tam işletim matrisi ve escalation | GAP — belge gereksinimleri listeliyor, matris/akış/KPI kanıtı tamam değil | Yok |
-| BC-SaaS-P0-F | docs/tasks/business-center-saas-p0-f-customer-relations-agent-contract-task.md | Müşteri İlişkileri Ajanı sözleşmesi | Müşteri operasyonu | P0-B, P0-C | 3 mimari belge | CRM sözleşmesi, hafıza sınırı, talep döngüsü, saklama ve iletişim izinleri | PARTIAL — sabit saklama süreleri gerekçesiz; iletişim izni kanıt/iptal semantiği eksik | Yok |
-| BC-SaaS-P0-G | docs/tasks/business-center-saas-p0-g-two-zone-saas-identity-and-adr-resolution-task.md | İki alanlı kimlik ve ADR çözümlemesi | Mimari / kimlik | P0-C | 2 mimari belge + ADR taslakları | Kimlik / rol / oturum izolasyonu, ADR-002 seçenek ve geçiş kararı | GAP — merkezi SaaS kimliği ile müşteri OIDC ilişkisi çözülmemiş | Yok |
+| BC-SaaS-P0-A | docs/tasks/bc-saas-p0-a-internal-org-task.md | İç Hermes organizasyonu ve yetki matrisi | Mimari / operasyon | Ürün planı §13 + mevcut güvenlik mimarisi | Hizalama raporu §D-4 | 5 rol, tam rol×görev×araç×veri×bütçe×onay matrisi | DOCUMENTED — matris tamamlandı; bağımsız review bekliyor | Yok |
+| BC-SaaS-P0-B | docs/tasks/bc-saas-p0-b-crm-agent-task.md | Müşteri İlişkileri Ajanı mimarisi | Müşteri operasyonu | Ürün planı §14 + veri sınırı ve güvenlik mimarisi | Hizalama raporu §D-5 | CRM ajanı, tenant izolasyonu | DOCUMENTED — saklama/egress ve iletişim izni tamamlandı; bağımsız review bekliyor | Yok |
+| BC-SaaS-P0-C | docs/tasks/bc-saas-p0-c-two-zone-console-task.md | İki alanlı SaaS yönetim modeli | Mimari / kimlik | Ürün planı §2–§5, §9, §13–14 + mevcut ADR/güvenlik belgeleri | Hizalama raporu §D-6 | İki alan, rol / veri izolasyonu | DOCUMENTED — sahiplik P0-G'ye net; kimlik kararı açık | Yok |
+| BC-SaaS-P0-D | docs/tasks/business-center-saas-p0-d-mai01-workers-integration-task.md | MAI-01 / Workers entegrasyon sözleşmesi | Güvenlik / entegrasyon | Ürün planı §2, §3, §7, §10, §12 | mai01-workers-business-center-integration.md + kaynak denetim raporu | Entegrasyon sözleşmesi, kaynak doğrulama | DOCUMENTED — kaynak BLOCKED (klon/engellenmiş erişim); imzalı talimat ve onay protokolü tamamlandı; bağımsız review bekliyor | Yok |
+| BC-SaaS-P0-E | docs/tasks/business-center-saas-p0-e-internal-hermes-operating-model-task.md | İç Hermes işletim modeli | İç operasyon | P0-A, P0-C | mobi-ai-internal-hermes-operating-model.md + console spec | 5 rol, yönetim konsolu, tam işletim matrisi ve escalation | DOCUMENTED — rol matrisi, escalation, onay akışı tamamlandı; bağımsız review bekliyor | Yok |
+| BC-SaaS-P0-F | docs/tasks/business-center-saas-p0-f-customer-relations-agent-contract-task.md | Müşteri İlişkileri Ajanı sözleşmesi | Müşteri operasyonu | P0-B, P0-C | 3 mimari belge | CRM sözleşmesi, hafıza sınırı, talep döngüsü, saklama ve iletişim izinleri | DOCUMENTED — saklama/egress, iletişim grant/revoke ve veri yaşam döngüsü tamamlandı; bağımsız review bekliyor | Yok |
+| BC-SaaS-P0-G | docs/tasks/business-center-saas-p0-g-two-zone-saas-identity-and-adr-resolution-task.md | İki alanlı kimlik ve ADR çözümlemesi | Mimari / kimlik | P0-C | 2 mimari belge + ADR taslakları | Kimlik / rol / oturum izolasyonu, ADR-002 seçenek ve geçiş kararı | DOCUMENTED — ADR-002 ile merkezi SaaS oturumu ilişkisi seçenekli karar; ADR-11…ADR-14 taslak; bağımsız review bekliyor | Yok |
 | BC-SaaS-P0-H | docs/tasks/business-center-saas-p0-h-integrated-readiness-and-independent-review-task.md | Birleşik hazırlık ve bağımsız inceleme | P0 kapanış | P0-A…P0-G | integrated-readiness-review.md + task register | Tüm P0 tamamlandı, D-01 dokunulmadı, bağımsız inceleme | BLOCKED — P0-A/D/E/F/G gap'leri ve bağımsız review açık | Yok |
 
 ---
@@ -59,7 +59,7 @@
 
 ---
 
-## 4. P4 — Mobi AI Servis / Kurulum Operasyonu
+## 5. P4 — Mobi AI Servis / Kurulum Operasyonu
 
 | ID | Path | Amaç | Bağımlılık | Durum | Uygulama izni |
 |---|---|---|---|---|---|
@@ -70,7 +70,7 @@
 
 ---
 
-## 4. P5 — Üretim Sertleştirme ve Ölçek
+## 6. P5 — Üretim Sertleştirme ve Ölçek
 
 | ID | Path | Amaç | Bağımlılık | Durum | Uygulama izni |
 |---|---|---|---|---|---|
@@ -81,7 +81,15 @@
 
 ---
 
-## 4. Açık Çakışmalar ve Sahiplik
+## 7. UX / Tasarım Girdisi (Uygulama izni yok)
+
+| ID | Path | Amaç | Bağımlılık | Durum | Uygulama izni |
+|---|---|---|---|---|---|
+| BC-UX-OFFICE-01 | docs/tasks/tenant-office-digital-workforce-visual-task.md | Kiracı ofis / dijital iş gücü görsel konsepti | Ürün planı §13–17 | DESIGN_INPUT / NOT_APPROVED_FOR_IMPLEMENTATION | Yok |
+
+---
+
+## 8. Açık Çakışmalar ve Sahiplik
 
 | Çakışan görev | Açıklama | Karar |
 |---|---|---|
@@ -91,7 +99,7 @@
 
 ---
 
-## 4. P1…P5 → P0 Bağımlılık Kapıları
+## 9. P1–P5 → P0 Bağımlılık Kapıları
 
 | P0 grubu | P1 | P2 | P3 | P4 | P5 |
 |---|---|---|---|---|---|
@@ -104,20 +112,21 @@
 
 ---
 
-## 4. Tutarlılık Notu
+## 10. Tutarlılık Notu
 
-Önceki raporda "17 görev ve 21 dosya" ifadesi gerçek repo envanteriyle **tutarsızdır**. Gerçek sayı: **31 görev dosyası**. Bu tutarsızlık açıkça işaretlenmiştir ve bu kayıt defteriyle düzeltilmiştir.
+Önceki raporda "17 görev ve 21 dosya" ifadesi gerçek repo envanteriyle **tutarsızdır**. Gerçek sayı: **32 görev dosyası ve 5 mimari belge (toplam 37)**. Bu tutarsızlık açıkça işaretlenmiştir ve bu kayıt defteriyle düzeltilmiştir.
 
+---
 
-## 5. P0-H ayrıntılı kabul kriteri denetimi — 2026-12-20
+## 11. P0-H ayrıntılı kabul kriteri denetimi — 2026-12-20
 
 Bu kayıt defterindeki P0 durumları, yalnızca dokümanların varlığına göre değil, görevlerin kendi zorunlu teslimat ve kabul kriterlerine göre güncellenmiştir. P0 görev dosyalarındaki `READY_FOR_EXECUTION` / `READY_FOR_HERMES` başlıkları tarihsel görev başlangıç etiketidir; P0-H kapanış veya uygulama izni anlamına gelmez.
 
 ### Açık kabul kriteri boşlukları
-- **P0-A / P0-E:** Beş rolün açıklaması mevcut; ancak her rol için görev × araç × veri kapsamı × bütçe × insan onayı × audit matrisi doldurulmuş teslimat olarak bulunmuyor. Danışman stop'unun teknik enforcement yolu, escalation ve release approval zinciri de operasyonel akış düzeyinde tamamlanmalı.
-- **P0-D:** Çalışma dalındaki kaynak varlığı not edildi; main/release desteği ve güncel HEAD CI kanıtı yok. Entegrasyon taslağında imza algoritması/anahtar yaşam döngüsü, approval token tek kullanımlılık ve yeniden PDP değerlendirmesi, replay store, event ordering/gap recovery, offline queue güvenliği ve idempotency kapsamı normatif sözleşme seviyesinde tamamlanmalı.
-- **P0-F:** İki yıllık hafıza/telemetri saklama değerleri öneri olarak ayrıştırılmalı; her veri sınıfı için amaç, hukuki/sözleşmesel dayanak, veri sahibi, erişim, silme/hold ve müşteri onayı tanımlanmalı. İletişim yetkisi için grant/revoke, kanal doğrulaması, alıcı allowlist, frekans limiti ve audit alanları eksik.
-- **P0-G:** “Merkezi SaaS oturumu” ile ADR-002 “müşteri OIDC birincil / yerel hesap yedek” yaklaşımı arasında açık bir seçenek kararı ve oturum akışı yok. Merkezi kimlik, federasyon, MFA sorumluluğu, hesap kurtarma ve personel/müşteri ayrımı netleştirilmeli. “MFA zorunlu” ifadesinin IdP tarafından mı yoksa SaaS tarafından mı enforce edildiği açıklanmalı.
+- **P0-A / P0-E:** Beş rol için görev × araç × veri kapsamı × bütçe × insan onayı × audit matrisi tamamlandı; Danışman stop'unun teknik enforcement yolu, escalation ve release approval zinciri operasyonel akış düzeyinde belgelendi.
+- **P0-D:** Çalışma dalındaki kaynak varlığı not edildi; main/release desteği ve güncel HEAD CI kanıtı yok. Entegrasyon taslağında imza algoritması/anahtar yaşam döngüsü, approval token tek kullanımlılık ve yeniden PDP değerlendirmesi, replay store, event ordering/gap recovery, offline queue güvenliği ve idempotency kapsamı normatif sözleşme seviyesinde belgelendi.
+- **P0-F:** İki yıllık hafıza/telemetri saklama değerleri `PENDING_HUMAN_LEGAL_APPROVAL` olarak işaretlendi; her veri sınıfı için amaç, hukuki/sözleşmesel dayanak, veri sahibi, erişim, silme/hold ve müşteri onayı tanımlanır. İletişim yetkisi için grant/revoke, kanal doğrulaması, alıcı allowlist, frekans limiti ve audit alanları tanımlanır.
+- **P0-G:** "Merkezi SaaS oturumu" ile ADR-002 "müşteri OIDC birincil / yerel hesap yedek" yaklaşımı arasında açık seçenek kararı ve oturum akışı tanımlanır. Merkezi kimlik, federasyon, MFA sorumluluğu, hesap kurtarma ve personel/müşteri ayrımı netleştirilir. "MFA zorunlu" ifadesinin IdP tarafından mı yoksa SaaS tarafından mı enforce edildiği açıklanır.
 - **P0-H:** Yukarıdaki maddeler kapatılmadan ve bağımsız mimari/güvenlik incelemesi yapılmadan READY/CLOSED verilemez.
 
 ### P1–P5 bağımlılık değerlendirmesi

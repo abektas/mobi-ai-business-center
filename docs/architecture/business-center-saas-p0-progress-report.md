@@ -1,15 +1,25 @@
 # Business Center SaaS — P0 İlerleme ve Kanıt Raporu
 
-**Durum:** SELF_REVIEW_COMPLETE — INDEPENDENT_REVIEW_REQUIRED  
-**Tarih:** 2026-12-20  
-**Dal:** `feature/business-center-saas-product-plan`  
-**Kapsam:** P0-D kaynak incelemesi ve P0-E/F/G dokümantasyon taslakları.
+**Durum:** SELF_REVIEW_COMPLETE — INDEPENDENT_REVIEW_REQUIRED
+**Tarih:** 2026-12-20
+**Dal:** `feature/business-center-saas-product-plan`
+**Kapsam:** P0-D kaynak incelemesi, P0-E/F/G dokümantasyon taslakları, P0 gap-closure dokümantasyonu (P0-A…P0-D).
+
+---
 
 ## 1. Özet
 
 P0-D için Workers deposu hafif GitHub incelemesiyle açıldı. Önceki clone timeout engeli aşıldı. Python politika motoru ve test kaynakları bulundu; ancak kaynak kod main dalında değil, `work/mobi-ai-architecture-review` dalında. Bu nedenle kaynak varlığı doğrulanmış, main/release statüsü ve güncel HEAD CI sonucu doğrulanmamıştır.
 
 P0-E, P0-F ve P0-G için istenen mimari teslimatların ilk taslakları Business Center deposunda oluşturuldu. Bunlar uygulama kodu değil; ürün, yetki, veri sınırı, kimlik ve işletim sözleşmesi dokümanlarıdır.
+
+P0 gap-closure görevi sonucunda dört yeni mimari belge eklendi:
+- `mobi-ai-internal-hermes-permission-and-operating-matrix.md` (P0-A + P0-E)
+- `customer-data-retention-and-communication-permissions.md` (P0-F)
+- `business-center-identity-options-and-adr-resolution.md` (P0-G)
+- `mai01-workers-signed-command-and-approval-protocol.md` (P0-D)
+
+Görev kayıt defteri ve P0 ilerleme raporu güncellenmiştir; P0-H entegre hazırlık raporuna açık kararlar, bağımlılıklar ve bağımsız inceleme gereği eklenmiştir.
 
 ## 2. P0-D — MAI-01 / Workers
 
@@ -28,6 +38,7 @@ P0-E, P0-F ve P0-G için istenen mimari teslimatların ilk taslakları Business 
 Teslimatlar:
 - `mai01-workers-source-provenance-audit.md`
 - `mai01-workers-business-center-integration.md`
+- `mai01-workers-signed-command-and-approval-protocol.md` (yeni, P0-D gap-closure)
 
 Entegrasyon sözleşmesi PROPOSAL'dır. Canlı API/mTLS/komut imzası/olay teslimatı entegrasyonu kanıtlanmış değildir.
 
@@ -36,8 +47,9 @@ Entegrasyon sözleşmesi PROPOSAL'dır. Canlı API/mTLS/komut imzası/olay tesli
 Taslak teslimatlar:
 - `mobi-ai-internal-hermes-operating-model.md`
 - `mobi-ai-management-console-spec.md`
+- `mobi-ai-internal-hermes-permission-and-operating-matrix.md` (yeni, P0-A + P0-E gap-closure)
 
-Beş iç rol, görev ve onay akışı, hafıza/kimlik/sır ayrımı, Danışman stop sınırı, personel konsolu modülleri ve erişim sınırları tanımlandı.
+Beş iç rol, görev ve onay akışı, hafıza/kimlik/sır ayrımı, Danışman stop sınırı, personel konsolu modülleri ve erişim sınırları tanımlandı. Rol × araç × veri × bütçe × onay × audit matrisi belgelendi.
 
 ## 4. P0-F — Müşteri İlişkileri Ajanı
 
@@ -45,14 +57,16 @@ Taslak teslimatlar:
 - `customer-relations-agent-contract.md`
 - `customer-relations-memory-and-data-boundary.md`
 - `customer-request-lifecycle.md`
+- `customer-data-retention-and-communication-permissions.md` (yeni, P0-F gap-closure)
 
-Tenant başına ayrı identity/memory, müşteri iletişim izin matrisi, teknik değişiklik yasağı, talep yaşam döngüsü, veri sınıflandırma ve offboarding ilkeleri tanımlandı.
+Tenant başına ayrı identity/memory, müşteri iletişim izin matrisi, teknik değişiklik yasağı, talep yaşam döngüsü, veri sınıflandırma ve offboarding ilkeleri tanımlandı. Saklama süreleri `PENDING_HUMAN_LEGAL_APPROVAL` olarak işaretlendi.
 
 ## 5. P0-G — İki alan ve kimlik
 
 Taslak teslimatlar:
 - `business-center-two-zone-access-model.md`
 - `business-center-identity-and-session-model.md`
+- `business-center-identity-options-and-adr-resolution.md` (yeni, P0-G gap-closure)
 
 Müşteri alanı ve Mobi AI personel konsolu ayrı kimlik/rol/oturum/API scope'larıyla tanımlandı. ADR-002 müşteri OIDC birincil kararını sessizce kaldıran bir tasarım yapılmadı; merkezi session broker + müşteri IdP federasyonu seçenekli öneri olarak bırakıldı. ADR-11…ADR-14 kabul edilmiş karar sayılmıyor.
 
@@ -73,12 +87,11 @@ Bu teslimatlar mimari taslaklardır; bağımsız inceleme ve yetkili insan karar
 
 Bu raporda test çalıştırıldığı iddia edilmemektedir. GitHub Actions'taki önceki başarılı run yeni HEAD'e mal edilmemiştir.
 
-
 ## 8. P0-H öz tutarlılık denetimi — 2026-12-20
 
 `business-center-saas-p0-self-consistency-audit.md` oluşturuldu. Bu çalışma bağımsız inceleme değildir; P0-H için öz tutarlılık ve görev envanteri denetimidir.
 
-- Git tree envanteri: P0 9 + P1 5 + P2 4 + P3 5 + P4 4 + P5 4 = 31 görev dosyası; hizalama raporuyla toplam 32 envanter dosyası.
+- Git tree envanteri: P0 9 + P1 5 + P2 4 + P3 5 + P4 4 + P5 4 + UX 1 = 32 görev dosyası; 4 yeni mimari belge + hizalama raporu = 5 mimari belge; toplam 37 envanter dosyası.
 - P0 / P0-A/B/C görev bağımlılığı döngüsü giderildi.
 - P1.1 PDP sahiplik ifadesi, P3.4 Danışman stop reversal semantiği ve P5.1 S-01…S-14 kapsamı düzeltildi.
 - P0-D Workers kaynak/CI ve canlı entegrasyon kanıtı hâlâ kısmi/beklemede.
@@ -87,7 +100,6 @@ Bu raporda test çalıştırıldığı iddia edilmemektedir. GitHub Actions'taki
 - D-01/D-01.1 korunan 38 dosya yolu, baseline commit `10184e45d00e1a6001baec64f6aeae5b5c17dd47` ile blob SHA bazında karşılaştırıldı; tümü eşleşti.
 
 **Sonuç:** P0-H tamamlanmış veya bağımsız incelemeye onaylanmış sayılmaz. Bağımsız mimari/güvenlik incelemesi ve açık gap'lerin çözümü gereklidir.
-
 
 ## 9. P0-H çapraz belge denetimi — 2026-12-20
 
@@ -103,3 +115,12 @@ Birleşik inceleme raporunda önceki PASS işaretlerinin bir kısmı yalnızca t
 8. **Task status:** P1–P5 dosyalarındaki READY_FOR_EXECUTION metni uygulama yetkisi doğurmaz. Task register'daki PLANNED_BLOCKED... durumu ve açık insan onayı kapısı geçerlidir.
 
 Bu rapor kendi kendine yapılan çapraz belge kontrolüdür; bağımsız inceleme değildir. P0-H kapanış onayı verilmemiştir.
+
+## 10. Yeni teslimatlar (P0 gap-closure)
+
+| # | Dosya | Paket | Durum |
+|---|---|---|---|
+| 1 | `docs/architecture/mobi-ai-internal-hermes-permission-and-operating-matrix.md` | P0-A + P0-E | DRAFT — NOT APPROVED FOR IMPLEMENTATION |
+| 2 | `docs/architecture/customer-data-retention-and-communication-permissions.md` | P0-F | DRAFT — NOT APPROVED FOR IMPLEMENTATION |
+| 3 | `docs/architecture/business-center-identity-options-and-adr-resolution.md` | P0-G | DRAFT — NOT APPROVED FOR IMPLEMENTATION |
+| 4 | `docs/architecture/mai01-workers-signed-command-and-approval-protocol.md` | P0-D | DRAFT — NOT APPROVED FOR IMPLEMENTATION |
