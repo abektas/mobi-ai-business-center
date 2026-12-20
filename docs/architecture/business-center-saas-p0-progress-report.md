@@ -84,6 +84,6 @@ Bu raporda test çalıştırıldığı iddia edilmemektedir. GitHub Actions'taki
 - P0-D Workers kaynak/CI ve canlı entegrasyon kanıtı hâlâ kısmi/beklemede.
 - P1–P5 için task register'daki 22 satır `PLANNED_BLOCKED_BY_P0_AND_HUMAN_APPROVAL` olarak güncellendi; uygulama izni yok. Görev dosyalarındaki eski READY_FOR_EXECUTION başlıkları yetki olarak yorumlanamaz.
 - Açık gap'ler: ödeme kartı verisi sınırı, DB izolasyon tercihi, 4 saat destek erişimi varsayımı, RPO/RTO hedefleri, veri saklama süreleri ve bağımsız inceleme.
-- D-01/D-01.1 korunan 34 dosya yolu, baseline commit `10184e45d00e1a6001baec64f6aeae5b5c17dd47` ile blob SHA bazında karşılaştırıldı; tümü eşleşti.
+- D-01/D-01.1 korunan 38 dosya yolu, baseline commit `10184e45d00e1a6001baec64f6aeae5b5c17dd47` ile blob SHA bazında karşılaştırıldı; tümü eşleşti.
 
 **Sonuç:** P0-H tamamlanmış veya bağımsız incelemeye onaylanmış sayılmaz. Bağımsız mimari/güvenlik incelemesi ve açık gap'lerin çözümü gereklidir.
