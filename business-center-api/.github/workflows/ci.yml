@@ -1,0 +1,121 @@
+name: CI
+
+on:
+  push:
+    branches: [feature/mai01-d01-approval-and-d011, feature/mai01-main-project-critical-path]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - working-directory: business-center-api
+        run: npm ci
+      - working-directory: business-center-api
+        run: npm run lint
+
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - working-directory: business-center-api
+        run: npm ci
+      - working-directory: business-center-api
+        run: npm run typecheck
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - working-directory: business-center-api
+        run: npm ci
+      - working-directory: business-center-api
+        run: npm test
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - working-directory: business-center-api
+        run: npm ci
+      - working-directory: business-center-api
+        run: npm run build
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: step-security/harden-runner@v2
+        with:
+          egress-policy: block
+          allowed-endpoints: >-
+            api.github.com:443
+            github.com:443
+      - uses: step-security/harden-runner@v2
+        with:
+          egress-policy: block
+      - name: Run gitleaks secret scan
+        uses: gitleaks/gitleaks-action@v2
+        with:
+          args: '--source=. --no-banner --no-log --verbose'
+
+  dependency-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - working-directory: business-center-api
+        run: npm ci
+      - working-directory: business-center-api
+        run: npm audit --production
+
+  docker-build:
+    runs-on: ubuntu-latest
+    needs: [lint, typecheck, test, build]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production Docker image
+        run: docker build -t business-center-api:prod -f business-center-api/Dockerfile business-center-api
+
+  mock-guard-negative:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - working-directory: business-center-api
+        run: npm ci
+      - working-directory: business-center-api
+        run: npm run build
+      - name: Negative test — production + MOCK_PDP=true must fail to start
+        working-directory: business-center-api
+        run: |
+          if NODE_ENV=production MOCK_PDP=true node dist/index.js; then
+            echo "ERROR: production + MOCK_PDP=true did not fail as expected" >&2
+            exit 1
+          else
+            echo "OK: production + MOCK_PDP=true correctly failed to start"
+          fi
