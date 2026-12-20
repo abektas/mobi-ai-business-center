@@ -84,6 +84,7 @@ Toplam: ~42 gün (tek kişi), paralelleştirilebilir kısımlar ile ~28 güne in
 - Bağlantı havuzu (pool) tenant başına ayrı; cross-tenant connection reuse **yok**
 - Background job tenant ID zorunlu argüman; yanlış tenant DB'sine bağlanma imkansız
 - Admin/support erişimi: tenant-specific DB credential + MFA + audit; tenant enumeration engellenir (404)
+- **Karar 1 (Restricted veri / bulut model):** `restricted` sınıfındaki sözleşme, fiyat, müşteri kaydı, e-posta, şirket hafızası, prompt ve çıktılar müşteri ortamından çıkmaz. Yalnızca müşteri ortamında çalışan yerel model kullanılabilir. Bulut modele aktarım varsayılan olarak yasaktır; istisna ancak ayrı, açık insan kararı ve veri sınıflandırma/politika revizyonuyla mümkündür.
 
 **Negatif Testler (R12-2):**
 ```sql
@@ -266,6 +267,7 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
 - **R11-1:** JCS test — bilimsel gösterim reddediliyorsa → FAIL
 
 **Geri Dönüş:** `PdpClient` interface'i; PDP mock/config geçişi production'da **yasak**. `MOCK_PDP` / `SIMULATION_MODE` / `VAULT_DEV_MODE` production ortamında **hiçbir koşulda etkinleştirilemez**; `NODE_ENV=production` bu değişkenler varsa startup FAIL. Gerçek PDP erişilemezse sistem DEGRADED_MODE (503) kalır, mock'a geçiş yok.
+- **Karar 3 (PDP sürüm stratejisi):** Her tenant için PDP sürümü sabitlenir (pinned); sürüm değişikliği yalnızca açık insan onayıyla yapılabilir. PDP sürümü ve politika sürümü imzalı manifest ile birlikte dağıtılır; API istemcisi manifesti doğrular. PDP sürümü uyuşmazlığı, imza/manifest doğrulama hatası veya desteklenmeyen sürümde işlem **fail-closed DENY** edilir. Sürüm yükseltmesi kontrollü ve denetlenebilir olur; her yükseltme audit kaydına alınır. Rotasyon penceresi ve sürüm geçmişi saklama süresi operasyonel parametre olarak bırakılır (D-04/operasyon aşamasında netleştirilir).
 
 ---
 
@@ -342,7 +344,7 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
   - PDP `allow` → `advisor_stop.active=false`, `advisor_stop_audit` INSERT (`action='release'`, `human_authority_id`, `approval_reference`)
   - **Owner/agent/servis hesabı/owner etiketi tek başına KALDIARAMAZ** — `human_authority` yoksa 403 `NOT_AUTHORIZED`
   - İnsan onayı belirli stop olayına bağlanır (`stop_id`); kapsam genişletilemez, tekrar kullanılamaz (`approval_reference` nonce), süre sınırlı (`valid_until`)
-  - **Break-glass:** `break_glass_authority` kaydı varsa (sadece `advisor_stop.release`, 4h TTL, `owner`+`auditor` onaylı, audit trail) → yeni istisna icat edilmez
+  - **Break-glass:** `break_glass_authority` kaydı varsa (sadece `advisor_stop.release`, 4h TTL, `owner`+`auditor` onaylı, audit trail) → yeni istisna icat edilmez. **Karar 2 (Break-glass):** Kullanımı şu kısıtlamalara tabidir: **yalnızca önceden yetkilendirilmiş insan tarafından**, **MFA**, **açık gerekçe**, **dar kapsam**, **kısa süre**, **tek kullanımlık / tekrar kullanılamaz yetki** ve **değiştirilemez audit kaydı** ile. Yönetici veya ajan tek başına break-glass yetkisi veremez. Break-glass kaydı PDP R09 doğrulamasından geçmelidir.
   - Kararsızlık/doğrulama hatasında stop **DEVAM EDER**: `human_authority` yoksa, MFA başarısızsa, PDP `deny` → `active=true` kalır
 - Her mutasyon (`POST /api/tasks`, `POST /api/tasks/:id/cancel`, `POST /api/approvals/:id/vote`) middleware'de:
   - `advisor_stop.active=true` için tenant → 403 `ADVISOR_STOP_ACTIVE` + PDP `deny` (R09)
@@ -378,6 +380,7 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
 | 9 | `human_authority` `revoked=true` | 403 `AUTHORITY_REVOKED` |
 
 **Geri Dönüş:** Sadece 2 endpoint + middleware kontrolü; `human_authorities` / `break_glass_authority` tabloları migration `DOWN` ile **kaldırılamaz (NO ROLLBACK — FAIL-CLOSED)**. PDP R09 mock ile test (CI/staging sadece; production'da mock guard fail).
+- **Karar 4 (human_authorities / MFA):** Servis hesabı, ajan (Yönetici dahil) veya platform operatörü kendi kendine insan yetkisi üretemez. `human_authority` kaydı yalnızca önceden yetkilendirilmiş insan tarafından oluşturulabilir, MFA doğrulaması gerektirir ve PDP R09 ile onaylanmalıdır.
 
 ---
 
@@ -460,6 +463,7 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
 - **R11-3:** `NODE_ENV=production VAULT_DEV_MODE=true` → startup FAIL
 
 **Geri Dönüş:** Vault yokken uygulama başlatılmaz (startup FAIL `VAULT_UNAVAILABLE`); production'da Vault zorunlu. `process.env` fallback **yoktur** (sadece dev ortamında çalıştırılabilir, production'da yasaktır). `VAULT_DEV_MODE` production'da bypass edilemez.
+- **Karar 5 (agent_keys):** Rotasyon penceresi ve süresi operasyonel parametre olarak bırakılır; bu görevde kanıtsız sabit saat/gün değeri uydurulmayacaktır. Gerekiyorsa parametre kararı açık bırakılacaktır.
 
 ---
 
@@ -570,6 +574,7 @@ SELECT * FROM tasks; -- sadece tenant A verisi döner
 - `backup.sh` → restore testi (`restore.sh`) veri kaybı yok
 - `update.sh` → sıfır downtime (rolling), healthcheck geçiyor
 - TLS sertifikası otomatik yenileniyor (Let's Encrypt + certbot container)
+- **Karar 7 (Merkezî-tenant iletişimi):** Tenant ortamından başlatılan outbound mTLS tabanlı, tenant kimliğine bağlı, dar kapsamlı ve denetlenebilir komut/yanıt kanalı. Merkezî kontrol düzlemi tenant DB'ye doğrudan bağlanmaz, tenant DB credential'ı edinmez ve keyfî uzaktan komut çalıştıramaz.
 
 **Negatif Testler:**
 - Yanlış `.env` (eksik secret) → install scripti FAIL + açıklayıcı hata

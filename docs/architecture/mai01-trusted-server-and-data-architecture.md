@@ -512,6 +512,16 @@ Payload (karar):
 
 Imza: `EdDSA(pdp-key-2026-12, base64url(header) || "." || base64url(payload))` → `base64url(signature)`
 
+### 5.2.x PDP Sürüm Stratesi (Karar 3)
+
+> **Karar 3:** PDP sürüm stratejisi — Tenant başına sürüm sabitlenir ve imzalı sürüm/politikası manifesti doğrulanır. Onaysız otomatik sürüm yükseltmesi yoktur. Uyumsuzluk, imza/manifest doğrulama hatası veya desteklenmeyen sürümde fail-closed; yükseltme kontrollü ve denetlenebilir olur.
+
+- Her tenant için PDP sürümü sabitlenir (pinned); sürüm değişikliği yalnızca açık insan onayıyla yapılabilir
+- PDP sürümü ve politika sürümü imzalı manifest ile birlikte dağıtılır; API istemcisi manifesti doğrular
+- PDP sürümü uyuşmazlığı, imza/manifest doğrulama hatası veya desteklenmeyen sürümde işlem **fail-closed DENY** edilir
+- Sürüm yükseltmesi kontrollü ve denetlenebilir olur; her yükseltme audit kaydına alınır
+- Rotasyon penceresi ve sürüm geçmişi saklama süresi operasyonel parametre olarak bırakılır (D-04/operasyon aşamasında netleştirilir)
+
 ### 5.3 Onay Mekanizması (GÜV-03 kapatma)
 
 - Onay talebi `approval_requests` tablosunda: `action_id`, `scope` (resource[], amount_usd?, valid_until), `requested_by` (actor_id), `max_amount_usd`
@@ -543,14 +553,11 @@ Imza: `EdDSA(pdp-key-2026-12, base64url(header) || "." || base64url(payload))` �
    - PDP `allow` → `advisor_stop.active=false`, `advisor_stop_audit` INSERT (`action='release'`, `human_authority_id`, `approval_reference`)
 
 3. **Owner/agent/servis hesabı/owner etiketi tek başına KALDIARAMAZ** — `human_authority` kaydı olmadan 403 `NOT_AUTHORIZED`
-
-4. **İnsan onayı belirli stop olayına bağlanır** (`stop_id`); kapsam genişletilemez, tekrar kullanılamaz (`approval_reference` nonce), süre sınırlı (`valid_until`)
-
-5. **Danışman bağımsız stop yetkisi korunur:** Yönetici (agent) `apply` yapamaz (manifest capability `advisor_stop_apply: false`); Danışman `apply` yapabilir
-
-6. **Kararsızlık/doğrulama hatasında stop DEVAM EDER:** `human_authority` bulunamazsa, MFA başarısızsa, PDP `deny` verirse → `active=true` kalır
-
-7. **Break-glass:** Önceden onaylanmış dar kapsamlı `break_glass_authority` kaydı varsa (sadece `advisor_stop.release`, 4 saat TTL, `owner`+`auditor` onaylı, audit trail) → yeni istisna icat edilmez
+4. **Servis hesabı, ajan (Yönetici dahil) veya platform operatörü kendi kendine insan yetkisi üretemez** — `human_authority` kaydı yalnızca önceden yetkilendirilmiş insan tarafından oluşturulabilir, MFA doğrulaması gerektirir ve PDP R09 ile onaylanmalıdır
+5. **İnsan onayı belirli stop olayına bağlanır** (`stop_id`); kapsam genişletilemez, tekrar kullanılamaz (`approval_reference` nonce), süre sınırlı (`valid_until`)
+6. **Danışman bağımsız stop yetkisi korunur:** Yönetici (agent) `apply` yapamaz (manifest capability `advisor_stop_apply: false`); Danışman `apply` yapabilir
+7. **Kararsızlık/doğrulama hatasında stop DEVAM EDER:** `human_authority` bulunamazsa, MFA başarısızsa, PDP `deny` verirse → `active=true` kalır
+8. **Break-glass:** Önceden onaylanmış dar kapsamlı `break_glass_authority` kaydı varsa (sadece `advisor_stop.release`, 4 saat TTL, `owner`+`auditor` onaylı, audit trail) → yeni istisna icat edilmez. Break-glass kullanımı şu kısıtlamalara tabidir: **yalnızca önceden yetkilendirilmiş insan tarafından**, **MFA**, **açık gerekçe**, **dar kapsam**, **kısa süre**, **tek kullanımlık / tekrar kullanılamaz yetki** ve **değiştirilemez audit kaydı** ile. Yönetici veya ajan tek başına break-glass yetkisi veremez. Break-glass kaydı PDP R09 doğrulamasından geçmelidir.
 
 **Negatif test senaryoları (R9-2, R9-5):**
 | # | Senaryo | Beklenen |
@@ -596,7 +603,7 @@ CREATE INDEX ON agent_keys (tenant_id, agent_id, revoked);
 - Private key **hiçbir merkezi/tenant DB tablosunda** plaintext veya şifreli uygulama kolonu olarak **saklanmaz**. `private_key` sütunu/tablo alanı veya DB saklama talimatı belgelerin hiçbir yerinde **kalmamalı**.
 - Olay imzalama: ajan kendi runtime'ındaki private key ile JWS imzalar
 - API doğrulama: `agent_keys.public_key` ile; `tenant_id` + `agent_id` + `event_type` ∈ `allowed_event_types` + `valid_from ≤ now < valid_until` + `revoked=false`
-- Anahtar rotasyonu: yeni key insert (yeni `key_id`), eskisi `revoked=true` (geçiş penceresi 24h — R5-5.6 gerekçelendirilmişse öneri; operasyonel maliyet ve güvenlik kazanımı belirtilmelidir; otomatik uygulanmış karar gibi sunulmaz)
+- Anahtar rotasyonu: yeni key insert (yeni `key_id`), eskisi `revoked=true` (geçiş penceresi 24h — R5-5.6 gerekçelendirilmişse öneri; operasyonel maliyet ve güvenlik kazanımı belirtilmelidir; otomatik uygulanmış karar gibi sunulmaz). **Rotasyon penceresi ve süresi operasyonel parametre olarak bırakılır; bu görevde kanıtsız sabit saat/gün değeri uydurulmayacaktır. Gerekiyorsa parametre kararı açık bırakılacaktır.**
 - Bilinmeyen/iptal edilmiş anahtarda fail-closed DENY
 
 **Olay İmza Doğrulaması (güncellenmiş):**
@@ -783,6 +790,8 @@ CREATE INDEX ON audit_log (tenant_id, seq);
 - Merkezi telemetri **allowlist** (data-boundary.md §3 tablo): her alan amaç/saklama/erişim/onay tanımlandı; serbest metin, dosya içeriği, kişisel veri, ticari sır **varsayılan reddedilir**
 - Bulut modeline veri aktarımı: müşteri açık politikası/izni (`approval_record` referansı) olmadan **kapalı** (model policy R16)
 - Mimari şema diyagramı: kontrol düzlemi ↔ veri düzlemi veri akışları görünür (sadece telemetry API: `/health`, `/version`, `/license-status`)
+
+**Karar 1 (Restricted veri / bulut model):** `restricted` sınıfındaki sözleşme, fiyat, müşteri kaydı, e-posta, şirket hafızası, prompt ve çıktılar müşteri ortamından çıkmaz. Yalnızca müşteri ortamında çalışan yerel model kullanılabilir. Bulut modele aktarım varsayılan olarak yasaktır; istisna ancak ayrı, açık insan kararı ve veri sınıflandırma/politika revizyonuyla mümkündür (R16).
 
 **Negatif test (R4):**
 - Merkezi API'ye `POST /api/tenants/{id}/documents` deneniyor → 404 (endpoint yok)
