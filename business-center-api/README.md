@@ -6,10 +6,10 @@ MAI-01 Business Center API — tenant-isolated backend service. This is **backen
 
 ```
 business-center-api/
-├── .github/workflows/ci.yml      # CI: lint, typecheck, test, build, secret scan, dependency audit, docker build, mock-guard negative test
+├── .github/workflows/mai01-d011-api-ci.yml      # CI: lint, typecheck, test, build, secret scan, dependency audit, docker build, mock-guard negative test
 ├── .eslintrc.cjs                 # ESLint config (TypeScript-aware)
-├── Dockerfile                    # Multi-stage, non-root (node:20-alpine)
-├── package.json                  # Node.js 20, ESM, scripts: build/start/dev/lint/typecheck/test
+├── Dockerfile                    # Multi-stage, non-root (node:22-alpine)
+├── package.json                  # Node.js >=22, ESM, scripts: build/start/dev/lint/typecheck/test
 ├── tsconfig.json                 # Strict TypeScript, ES2022
 └── src/
     └── index.ts                  # HTTP server with fail-closed mock PDP guard
@@ -24,7 +24,7 @@ business-center-api/
 | `npm run dev` | Dev mode with `tsx watch` |
 | `npm run lint` | ESLint on `src/` |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm test` | Run tests with `node --experimental-strip-types --test` |
+| `npm test` | Run tests with `tsx src/index.test.ts` |
 
 ## Security: Mock PDP guard (R12-3)
 
@@ -42,7 +42,7 @@ CI enforces this with a negative test (`mock-guard-negative` job): `npm run buil
 
 ## CI pipeline
 
-`.github/workflows/ci.yml` runs:
+`.github/workflows/mai01-d011-api-ci.yml` runs:
 
 | Job | What it checks |
 |-----|---------------|
@@ -51,13 +51,14 @@ CI enforces this with a negative test (`mock-guard-negative` job): `npm run buil
 | `test` | `npm test` |
 | `build` | `npm run build` |
 | `secret-scan` | `gitleaks` (no secrets in code) |
-| `dependency-audit` | `npm audit --production` (no high/critical vulns) |
+| `dependency-audit` | `npm audit` + `npm audit --production` (no high/critical vulns in production) |
 | `docker-build` | `docker build` from `Dockerfile` |
 | `mock-guard-negative` | Production + `MOCK_PDP=true` must fail to start |
+| `spa-regression` | SPA unit tests + production build |
 
 ## Docker
 
-Multi-stage build (`node:20-alpine`):
+Multi-stage build (`node:22-alpine`):
 
 - **Builder stage**: installs deps, compiles TypeScript to `dist/`
 - **Runner stage**: non-root `nodejs` user (UID 1001), copies only `dist/`, exposes port 8080, healthcheck on `/`

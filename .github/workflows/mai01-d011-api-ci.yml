@@ -84,7 +84,11 @@ jobs:
           cache: 'npm'
       - working-directory: business-center-api
         run: npm ci
-      - working-directory: business-center-api
+      - name: Full dependency tree audit
+        working-directory: business-center-api
+        run: npm audit
+      - name: Production dependency audit
+        working-directory: business-center-api
         run: npm audit --production
 
   docker-build:
@@ -116,3 +120,17 @@ jobs:
           else
             echo "OK: production + MOCK_PDP=true correctly failed to start"
           fi
+
+  spa-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - name: SPA unit tests
+        run: npm test
+      - name: SPA production build
+        run: npm run build
