@@ -6,7 +6,7 @@
 **Repo:** abektas/mobi-ai-business-center
 **Dal:** feature/business-center-saas-product-plan
 **Ana plan:** docs/architecture/business-center-saas-product-plan.md
-**Bağımlılık:** P0-A, P0-B, P0-C, `business-center-saas-alignment-report.md`
+**Bağımlılık:** Ürün planı ve mevcut mimari kaynak belgeleri. P0-A/B/C paralel uzmanlık iş paketleridir; P0-H birleşik kapanış kapısıdır.
 
 ## Amaç
 
@@ -32,7 +32,8 @@ SaaS ürün yönünü (bölümler 1–17) mevcut ADR, veri modeli, güvenlik mod
 
 ## Bağımlılıklar
 
-- `business-center-saas-product-plan.md` (bölümler 1–17)
+- `business-center-saas-product-plan.md` (bölümler 1–18)
+- P0-A/B/C çıktıları bu temel hizalama çalışmasına paralel uzmanlık girdileridir; karşılıklı yürütme bağımlılığı oluşturmaz.
 - `platform-architecture.md`, `adr.md`, `data-model.md`, `security-threat-model.md`, `tenant-isolation.md`, `data-boundary.md`, `roadmap.md`
 
 ## Test / Kanıt
