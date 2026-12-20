@@ -1,0 +1,74 @@
+# Business Center SaaS — P0 İlerleme ve Kanıt Raporu
+
+**Durum:** DRAFT_FOR_INDEPENDENT_REVIEW  
+**Tarih:** 2026-12-20  
+**Dal:** `feature/business-center-saas-product-plan`  
+**Kapsam:** P0-D kaynak incelemesi ve P0-E/F/G dokümantasyon taslakları.
+
+## 1. Özet
+
+P0-D için Workers deposu hafif GitHub incelemesiyle açıldı. Önceki clone timeout engeli aşıldı. Python politika motoru ve test kaynakları bulundu; ancak kaynak kod main dalında değil, `work/mobi-ai-architecture-review` dalında. Bu nedenle kaynak varlığı doğrulanmış, main/release statüsü ve güncel HEAD CI sonucu doğrulanmamıştır.
+
+P0-E, P0-F ve P0-G için istenen mimari teslimatların ilk taslakları Business Center deposunda oluşturuldu. Bunlar uygulama kodu değil; ürün, yetki, veri sınırı, kimlik ve işletim sözleşmesi dokümanlarıdır.
+
+## 2. P0-D — MAI-01 / Workers
+
+| Kontrol | Sonuç |
+|---|---|
+| Repo erişimi | VERIFIED |
+| Main HEAD | `e8a1222cf1dbe57544fc62e6ae9214e64ab372a2` |
+| Main içinde Python policy source | Bu commit ağacında bulunamadı |
+| Work branch | `work/mobi-ai-architecture-review` |
+| Work branch HEAD | `cf18a7984cb29931564ef8f7844d8b15af3ac02c` |
+| `mobi_platform/policy.py`, `manifest.py` | VERIFIED |
+| Test modülleri ve CI workflow | VERIFIED |
+| Güncel work HEAD CI sonucu | NOT_VERIFIED |
+| Önceki başarılı CI | Run #26, SHA `055e84f2fcd54c3a7205a94c64350aeab49fb1b8`; yalnızca o SHA için kanıt |
+
+Teslimatlar:
+- `mai01-workers-source-provenance-audit.md`
+- `mai01-workers-business-center-integration.md`
+
+Entegrasyon sözleşmesi PROPOSAL'dır. Canlı API/mTLS/komut imzası/olay teslimatı entegrasyonu kanıtlanmış değildir.
+
+## 3. P0-E — İç Hermes
+
+Taslak teslimatlar:
+- `mobi-ai-internal-hermes-operating-model.md`
+- `mobi-ai-management-console-spec.md`
+
+Beş iç rol, görev ve onay akışı, hafıza/kimlik/sır ayrımı, Danışman stop sınırı, personel konsolu modülleri ve erişim sınırları tanımlandı.
+
+## 4. P0-F — Müşteri İlişkileri Ajanı
+
+Taslak teslimatlar:
+- `customer-relations-agent-contract.md`
+- `customer-relations-memory-and-data-boundary.md`
+- `customer-request-lifecycle.md`
+
+Tenant başına ayrı identity/memory, müşteri iletişim izin matrisi, teknik değişiklik yasağı, talep yaşam döngüsü, veri sınıflandırma ve offboarding ilkeleri tanımlandı.
+
+## 5. P0-G — İki alan ve kimlik
+
+Taslak teslimatlar:
+- `business-center-two-zone-access-model.md`
+- `business-center-identity-and-session-model.md`
+
+Müşteri alanı ve Mobi AI personel konsolu ayrı kimlik/rol/oturum/API scope'larıyla tanımlandı. ADR-002 müşteri OIDC birincil kararını sessizce kaldıran bir tasarım yapılmadı; merkezi session broker + müşteri IdP federasyonu seçenekli öneri olarak bırakıldı. ADR-11…ADR-14 kabul edilmiş karar sayılmıyor.
+
+## 6. Değişmez korumalar
+
+- Business Center ana ürün ve merkezi SaaS kontrol düzlemi.
+- Workers/MAI-01 müşteri tarafı politika/güvenlik bileşeni; ayrı repo.
+- PDP tek politika otoritesi; DENY ve REQUIRE_APPROVAL eylemi başlatmaz.
+- Danışman stop'u Yönetici, müşteri veya ajan kaldıramaz; reversal mevcut MAI-01 yetkili insan prosedürüne bağlı.
+- Tenant başına izole Hermes/Workers çalışma ortamı.
+- Restricted müşteri içeriği, hafıza, prompt/çıktı, sırlar ve MCP/OAuth tokenları müşteri tarafında kalır.
+- Müşteri tarafı tenant-bound outbound mTLS; keyfi remote shell/command/DB erişimi yok.
+- D-01/D-01.1 kapsamı ve dosyaları değiştirilmedi.
+
+## 7. Sınırlar ve sonraki adım
+
+Bu teslimatlar mimari taslaklardır; bağımsız inceleme ve yetkili insan kararı gerektirir. P0-H henüz tamamlanmış sayılmaz. P0-H; P0-A…P0-G dosyalarının gerçek envanterini, görev sayısını, bağımlılıkları, tekrarları ve kabul kriterlerini tek tek denetlemelidir. P1–P5 uygulama görevleri P0 kapanış ve insan onayı olmadan başlamaz.
+
+Bu raporda test çalıştırıldığı iddia edilmemektedir. GitHub Actions'taki önceki başarılı run yeni HEAD'e mal edilmemiştir.
