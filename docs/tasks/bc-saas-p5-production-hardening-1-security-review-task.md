@@ -9,11 +9,11 @@
 
 ## Amaç
 
-Bağımsız güvenlik incelemesi ve tenant izolasyon saldırı testleri (S-01…S-08) yap.
+Bağımsız güvenlik incelemesi ve tenant izolasyon saldırı testleri (S-01…S-14) yap.
 
 ## Kapsam
 
-- S-01…S-08 saldırı testleri (iki tenant çapraz erişim denemesi dahil)
+- S-01…S-14 güvenlik testleri (iki tenant çapraz erişim denemesi dahil)
 - Bağımsız inceleme (kodu yazmayan ajan)
 
 ## Kapsam dışı
