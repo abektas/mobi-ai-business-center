@@ -301,6 +301,11 @@ Mevcut P0-P5 aşamalarına aşağıdaki iş paketleri eklenir; D-01/D-01.1 kapı
 - **P0-A — İç Hermes organizasyonu ve yetki matrisi:** Yönetici, Ürün/Yazılım, Operasyon, Araştırma/İş Geliştirme ve Danışman rollerinin görev, araç, hafıza, bütçe ve insan onay sınırlarını tanımla.
 - **P0-B — Tenant başına Müşteri İlişkileri Ajanı:** Kimlik, tenant'a özel hafıza, müşteri profili, talep yaşam döngüsü, iletişim yetkileri, devir ve offboarding gereksinimlerini tanımla.
 - **P0-C — İki alanlı SaaS yönetim modeli:** Mobi AI Yönetim Konsolu ile müşteri çalışma alanının rol, veri ve erişim sınırlarını tanımla.
+- **P0-D — MAI-01 / Workers entegrasyon sözleşmesi:** Business Center ana ürün, Workers/MAI-01 müşteri tarafı güvenlik bileşeni olacak şekilde API, PDP, olay, veri sınırı ve sürüm uyumluluğunu tanımla; kaynak kodu/commit kanıtını doğrula.
+- **P0-E — İç Hermes işletim modeli:** İç Hermes rollerini araç, veri, hafıza, bütçe, onay, audit ve Mobi AI Yönetim Konsolu iş akışlarıyla ayrıntılandır.
+- **P0-F — Müşteri İlişkileri Ajanı sözleşmesi:** Tenant hafızası, talep yaşam döngüsü, iletişim yetkisi, insan onayı ve offboarding kurallarını operasyonel sözleşmeye dönüştür.
+- **P0-G — İki alanlı kimlik ve ADR çözümlemesi:** Müşteri alanı/personel alanı kimlik, oturum, rol ve API sınırlarını; ADR-11…ADR-14 önerilerini insan kararına sun.
+- **P0-H — Birleşik hazırlık ve bağımsız inceleme:** P0-A…P0-G ile P1…P5 görev envanterini, bağımlılıkları, kabul kanıtlarını ve dosya sayılarını doğrula; bağımsız inceleme paketi hazırla.
 - **P1/P2 — Envanter ve telemetri:** Müşteri ilişkileri ajanı, müşteri Hermes ortamı ve dijital çalışanların durumunu minimum gerekli metadata ile ilişkilendir.
 - **P3/P4 — Talep ve servis operasyonu:** Müşteri talebi → sınıflandırma → iç uzman kuyruğu → insan/MAI-01 kontrolü → müşteri bilgilendirme akışını kur.
 - **P5 — Pilot ve güvence:** Birden fazla tenant üzerinde hafıza izolasyonu, müşteri iletişim yetkisi, talep takibi, rol ayrımı ve audit testleri yap.
@@ -316,3 +321,21 @@ Mevcut P0-P5 aşamalarına aşağıdaki iş paketleri eklenir; D-01/D-01.1 kapı
 - Yönetici Hermes Danışman stop kararını kaldıramaz; MAI-01 tek politika otoritesi olarak kalır.
 - Mobi AI Yönetim Konsolu müşteri çalışma alanından ayrı yetki ve veri sınırlarıyla korunur.
 - Hiçbir yeni rol veya ajan D-01/D-01.1 kararlarını, kabul kapılarını veya insan yetkilerini genişletmez.
+
+
+## 18. Business Center ve MAI-01 / Workers ürün sınırı
+
+Mobi AI Business Center birleşik ürünün ana SaaS uygulaması, merkezi kontrol düzlemi ve müşteri arayüzüdür. MAI-01 / Workers ise müşteri tarafında Hermes yürütmesini denetleyen güvenlik/politika bileşenidir. İki bileşen aynı ürün mimarisinin parçalarıdır; ancak mevcut aşamada depoları fiziksel olarak birleştirilmez.
+
+- Business Center deposu ürün arayüzü, tenant yönetimi, merkezi operasyon metadata'sı, müşteri ve personel çalışma alanları ile SaaS iş akışlarının sahibidir.
+- Workers deposu MAI-01 PDP, ajan kimliği/yetkisi, görev/eylem sınırları, insan onayı, bütçe denetimi, Danışman stop ve güvenlik audit işlevlerinin sahibidir.
+- Hermes, müşteri başına izole müşteri bilgisayarı/VPS/sunucu ortamında çalışır. Workers/MAI-01 bu müşteri tarafı güvenlik sınırında eylem öncesi karar verir.
+- Business Center, Workers/MAI-01 kararını taklit edemez, geçersiz kılamaz veya kendi merkezi servisiyle ikame edemez. PDP tek politika otoritesi olarak müşteri tarafında kalır.
+- İki depo arasında sürümlenmiş ve doğrulanabilir API/olay sözleşmesi kurulur. Sözleşme; tenant/agent/task/action/approval kimlikleri, imzalı ve süreli talimatlar, idempotency/replay koruması, timeout/retry ve audit metadata'sını kapsar.
+- Müşteri ortamından merkeze bağlantı tenant-bound outbound mTLS ile başlatılır. Merkez müşteri DB'sine, dosya sistemine, Hermes state'ine veya MCP/OAuth tokenlarına doğrudan erişmez; keyfi shell/terminal/uzaktan komut kanalı bulunmaz.
+- Merkezi SaaS'a yalnızca izinli asgari operasyon metadata'sı ve veri sınıfı/politikası aktarımına izin verdiği güvenli sonuç özeti gönderilebilir. Restricted müşteri içeriği, hafıza, prompt/ham çıktı ve sırlar müşteri tarafında kalır.
+- Workers kaynak kodu, testleri, branch/commit geçmişi ve gerçek build/CI kanıtı doğrulanmadan geçmişte raporlanmış kural/test sayıları veya uygulama kabiliyetleri mevcut kabul edilmez. Kaynak yoksa entegrasyon görevi BLOCKED olarak raporlanır; kod uydurulmaz veya başka depodan varsayımla kopyalanmaz.
+- MAI-01 DENY veya REQUIRE_APPROVAL kararı yürütmeyi başlatmaz; Danışman stop'u Yönetici Hermes, müşteri kullanıcısı veya başka ajan tarafından kaldırılamaz. Yetkili insan onayı mevcut kararlarla sınırlı kalır.
+- Bu entegrasyon kararı D-01/D-01.1 kapsamını, dosyalarını, kabul kriterlerini veya uygulama sırasını değiştirmez.
+
+Bu bölüm P0-D ve P0-H görevleriyle doğrulanır. Mimari sözleşme ve kaynak doğrulaması tamamlanmadan entegrasyon kodu geliştirilmez.
