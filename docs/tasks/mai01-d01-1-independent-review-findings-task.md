@@ -54,3 +54,33 @@
 - Sonuç otomatik kabul değildir; düzeltmelerden sonra yeniden bağımsız inceleme ve insan kabulü gerekir.
 
 **Şimdiki karar:** D-01.1 kabul edilmedi; durum `BLOCKED`. D-01.2 başlatılmayacaktır.
+
+## 6. Yeniden inceleme — commit 85c950f
+
+GitHub Actions Run #10: `50654239819`, HEAD `85c950f8d40f714ba974248b7c3da38d59cdce78`, sonuç `failure`.
+
+### IR-04 — Tam audit adımı CI'ı beklenen açıklar nedeniyle durduruyor
+
+**Kanıt:** Run #10 `dependency-audit` job'ında `Full dependency tree audit` adımı başarısız; hemen sonraki `Production dependency audit` adımı `skipped`. Workflow'da tam audit komutu doğrudan `npm audit`; bilinen 11 devDependency bulgusu bulunduğunda npm non-zero exit döndürür.
+
+**Gerekli düzeltme:** Tam audit çıktısını JSON olarak sakla/raporla ve yalnızca açıkça listelenmiş advisory istisnalarını değerlendir. İstisna kaydı advisory ID, etkilenen paket/aralık, severity, dependency path, gerekçe ve yeniden değerlendirme tarihi içersin. İstisna dışındaki high/critical bulgular CI'ı başarısız kılmalı. `continue-on-error: true`, genel `|| true` veya tüm audit hatalarını yok sayan bir çözüm kabul edilmez. Production audit mutlaka ayrı adımda çalışmalı ve fail-fast kalmalı. Run #10'da production audit hiç çalışmadı; bu nedenle önceki "production audit PASS" iddiası bu run için geçerli değildir.
+
+### IR-05 — Gitleaks CI başarısızlığı yeniden açıldı; kök neden kanıtlanmadı
+
+**Kanıt:** Run #10 `secret-scan` job'ı `gitleaks secret scan` adımında başarısız. Run job metadata'sı hatayı doğruluyor; ancak eldeki GitHub Actions job çıktısında tespit edilen rule/commit/path/line ayrıntısı yok.
+
+**Gerekli düzeltme:** Gitleaks logunu ve bulgu detaylarını GitHub Actions üzerinden al; her bulguyu gerçek credential mı, test fixture mı, dokümantasyon false-positive mi diye kaynak satırından incele. Gerçek secret ise derhal revoke/rotate et ve geçmişten güvenli biçimde ele al. False-positive ise yalnızca tam fingerprint veya dar kapsamlı path/line gerekçeli allowlist kullan; taramayı kapatma, geniş allowlist ekleme, bulguyu sessizce yoksayma. Yeniden CI çalıştır ve Gitleaks job'ının PASS olduğunu kanıtla. Loglara erişilemiyorsa bunu açıkça raporla; nedeni tahmin edip düzeltildi sayma.
+
+### IR-06 — Tamamlama raporu CI kanıtı ve audit kontrolünü yanlış/eksik sunuyor
+
+**Kanıt:** `docs/tasks/mai01-d01-1-completion-report.md` §4, `CI workflow, branch HEAD ile aynı tree SHA üzerinde çalıştırıldı` diyor; ancak Run #10 doğrudan 85c950f SHA üzerinde failure. §3.8 tam audit bulgularını "belgelendi" saysa da CI komutu bunları istisna listesiyle değerlendirmiyor; §3.9 Gitleaks PASS diyor, oysa Run #10 secret-scan failure. Ayrıca raporda `IR düzeltme commit'i 1a061fc (bekliyor)` ve branch HEAD `c1b11b7` gibi artık güncel olmayan SHA'lar duruyor.
+
+**Gerekli düzeltme:** Düzeltmeler ve başarılı yeni CI run'ından sonra raporu gerçek HEAD, run ID/SHA, job sonuçları, tam audit istisna kayıtları ve Gitleaks bulgularıyla eşleştir. CI başarısızken `READY_FOR_INDEPENDENT_REVIEW` sonucu yazma; durum `BLOCKED` kalmalı.
+
+## 7. Kapsam sınırları (değişmedi)
+
+- Yalnızca `feature/mai01-d01-approval-and-d011` dalı.
+- IR-04, IR-05, IR-06 düzeltmeleri dışında iş yok.
+- D-01.2, SQL, migration, tenant provisioning, deployment, PR veya merge yok.
+- Gerçek CI sonuçları görülmeden PASS iddiası yok.
+- Düzeltmelerden sonra yeni bağımsız inceleme ve insan kabulü zorunlu.
