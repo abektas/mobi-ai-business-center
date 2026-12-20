@@ -200,7 +200,7 @@ Bu tasarım:
 1. Tenant veritabanında başka müşterinin verisi bulunmaz. Tenant başına ayrı bağlantı havuzu, credential, TLS kimliği ve secret referansı kullanılır.
 2. Tenant DB'si kendi müşteri ortamında kalır. Merkezi Business Center kontrol düzlemi tenant PostgreSQL'e **doğrudan bağlanmaz**, SQL çalıştırmaz ve tenant DB credential'ı edinmez.
 3. Merkezi kontrol düzlemi yalnızca açıkça izin verilen sınırlı metadata/telemetriyi ve komut durumlarını kullanır. Müşteri dosyaları, e-posta içeriği, CRM/ERP kayıtları, görev içeriği, prompt/çıktılar ve ticari sırlar merkezî sisteme taşınmaz.
-4. Merkezî kontrol ile tenant-local servis arasındaki komut/yanıt kanalı tenant ortamından dışarı başlatılan, kimliği doğrulanmış, tenant'a bağlanmış, kapsamı sınırlı ve denetlenebilir bir kanal olarak tasarlanır. Örn. outbound mTLS/WebSocket veya eşdeğer güvenli kanal; ürün kararı gerektiren ayrıntılar açık karar olarak işaretlenir.
+4. Merkezî kontrol ile tenant-local servis arasındaki komut/yanıt kanalı tenant ortamından dışarı başlatılan, kimliği doğrulanmış, tenant'a bağlanmış, kapsamı sınırlı ve denetlenebilir bir kanal olarak tasarlanır. **Karar 7: tenant-initiate outbound mTLS, tenant kimliğine bağlı dar kapsamlı ve denetlenebilir kanal; protokol seçimi kapatıldı (mTLS, WebSocket seçeneği yeniden karar konusu yapılmaz).**
 5. Kontrol düzlemi tenant DB'sine bağlanacakmış gibi yazılmış eski tüm akışlar, tablo alanları, acceptance criteria ve testler düzeltilir. `db_connection_string_ref`, merkezi Vault'ta tenant DB credential tutma veya merkezi DB'den tenant DB'ye doğrudan erişim tasarımı kaldırılır. Gerekli tenant-local secret referansı tenant ortamında tanımlanır.
 6. `RLS`, `SET LOCAL app.current_tenant` veya `current_setting('app.current_tenant')` bu izolasyonun kimlik/güven sınırı olarak kullanılmaz. Dokümanda yalnızca "kullanılmıyor; tenant-per-DB modelinde gerekmiyor" açıklaması kalabilir.
 7. Tenant-local background job, backup/restore, destek erişimi ve bağlantı havuzu kuralları bu sınırla uyumlu olmalıdır. Destek erişimi müşteri onayı, MFA, süre/kapsam sınırı ve audit gerektirir.
@@ -912,13 +912,13 @@ CREATE INDEX ON audit_log (tenant_id, seq);
 | 3 | Yerel model donanımı yoksa `restricted` sınıfı buluta gider mi? | Model politikası, maliyet | Evet | 3 |
 | 4 | Mobi AI destek erişimi (break-glass) hangi ekran/onayla? | Operasyon, §6.4 | Evet | 4 |
 | 5 | Kontrol düzlemi barındırma: kendi VPS mi, Cloudflare Workers/Pages mi? | Altyapı maliyeti | Evet | 5 |
-| 6 | PDP `mobi_platform` sürüm stratejisi: tenant başına bağımsız upgrade mi? | Operasyon, uyumluluk | Evet | 6 |
+| 6 | PDP `mobi_platform` sürüm stratejisi: tenant başına bağımsız upgrade mi? | Operasyon, uyumluluk | KAPATILDI (Karar 3: tenant başına sabit, imzalı manifest, onaysız otomatik yükseltme yok, fail-closed) | 6 |
 | 7 | Tenant DB yedekleme sıklığı ve RPO/RTO hedefleri | §6.1, platform-mimarisi §12 | Evet | 7 |
 | 8 | `human_authorities` tablo şeması ve MFA zorunluluğu | R9-2 stop release | Evet | 8 |
-| 9 | `agent_keys` rotasyon penceresi (24h) ve `revoked` semantik | R9-4 event imza | Evet | 9 |
+| 9 | `agent_keys` rotasyon penceresi ve `revoked` semantik | R9-4 event imza | KAPATILDI (Karar 5: sürenin seçilmediği ve operasyonel parametre olduğu şeklinde kalır; kanıtsız sabit değer yok) | 9 |
 | 10 | `idempotency_keys` `request_hash` canonicalization algoritması | R9-1 replay koruması | Evet | 10 |
 | 11 | Tenant başına ayrı VPS/DB mimarisi (R9-2) operasyonel maliyet/uygunluk onayı | Müşteri onboarding, maliyet | Evet | 11 |
-| 12 | Merkezî-tenant iletişim kanalı protokolü (outbound mTLS/WebSocket) | R9-2 iletişim modeli | Evet | 12 |
+| 12 | Merkezî-tenant iletişim kanalı protokolü | R9-2 iletişim modeli | KAPATILDI (Karar 7: tenant-initiate outbound mTLS, tenant kimliğine bağlı dar kapsamlı kanal; merkezî kontrol düzlemi tenant DB'ye bağlanmaz) | 12 |
 
 **Varsayımlar:**
 - Her müşteri kendi VPS/container ortamını sağlar (Mobi AI kurulum otomasyonu ile).
