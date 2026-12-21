@@ -218,3 +218,75 @@ Kaynak kodun varlığını, main/release durumunu veya CI başarısını yeniden
 - İmzalı talimat, PDP onayı, insan onayı, audit ve egress sınırları normatif gereksinime dönüştürüldü.
 - Kaynak kod durumu DOĞRULANAMADI olarak işaretlenmiş.
 - Durum: `DOCUMENTATION_DELIVERED — INDEPENDENT REVIEW REQUIRED`.
+
+---
+
+## 14. P0-D Açık Teknik Boşluklar (B1–B5)
+
+Aşağıdaki her alt başlıkta, dokümantasyonun teknik garantiyi kanıtlamadığı noktalar `EVIDENCE_MISSING` olarak işaretlenmiştir. Runtime/CI kanıtı yoksa bu alanlar tanımlı kalır.
+
+### B1. Replay Store
+
+| Öğe | Gereksinim | Durum |
+|---|---|---|
+| **Kalıcılık ve dayanıklılık** | Replay kaydı, işlem sunucusu yeniden başlatıldığında kaybolmamalı; disk veya kalıcı veritabanında tutulmalı | EVIDENCE_MISSING |
+| **Tenant / ortam ayrımı** | Replay kaydı, tenant veya ortam bazında ayrı tutulmalı; çapraz tenant replay koruması yok | EVIDENCE_MISSING |
+| **Anahtar ve benzersizlik kuralı** | Replay anahtarı: `action_id` (veya `nonce`); aynı anahtar ile ikinci kayıt RED | PROPOSED_NOT_APPROVED |
+| **TTL ve temizleme** | Kullanılmış kayıtların azami süresi ve temizleme politikası tanımlanmalı; eski kayıtlar silinmeden önce audit'e kaydedilmeli | PROPOSED_NOT_APPROVED |
+| **Kapasite sınırı** | Replay store'ın maksimum boyutu ve dolu olduğunda davranış (en eski kayıtları sil vs. yeni kayıtları RED) tanımlanmalı | EVIDENCE_MISSING |
+| **Atomik tek-kullanım** | Eşzamanlı iki tüketim denemesinde yalnızca birinin başarılı olması garanti edilmeli (veritabanı transaction veya kilit ile) | EVIDENCE_MISSING |
+| **Fail-closed davranış** | Replay deposuna erişilemez, dolu veya tutarsız olduğunda yeni işlem RED; "fail-open" yok | PROPOSED_NOT_APPROVED |
+| **Test kanıtı** | Replay store'un tek-kullanım, fail-closed, kapasite sınırı davranışlarını kapsayan otomatik test yok | EVIDENCE_MISSING |
+
+### B2. Onay Tüketimi ve Idempotency
+
+| Öğe | Gereksinim | Durum |
+|---|---|---|
+| **Kapsam alanları** | Onay: `tenant`, `agent`, `task`, `action`, `payload_hash`, `policy_version`, `TTL`, `human_approver_id` — tüm alanlar onay geçerliliğine dahil | DOCUMENTED_REQUIREMENT |
+| **Atomik tüketim** | Onay tüketimi ve işlem başlatma atomik; race condition'da yalnızca bir işlem başarılı | EVIDENCE_MISSING |
+| **Idempotency anahtarı** | `action_id` idempotency anahtarı; aynı anahtar ile farklı payload gelirse RED | PROPOSED_NOT_APPROVED |
+| **Saklama süresi** | Idempotency kaydının ne kadar süre tutulacağı (örn. 24 saat, 7 gün) tanımlanmalı | PROPOSED_NOT_APPROVED |
+| **Farklı payload ile aynı anahtar** | Aynı `action_id` ama farklı `payload_hash` ile ikinci istek: RED (idempotency kuralı ihlali) | PROPOSED_NOT_APPROVED |
+| **Delivery semantisi** | "Exactly once" gibi kanıtlanmamış garanti ifadesi yok; "at least once + deduplication" veya "at most once" açıkça belirtilmeli | HUMAN_DECISION_REQUIRED |
+| **Test kanıtı** | Onay tüketimi, idempotency, farklı-payload-ile-aynak-idempotency-red testleri yok | EVIDENCE_MISSING |
+
+### B3. Event Sıralaması ve Kurtarma
+
+| Öğe | Gereksinim | Durum |
+|---|---|---|
+| **Sequence / cursor** | Her tenant veya akış için monoton artan `seq_no` veya cursor | PROPOSED_NOT_APPROVED |
+| **Gap detection** | Eksik `seq_no` tespit edildiğinde işlem durur; gap onayı için insan müdahalesi gerekir | PROPOSED_NOT_APPROVED |
+| **Yeniden oynatma / snapshot** | Gap sonrası kurtarma için snapshot veya yeniden oynatma mekanizması | EVIDENCE_MISSING |
+| **Duplicate event** | Aynı `event_id` iki kez geldiğinde ikinci işlem görmez; ilk sonucun tekrarı döndürülür | PROPOSED_NOT_APPROVED |
+| **Out-of-order event** | Sırasız olayların nasıl ele alınacağı (bekletme vs. red) tanımlanmalı | PROPOSED_NOT_APPROVED |
+| **Cursor ilerletme** | Cursor ilerletmenin atomik ve dayanıklılık koşulları (veritabanı transaction ile) tanımlanmalı | EVIDENCE_MISSING |
+| **Event kaybı** | Olay kaybı veya belirsiz sıra durumunda fail-safe davranış (işlem durur, insan müdahalesi gerekir) | PROPOSED_NOT_APPROVED |
+| **Kabul / negatif testler** | Event sıralaması, gap detection, duplicate, out-of-order testleri yok | EVIDENCE_MISSING |
+
+### B4. Anahtar Yaşam Döngüsü
+
+| Öğe | Gereksinim | Durum |
+|---|---|---|
+| **Algoritma seçimi** | Ed25519 (EdDSA); alternatif RS256 (2048 bit) veya ES256 (P-256) — yalnızca PROPOSED, bağımsız güvenlik onayı olmadan normatif değil | PROPOSED_NOT_APPROVED |
+| **Anahtar üretimi** | HSM veya şifreli anahtar deposu; parola ile korunan PEM dışarı aktarımı yok | PROPOSED_NOT_APPROVED |
+| **Korumalı saklama** | Anahtarlar, plaintext olarak dosya sisteminde tutulmamalı; secret store veya HSM ile saklanmalı | EVIDENCE_MISSING |
+| **Key-id binding** | `kid` zorunlu; anahtar ve `kid` arasındaki bağlantı doğrulanmalı; bilinmeyen `kid` → DENY | PROPOSED_NOT_APPROVED |
+| **Rotasyon** | Azami 90 gün rotasyon önerisi — teknik öneri, onaylanmış karar değil | PROPOSED_NOT_APPROVED |
+| **Overlap / grace period** | Rotasyonda eski+yeni anahtar birlikte geçerli penceresi (örn. 24 saat) | PROPOSED_NOT_APPROVED |
+| **İptal (revocation)** | İptal edilmiş anahtarın imzasını geçersiz kılar; iptal listesi audit ile korunur | PROPOSED_NOT_APPROVED |
+| **Compromise response** | Anahtar compromet olduğunda acted prosedürü: acil iptal, yeniden anahtar üretme, geçiş | EVIDENCE_MISSING |
+| **Tenant / environment separation** | Her tenant için ayrı `kid` alanları; production/staging anahtarları karıştırılmaz | PROPOSED_NOT_APPROVED |
+| **90 gün / 15 dakika değerleri** | Bu değerler teknik öneridir; onaylanmış üretim kararı değil | PROPOSED_NOT_APPROVED |
+
+### B5. Offline Reconnect ve Egress
+
+| Öğe | Gereksinim | Durum |
+|---|---|---|
+| **Reconnect kontrolleri** | Her queued komut için reconnect anında: imza, TTL, tenant binding, replay, güncel PDP, Danışman stop, onay geçerliliği, idempotency — tüm kontroller tekrar | KESİN |
+| **Süresi dolmuş komut** | Reconnect sırasında süresi dolmuş talimat / onay, çalıştırılmadan düşürülür; audit kaydı | KESİN |
+| **İptal edilmiş komut** | Reconnect sırasında iptal edilmiş talimat / onay, çalıştırılmadan düşürülür; audit kaydı | KESİN |
+| **Kapsamı değişmiş komut** | Tenant veya agent kapsamı değişmiş komut, RED | KESİN |
+| **Egress allowlist — alan adı** | Her egress alanı için isim, tür, maks. uzunluk, format, redaction kuralı tanımlı | DOCUMENTED_REQUIREMENT |
+| **Egress allowlist — negatif test** | Her egress alanı için yasak değer, aşım, tür hatası testleri | EVIDENCE_MISSING |
+| **Egress allowlist — redaction** | Restricted müşteri verisi, dosyalar, hafıza, sırlar ve MCP / OAuth tokenları redact edilir | KESİN |
+

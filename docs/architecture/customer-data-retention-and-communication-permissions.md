@@ -98,28 +98,49 @@ Audit ve telemetry kayıtları, `restricted` müşteri içeriğini taşımamalı
 | **Kuyruktaki mesaj** | Gönderim öncesi yetki kontrolünde iptal edilir; gönderilmez |
 | **Zamanlanmış mesaj** | Zamanlayıcıdan çıkarılır; gönderilmez |
 | **Gönderim öncesi** | Atomik yetki kontrolü; izin yoksa mesaj düşürülür; audit kaydı |
-| **Gönderim sırasında** | Yarış durumu: en az bir kez garantisi varsa mesaj tamamlanabilir; ancak iptal sonrası yeni mesaj başlatılmaz; durum audit'e yazılır |
+|| **Gönderim sırasında** | Yarış durumu: en az bir kez garantisi varsa mesaj tamamlanabilir; ancak iptal sonrası yeni mesaj başlatılmaz; durum audit'e yazılır |
+|| **Provider-accepted** (sağlayıcıya kabul edildi) | Geri alınamaz; sağlayıcı kabiliyetine bağlı sınırlama. Teslim garantisi uydurulmaz. |
+|| **Delivery-confirmed** (teslim onaylandı) | Geri alınamaz; teslim gerçekleşmiştir. |
 
 - İptal sonrası yeni gönderim engellenir.
 - Gönderim anında atomik yetki kontrolü yapılır; race condition'da yalnızca bir işlem başarılı olabilir (idempotency).
 - İptal, audit kaydına kaydedilir (`revoke_zamani`, `yetkili_kisi`, `neden`).
 
+### Revoke vs. send race — kazanma kuralı
+
+İzin kontrolünün atomik/lineerleştirilebilir noktası ile revoke işlemi aynı anda gerçekleştiğinde:
+
+| Senaryo | Kazanma kuralı |
+|---|---|
+| Revoke, send öncesi yetki kontrolünden önce tamamlanırsa | Gönderim RED; izin iptal edilmiş |
+| Send, revoke'dan önce yetki kontrolünden geçerse | Gönderim tamamlanır (at least once); revoke sonrakı mesajları engeller |
+| Aynı anda (race) | Linearizasyon noktası: revoke kazanır; send RED; audit kaydı oluşturulur |
+
 ---
 
 ## 7. Test Kriterleri (kanal, allowlist, kapsam, rate limit, yetkili insan, audit, yeniden yetkilendirme)
 
-| Test ID | Senaryo | Beklenen sonuç |
-|---|---|---|
-| CI-01 | Kanal doğrulama: desteklenmeyen kanal (örn. SMS) ile gönderim denemesi | Mesaj RED; kanal desteklenmiyor hatası |
-| CI-02 | Alıcı allowlist doğrulama: allowlist'te olmayan alıcıya gönderim | Mesaj RED; alıcı onaylı değil hatası |
-| CI-03 | Konu / amaç kapsamı: izin verilen konu dışında mesaj | Mesaj RED; kapsam dışı hatası |
-| CI-04 | Rate limit: izin verilen sıklık aşılır | Mesaj RED; rate limit hatası; bekletilmez |
-| CI-05 | İzin süresi: `baslangic_bitis` bitiş tarihi geçmiş | Mesaj RED; süresi dolmuş izin hatası |
-| CI-06 | Yetkili insan: onay vermiş kişi dışında grant denemesi | RED; yetkisiz işlem hatası |
-| CI-07 | Audit: her grant/revoke/gönderim audit kaydı oluşturulur | `audit_referans` ile eşleşen kayıt mevcut |
-| CI-08 | Yeniden yetkilendirme: iptal edilmiş izin tekrar etkinleştirme | Yeni grant süreci; eski allowlist otomatik kabul edilmez |
-| CI-09 | Revoke sonrası yeni gönderim: iptal edilen izinle mesaj denemesi | Mesaj RED; izin iptal edilmiş hatası |
-| CI-10 | Gönderim anında atomik yetki kontrolü: eşzamanlı iki gönderim denemesi | Yalnızca bir işlem başarılı; diğer RED |
+|| Test ID | Senaryo | Beklenen sonuç | Durum |
+||---|---|---|---|
+|| CI-01 | Kanal doğrulama: desteklenmeyen kanal (örn. SMS) ile gönderim denemesi | Mesaj RED; kanal desteklenmiyor hatası | TEST_SPECIFIED |
+|| CI-02 | Alıcı allowlist doğrulama: allowlist'te olmayan alıcıya gönderim | Mesaj RED; alıcı onaylı değil hatası | TEST_SPECIFIED |
+|| CI-03 | Konu / amaç kapsamı: izin verilen konu dışında mesaj | Mesaj RED; kapsam dışı hatası | TEST_SPECIFIED |
+|| CI-04 | Rate limit: izin verilen sıklık aşılır | Mesaj RED; rate limit hatası; bekletilmez | TEST_SPECIFIED |
+|| CI-05 | İzin süresi: `baslangic_bitis` bitiş tarihi geçmiş | Mesaj RED; süresi dolmuş izin hatası | TEST_SPECIFIED |
+|| CI-06 | Yetkili insan: onay vermiş kişi dışında grant denemesi | RED; yetkisiz işlem hatası | TEST_SPECIFIED |
+|| CI-07 | Audit: her grant/revoke/gönderim audit kaydı oluşturulur | `audit_referans` ile eşleşen kayıt mevcut | TEST_SPECIFIED |
+|| CI-08 | Yeniden yetkilendirme: iptal edilmiş izin tekrar etkinleştirme | Yeni grant süreci; eski allowlist otomatik kabul edilmez | TEST_SPECIFIED |
+|| CI-09 | Revoke sonrası yeni gönderim: iptal edilen izinle mesaj denemesi | Mesaj RED; izin iptal edilmiş hatası | TEST_SPECIFIED |
+|| CI-10 | Gönderim anında atomik yetki kontrolü: eşzamanlı iki gönderim denemesi | Yalnızca bir işlem başarılı; diğer RED | TEST_SPECIFIED |
+|| CI-11 | Revoke-before-send: iptal sonrası kuyruktaki mesaj | Gönderilmez; audit kaydı | TEST_SPECIFIED |
+|| CI-12 | Revoke-vs-send race: aynı anda iptal ve gönderim | Revoke kazanır; send RED | TEST_SPECIFIED |
+|| CI-13 | Duplicate worker: iki worker aynı mesajı işler | Yalnızca bir işlem başarılı; idempotency | TEST_SPECIFIED |
+|| CI-14 | Retry: geçici hata sonrası yeniden deneme | Aynı mesaj iki kez gitmez; idempotency koruması | TEST_SPECIFIED |
+|| CI-15 | Provider timeout / unknown result | Mesaj durumu bilinmiyor; tekrar deneme veya manuel inceleme | TEST_SPECIFIED |
+|| CI-16 | Queued / scheduled cancellation | Zamanlanmış mesaj iptal edilir; gönderilmez | TEST_SPECIFIED |
+|| CI-17 | Provider-accepted-after-revoke | Sağlayıcıya iletilen mesaj geri alınamaz; sağlayıcı sınırı | TEST_SPECIFIED |
+
+Tüm testler yalnızca dokümante edilmiştir; gerçekten çalıştırılmış otomatik test kanıtı yok. Durum: `TEST_SPECIFIED`, `TEST_EXECUTED` değil.
 
 ---
 

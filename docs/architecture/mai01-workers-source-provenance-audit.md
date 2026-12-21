@@ -1,27 +1,29 @@
 # MAI-01 / Workers Kaynak Kanıt Denetimi
 
-**Durum:** DRAFT — BAĞIMSIZ İNCELEME İÇİN HAZIR (rev. 2 — P0 zorunlu teknik düzeltme)
+**Durum:** DRAFT — BAĞIMSIZ İNCELEME İÇİN HAZIR (rev. 3 — P0 zorunlu teknik düzeltme)
 **Tarih:** 2026-12-20
 **Task:** P0-D (BC-SaaS-P0-D)
 **Hedef repo:** `abektas/mobi-ai-workers`
-**Erişim yöntemi:** `git ls-remote` (clone engellendi; GitHub API ve web sayfası 404)
 
 ---
 
-## 1. Depo Erişim Durumu
+## 1. Depo Erişim Durumu — Güncel Durum (2026-12-20)
 
-| Sorgu | Yöntem | Sonuç | Not |
-|---|---|---|---|
-| Repo varlık kontrolü | `git ls-remote` | ERİŞİLEBİLİR | `abektas/mobi-ai-workers` mevcut |
-| HEAD commit SHA | `git ls-remote` | `e8a1222c` | `refs/heads/main` |
-| Varsayılan dal | `git ls-remote` | main | — |
-| Diğer dallar | `git ls-remote --heads` | 6 dal | review/*, work/* |
-| Commit mesajları | — | **BLOCKED** | Nesne erişimi yok |
-| Tagler | `git ls-remote --tags` | Yok | Hiç tag yok |
-| Kaynak dosyaları | — | **BLOCKED** | Clone/engellenen erişim |
-| Test dosyaları | — | **BLOCKED** | Clone/engellenen erişim |
-| Paketleme/build dosyaları | — | **BLOCKED** | Clone/engellenen erişim |
-| CI workflow'ları | — | **BLOCKED** | Clone/engellenen erişim |
+Eski raporlarda "clone/API/web erişimi engelli", "dosyalar UNKNOWN" gibi ifadeler kullanılmıştır. Bu ifadeler, erişim engeli olduğu tarihi yansıtmaktadır ve daha sonraki GitHub branch/tree incelemesiyle güncelliğini yitmiştir. Aşağıda güncel durum verilmiştir.
+
+| Sorgu | Yöntem | Tarih | Sonuç | Not |
+|---|---|---|---|---|
+| Repo varlık kontrolü | `git ls-remote` | 2026-12-20 | ERİŞİLEBİLİR | `abektas/mobi-ai-workers` mevcut |
+| HEAD commit SHA | `git ls-remote` | 2026-12-20 | `e8a1222c` | `refs/heads/main` |
+| Varsayılan dal | `git ls-remote` | 2026-12-20 | main | — |
+| Diğer dallar | `git ls-remote --heads` | 2026-12-20 | 6 dal | review/*, work/* |
+| Commit mesajları | — | 2026-12-20 | **ERIŞİLEMEDIYOR** | Nesne erişimi yok |
+| Tagler | `git ls-remote --tags` | 2026-12-20 | Yok | Hiç tag yok |
+| Kaynak dosyaları (work dalı) | `git ls-tree` | 2026-12-20 | ERİŞİLEBİLİR | `work/mobi-ai-architecture-review` dalında |
+| Kaynak dosyaları (main dalı) | `git ls-tree` | 2026-12-20 | **BULUNAMADI** | `mobi_platform/` ve test dizini main'de yok |
+| CI workflow'ları | — | 2026-12-20 | **ERIŞİLEMEDIYOR** | Clone/engellenen erişim |
+
+Erişim, GitHub API / branch ref üzerinden sağlanmıştır. `git clone` engelli olmuştur.
 
 ---
 
@@ -31,8 +33,8 @@ Aşağıdaki her şey **UNKNOWN** (kaynak doğrulaması yapılmadığı için):
 
 | Öğe | Durum | Gerekçe |
 |---|---|---|
-| Python kaynak dosyaları (`src/`, `workers/`, `pdp/`) | UNKNOWN | Clone engellenmiş; API/web 404 |
-| Test dosyaları (`tests/`) | UNKNOWN | Clone engellenmiş; API/web 404 |
+| Python kaynak dosyaları (`src/`, `workers/`, `pdp/`) | UNKNOWN | Çalışma dalında erişilebilir ama içeriği doğrulanmadı |
+| Test dosyaları (`tests/`) | UNKNOWN | Çalışma dalında erişilebilir ama içeriği doğrulanmadı |
 | `setup.py` / `pyproject.toml` / `requirements.txt` | UNKNOWN | Clone engellenmiş; API/web 404 |
 | `Dockerfile` | UNKNOWN | Clone engellenmiş; API/web 404 |
 | `.github/workflows/*.yml` | UNKNOWN | Clone engellenmiş; API/web 404 |
@@ -75,19 +77,32 @@ Kaynak koduna erişim için:
 
 ---
 
-## 6. Düzeltici kaynak erişim notu — 2026-12-20
+## 6. Kaynak Erişim Geçmişi ve Güncel Durum
 
-Bu belgenin §§1–4 bölümlerindeki "kaynak kodu erişilemedi / tüm kaynak UNKNOWN" sonucu, daha sonraki GitHub branch/tree incelemesiyle güncelliğini yitirmiştir. Önceki erişim engeli nedeniyle yazılmış bu sonuç tek başına güncel kaynak durumu olarak kullanılmamalıdır.
+### 6.1 İlk erişim denemesi (daha önce, tarih bilinmiyor)
 
-Sonraki GitHub incelemesinde:
+- Clone/API/web erişimi engelli.
+- Tüm kaynak dosyaları, test dosyaları, paketleme/build dosyaları, CI workflow'ları, README/belge dosyaları **UNKNOWN** olarak işaretlendi.
+- Commit mesajları **BLOCKED** (nesne erişimi yok).
+
+### 6.2 Sonraki GitHub branch/tree incelemesi (2026-12-20)
 
 - `abektas/mobi-ai-workers` deposunun `main` HEAD'i `e8a1222cf1dbe57544fc62e6ae9214e64ab372a2` olarak görüldü; bu ağaçta `mobi_platform/` ve test dizini bulunmadı.
 - Kaynak kodu `work/mobi-ai-architecture-review` dalında, HEAD `cf18a7984cb29931564ef8f7844d8b15af3ac02c` altında bulundu.
 - İncelenen kaynaklar: `mobi_platform/policy.py`, `manifest.py`, `capabilities.py`, `cli.py`; testler: `tests/test_policy_security.py`, `tests/test_mobi_platform.py` ve probe testleri; ayrıca CI workflow ve örnekler.
-- Bu bulgu kaynak kodunun bir çalışma dalında mevcut olduğunu gösterir; main/release içine alınmış veya dağıtıma hazır olduğunu göstermez.
+- Bu bulgu kaynak kodunun bir çalışma dalında mevcut olduğunu gösterir; main/release içine alınmış veya dağıtım hazır olduğunu göstermez.
 - Önceki başarılı Actions run #26, SHA `055e84f2fcd54c3a7205a94c64350aeab49fb1b8` için raporlanmıştır. `cf18a7984cb29931564ef8f7844d8b15af3ac02c` güncel HEAD CI sonucu doğrulanmamıştır.
 
-**Güncel sonuç:** Kaynak varlığı çalışma dalında VERIFIED; main/release sahipliği ve desteklenen sürüm BLOCKED/UNRESOLVED; güncel HEAD CI NOT_VERIFIED; canlı Business Center entegrasyonu NOT_IMPLEMENTED/NOT_VERIFIED. P0-D bu nedenle tam kapanmış değildir. Önceki bölümlerdeki UNKNOWN ifadeleri bu ek notla birlikte okunmalıdır.
+### 6.3 Güncel sonuç
+
+| Alan | Durum | Açıklama |
+|---|---|---|
+| Kaynak varlığı (çalışma dalı) | VERIFIED | `work/mobi-ai-architecture-review`, HEAD `cf18a798` |
+| main/release sahipliği | BLOCKED / UNRESOLVED | `mobi_platform/` ve test dizini main'de yok |
+| Güncel HEAD CI | NOT_VERIFIED | `cf18a798` için CI sonucu doğrulanmadı |
+| Canlı Business Center entegrasyonu | NOT_IMPLEMENTED / NOT_VERIFIED | Canlı entegrasyon kanıtı yok |
+
+P0-D bu nedenle tam kapanmış değildir. Önceki bölümlerdeki UNKNOWN ifadeleri bu ek notla birlikte okunmalıdır.
 
 ---
 

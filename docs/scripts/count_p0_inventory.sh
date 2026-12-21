@@ -183,6 +183,22 @@ EOF
 
 check_duplicates "Scope C" "$SCOPE_C"
 
+# --- Cross-scope duplicate detection (A ∩ B, A ∩ C, B ∩ C must be empty) ---
+check_cross_scope_duplicates() {
+  local list1="$1"
+  local list2="$2"
+  local overlap
+  overlap=$(comm -12 <(echo "$list1" | sort -u) <(echo "$list2" | sort -u))
+  if [ -n "$overlap" ]; then
+    echo "HATA: Kapsamlar arasi tekrarli yol(lar) (cift sayim riski):" >&2
+    echo "$overlap" >&2
+    exit 1
+  fi
+}
+check_cross_scope_duplicates "$SCOPE_A" "$SCOPE_B"
+check_cross_scope_duplicates "$SCOPE_A" "$SCOPE_C"
+check_cross_scope_duplicates "$SCOPE_B" "$SCOPE_C"
+
 echo "$SCOPE_C"
 COUNT_C=0
 for f in $SCOPE_C; do
