@@ -1,7 +1,7 @@
 # Birleşik Mimari Hazırlık, Görev Envanteri ve Bağımsız İnceleme Paketi
 
 **Durum:** DRAFT — `DOCUMENTATION_RECONCILED — INDEPENDENT REVIEW PENDING`; P0-H `BLOCKED`
-**Tarih:** 2026-12-20 (rev. 3 — birleşik tutarlılık görevi)
+**Tarih:** 2026-12-21 (rev. 4 — Section A-G zorunlu teknik düzeltme)
 **Task:** P0-H (BC-SaaS-P0-H)
 **Bağımlılık:** P0 ana görev, P0-A…P0-G, ürün planı §1–17, hizalama raporu, ilgili ADR ve güvenlik belgeleri
 
@@ -211,17 +211,17 @@ Bu belge ve task register aynı çalışma kapsamında hazırlanmış öz-deneti
 
 ---
 
-## 12. Final evidence verification — 2026-12-20 (rev. 4)
+## 12. Final evidence verification — 2026-12-21 (rev. 5)
 
-`docs/tasks/business-center-saas-p0-final-evidence-verification-task.md` (commit `f9d49f7`) doğruluğu:
+`docs/tasks/business-center-saas-p0-final-evidence-verification-task.md` (commit `9c045bf`) doğruluğu:
 
-| Doğrulama | Sonuç | Kanıt |
-|---|---|---|
+|| Doğrulama | Sonuç | Kanıt |
+|---|---|---|---|
 | Scope A (P0-P5 görev) | 32 | `count_p0_inventory.sh` açık liste, `git cat-file` ile her dosya HEAD'te doğrulandı |
 | Scope B (koordinasyon) | 5 | 5 dosya hepsi VAR; `final-evidence-verification-task.md` dışlanmış (meta-görev) |
 | Scope C (mimari belge) | 21 | 21 dosya hepsi VAR |
 | A+B+C toplam | 58 | Eşit |
-| "35 regex" ifadesi | AÇIKLANDI | `24170b1`: 32 A + 3 B = 35 ("B" etiketi yanlış, regex 5'den 3'ünü yakalar). `HEAD` (`f9d49f7`): 36 çünkü final-evidence-verification-task.md eklendi |
+| "35 regex" ifadesi | AÇIKLANDI | `24170b1`: 32 A + 3 B = 35 ("B" etiketi yanlış, regex 5'den 3'ünü yakalar). `HEAD` (`9c045bf`): 36 çünkü test dosyası ve belge güncellemeleri eklendi |
 | D-01/D-01.1 diff `6003db3..HEAD` | BOŞ | `mai01-d01` ailesi hiçbir yolda değişiklik göstermedi |
 | D-01 dosya sayısı HEAD | 38 | Değişmedi |
 
