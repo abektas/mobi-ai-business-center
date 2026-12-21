@@ -109,7 +109,7 @@ Bu belge uygulama kodu, SQL, migration, altyapı veya deployment değişikliği 
 | **Olay sıra numarası** | Olaylar kronolojik sırayla işlenir; monoton artan cursor | PROPOSED |
 | **Event ordering** | Her tenant için ayrı sıra; çapraz tenant olay karıştırması yok | PROPOSED |
 | **Sequence / cursor** | Her olay `seq_no` ile işaretlenir; sonraki işlenen olay öncekinden büyük olmalı | PROPOSED |
-| **Gap detection / recovery** | Kayıp `seq_no` tespit edildiğinde işlem durur; gap onayı için insan müdahalesi gerekir | PROPOSED |
+| **Gap detection / recovery** | Kayıp `seq_no` tespit edildiğinde işlem durur; gap onayı için insan müdahalesi gerekir | KESİN |
 | **Duplicate event** | Aynı `event_id` iki kez geldiğinde ikinci işlem görmez; ilk sonucun tekrarı döndürülür | PROPOSED |
 | **Audit korelasyonu** | `event_id`, `tenant_id`, `agent_id`, `task_id`, `action_id`, `decision`, `rule_id`, `timestamp`, `actor`, `reason`, `prev_hash`, `signature` | KESİN |
 | **Yalnızca INSERT** | Audit kaydı yalnızca INSERT; `prev_hash` zinciri, değiştirme/silme yok | KESİN |

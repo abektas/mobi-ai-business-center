@@ -17,48 +17,93 @@ Bu belge uygulama kodu, SQL, migration, altyapı veya deployment değişikliği 
 
 ---
 
-## 2. İç Hermes Rol × Yetki Matrisi
+## 2. İç Hermes Rol × Yetki Matrisi (Kanonik)
 
-Her rol için: görev ve sorumluluk, izin verilen / yasak araçlar, erişebileceği veri sınıfları ve tenant kapsamı, bütçe ve harcama sınırları, insan onayı gerektiren eylemler, audit kayıtları, escalation / hata / erişim reddi davranışı, görev devri ve tamamlanma kriterleri.
+Her satır bir (rol, işlem) çiftidir. Tüm sütunlar doldurulmalıdır; bilinmeyen değerler `OPEN — HUMAN DECISION REQUIRED` olarak işaretlenir. Bu matris tasarım/dokümantasyon düzeyindedir; runtime enforcement kanıtı yoktur.
 
-| Alan | Yönetici Hermes | Danışman Hermes | Ürün ve Yazılım Hermes | Operasyon Hermes | Araştırma ve İş Geliştirme Hermes |
-|---|---|---|---|---|---|
-| **Görev ve sorumluluk** | Yetkili insanın talimatlarını alır; işleri dağıtır; portföy ve operasyon özeti üretir. Politikaya sahip olmaz. | MAI-01 bağımsız güvenlik ve politika kontrolü. Stop yetkisi kendi tanımlı sınırları içinde. | GitHub görevleri, mimari dokümanlar, kod/test kanıtları, release hazırlığı. | Müşteri onboarding, kurulum envanteri, sürüm/sağlık, destek ve servis talepleri, SLA takibi. | Pazar, sektör, potansiyel müşteri ve ürün fırsat araştırması; kaynaklı raporlama. |
-| **İzin verilen araçlar** | Görev atama, onay kuyruğu, operasyon paneli, raporlama. | Denetim kaydı okuma, PDP politikalarını inceleme, stop tetikleme. | GitHub, kod editörü, test/rün araçları, mimari belge araçları. | Müşteri kurulum envanteri, sürüm/health paneli, destek takibi. | Araştırma raporu, pazar analizi, dış kaynak takibi. |
-| **Yasak araçlar** | Müşteri terminal/shell, doğrudan müşteri DB, politika yazma. | Müşteri terminal/shell, doğrudan müşteri DB, politika uygulama. | Müşteri terminal/shell, doğrudan müşteri DB, canlı müşteri bağlantısı. | Müşteri terminal/shell, doğrudan müşteri DB, politika değişikliği. | Müşteri terminal/shell, doğrudan müşteri DB, canlı müşteri bağlantısı. |
-| **Veri sınıfları / tenant kapsamı** | İç Mobi AI operasyon verisi; müşteri meta verisi (izinli). | Tüm denetim ve güvenlik verisi (read-only). | İç mimari ve geliştirme verisi; müşteri içeriği yok. | Müşteri kurulum, sürüm, sağlık, destek meta verisi. | Kamu/araştırma verisi; müşteri içeriği yok. |
-| **Bütçe / harcama sınırı** | Portföy özeti; onay gerektiren harcamalar. | Yok. | Geliştirme bütçesi; onay gerektiren harcamalar. | Müşteri SLA ve lisans meta verisi; harcama yok. | Araştırma bütçesi; onay gerektiren harcamalar. |
-| **İnsan onayı gerektiren eylemler** | Görev dağıtma (kapsamlı), release onayı. | Politikaya bağlı güvenlik durdurma, stop kaldırma (insan onayı). | Kod değişikliği, doküman yayın, release. | Müşteri onboarding, destek erişimi (süreli). | Yeni araştırma alanı, harcamalar. |
-| **Audit kayıtları** | Görev atama, dağıtım, özet raporu. | Stop, start, güvenlik inceleme, tüm kayıtları okur. | Commit, PR, doküman değişikliği, test kanıtı. | Müşteri kurulum, sürüm, destek, SLA olayları. | Araştırma raporu, fırsat, kaynak referansı. |
-| **Escalation / erişim reddi** | Belirsiz yetki → yetkili insana. | Güvenlik ihlali → Danışman stop → operasyona bildirim. | Build/test başarısızlığı → release engeli. | SLA aşımı → yöneticiye escalation. | Belirsiz fırsat → ürün yöneticisine. |
-| **Görev devri / tamamlanma** | Görev atanır → kanıt → review → insan onayı → tamamlanma. | Stop tetiklenir → audit → insan onaylı kaldırma → devam. | Kanıt hazırlanır → test → review → insan onayı → release. | Destek talebi çözülür → müşteri bilgilendirmesi → kapatma. | Rapor hazırlanır → kaynak denetimi → yayın. |
-
----
-
-## 3. Detaylı İzin Matrisi (allow / deny / onay)
-
-| İzin | Yönetici Hermes | Danışman Hermes | Ürün ve Yazılım Hermes | Operasyon Hermes | Araştırma ve İş Geliştirme Hermes |
-|---|---|---|---|---|---|
-| Görev atama (iç) | allow | deny | deny | deny | deny |
-| Release onayı | allow (insan onayı) | deny | allow (insan onayı) | deny | deny |
-| Denetim kaydı okuma | allow | allow | allow | allow | deny |
-| PDP politikası inceleme | deny | allow | deny | deny | deny |
-| Stop tetikleme | deny | allow | deny | deny | deny |
-| GitHub kod değişikliği | deny | deny | allow (insan onayı) | deny | deny |
-| Doküman yayın | deny | deny | allow (insan onayı) | deny | deny |
-| Müşteri onboarding | deny | deny | deny | allow | deny |
-| Destek erişimi (süreli) | deny | deny | deny | allow (insan onayı) | deny |
-| Politikaya sahip olma | deny | deny | deny | deny | deny |
-| Müşteri terminal/shell erişimi | deny | deny | deny | deny | deny |
-| Doğrudan müşteri DB erişimi | deny | deny | deny | deny | deny |
-| Politikaya yazma | deny | deny | deny | deny | deny |
-| Yeni araştırma alanı | deny | deny | deny | deny | allow (insan onayı) |
-| Danışman stop kaldırma | deny (Yönetici de yapamaz) | deny (kendi stopunu da kaldıramaz) | deny | deny | deny |
+| Rol | Görev / işlem | İzinli araçlar | Veri sınıfı | Tenant kapsamı | Bütçe limiti | Bütçe sahibi | Onaylayan yetkili | Audit / kanıt | Danışman stop etkisi | Escalation / insan karar yolu |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Yönetici Hermes | Görev atama (iç) | Görev atama, onay kuyruğu, operasyon paneli, raporlama | İç Mobi AI operasyon verisi; müşteri meta verisi (izinli) | Tüm tenantlar | Portföy özeti; onay gerektiren harcamalar | Yönetici Hermes | Yetkili insan | Görev atama, dağıtım, özet raporu | Etkilemez (kaldırılamaz) | Belirsiz yetki → yetkili insana |
+| Yönetici Hermes | Release onayı | Release onayı | İç Mobi AI operasyon verisi | Tüm tenantlar | Portföy özeti; onay gerektiren harcamalar | Yönetici Hermes | Yetkili insan | Release onayı | Etkilemez | Belirsiz yetki → yetkili insana |
+| Yönetici Hermes | Denetim kaydı okuma | Denetim kaydı okuma | Tüm denetim ve güvenlik verisi | Tüm tenantlar | Yok | Yok | Yetkili insan | Tüm kayıtları okur | Etkilemez | Belirsiz yetki → yetkili insana |
+| Yönetici Hermes | PDP politikası inceleme | — | — | — | — | — | — | — | Etkilemez | — |
+| Yönetici Hermes | Stop tetikleme | — | — | — | — | — | — | — | Tetikleyici değil | — |
+| Yönetici Hermes | GitHub kod değişikliği | deny | — | — | — | — | — | — | Etkilemez | — |
+| Yönetici Hermes | Doküman yayın | deny | — | — | — | — | — | — | Etkilemez | — |
+| Yönetici Hermes | Müşteri onboarding | deny | — | — | — | — | — | — | Etkilemez | — |
+| Yönetici Hermes | Destek erişimi (süreli) | deny | — | — | — | — | — | — | Etkilemez | — |
+| Yönetici Hermes | Politikaya sahip olma | deny | İç Mobi AI operasyon verisi | Tüm tenantlar | Yok | Yok | Yok | — | Etkilemez | — |
+| Yönetici Hermes | Müşteri terminal/shell erişimi | deny | — | — | — | — | — | — | Etkilemez | — |
+| Yönetici Hermes | Doğrudan müşteri DB erişimi | deny | — | — | — | — | — | — | Etkilemez | — |
+| Yönetici Hermes | Politikaya yazma | deny | — | — | — | — | — | — | Etkilemez | — |
+| Yönetici Hermes | Yeni araştırma alanı | deny | — | — | — | — | — | — | Etkilemez | — |
+| Yönetici Hermes | Danışman stop kaldırma | deny (Yönetici de yapamaz) | — | — | — | — | — | — | Kaldırılamaz | — |
+| Danışman Hermes | Görev atama (iç) | deny | — | — | — | — | — | — | Tetikleyici değil | — |
+| Danışman Hermes | Release onayı | deny | — | — | — | — | — | — | Etkilemez | — |
+| Danışman Hermes | Denetim kaydı okuma | allow | Tüm denetim ve güvenlik verisi (read-only) | Tüm tenantlar | Yok | Yok | Yetkili insan | Stop, start, güvenlik inceleme, tüm kayıtları okur | Etkilemez | Belirsiz yetki → yetkili insana |
+| Danışman Hermes | PDP politikası inceleme | allow | Tüm denetim ve güvenlik verisi | Tüm tenantlar | Yok | Yok | Yetkili insan | PDP politika inceleme kayıtları | Etkilemez | Belirsiz yetki → yetkili insana |
+| Danışman Hermes | Stop tetikleme | allow | Tüm denetim ve güvenlik verisi | Tüm tenantlar | Yok | Yok | Yetkili insan | Stop, start, güvenlik inceleme | Tetikleyici | Güvenlik ihlali → Danışman stop → operasyona bildirim |
+| Danışman Hermes | GitHub kod değişikliği | deny | — | — | — | — | — | — | Etkilemez | — |
+| Danışman Hermes | Doküman yayın | deny | — | — | — | — | — | — | Etkilemez | — |
+| Danışman Hermes | Müşteri onboarding | deny | — | — | — | — | — | — | Etkilemez | — |
+| Danışman Hermes | Destek erişimi (süreli) | deny | — | — | — | — | — | — | Etkilemez | — |
+| Danışman Hermes | Politikaya sahip olma | deny | — | — | — | — | — | — | Etkilemez | — |
+| Danışman Hermes | Müşteri terminal/shell erişimi | deny | — | — | — | — | — | — | Etkilemez | — |
+| Danışman Hermes | Doğrudan müşteri DB erişimi | deny | — | — | — | — | — | — | Etkilemez | — |
+| Danışman Hermes | Politikaya yazma | deny | — | — | — | — | — | — | Etkilemez | — |
+| Danışman Hermes | Yeni araştırma alanı | deny | — | — | — | — | — | — | Etkilemez | — |
+| Danışman Hermes | Danışman stop kaldırma | deny (kendi stopunu da kaldıramaz) | — | — | — | — | — | — | Kaldırılamaz | — |
+| Ürün ve Yazılım Hermes | Görev atama (iç) | deny | — | — | — | — | — | — | Etkilemez | — |
+| Ürün ve Yazılım Hermes | Release onayı | allow (insan onayı) | İç mimari ve geliştirme verisi | Tüm tenantlar | Geliştirme bütçesi; onay gerektiren harcamalar | Ürün ve Yazılım Hermes | Yetkili insan | Kod değişikliği, doküman değişikliği, test kanıtı | Etkilemez | Belirsiz yetki → yetkili insana |
+| Ürün ve Yazılım Hermes | Denetim kaydı okuma | allow | İç mimari ve geliştirme verisi | Tüm tenantlar | Yok | Yok | Yetkili insan | Commit, PR, doküman değişikliği, test kanıtı | Etkilemez | Belirsiz yetki → yetkili insana |
+| Ürün ve Yazılım Hermes | PDP politikası inceleme | deny | — | — | — | — | — | — | Etkilemez | — |
+| Ürün ve Yazılım Hermes | Stop tetikleme | deny | — | — | — | — | — | — | Etkilemez | — |
+| Ürün ve Yazılım Hermes | GitHub kod değişikliği | allow (insan onayı) | İç mimari ve geliştirme verisi | Tüm tenantlar | Geliştirme bütçesi; onay gerektiren harcamalar | Ürün ve Yazılım Hermes | Yetkili insan | Commit, PR, doküman değişikliği | Etkilemez | Belirsiz yetki → yetkili insana |
+| Ürün ve Yazılım Hermes | Doküman yayın | allow (insan onayı) | İç mimari ve geliştirme verisi | Tüm tenantlar | Geliştirme bütçesi; onay gerektiren harcamalar | Ürün ve Yazılım Hermes | Yetkili insan | Doküman değişikliği | Etkilemez | Belirsiz yetki → yetkili insana |
+| Ürün ve Yazılım Hermes | Müşteri onboarding | deny | — | — | — | — | — | — | Etkilemez | — |
+| Ürün ve Yazılım Hermes | Destek erişimi (süreli) | deny | — | — | — | — | — | — | Etkilemez | — |
+| Ürün ve Yazılım Hermes | Politikaya sahip olma | deny | — | — | — | — | — | — | Etkilemez | — |
+| Ürün ve Yazılım Hermes | Müşteri terminal/shell erişimi | deny | — | — | — | — | — | — | Etkilemez | — |
+| Ürün ve Yazılım Hermes | Doğrudan müşteri DB erişimi | deny | — | — | — | — | — | — | Etkilemez | — |
+| Ürün ve Yazılım Hermes | Politikaya yazma | deny | — | — | — | — | — | — | Etkilemez | — |
+| Ürün ve Yazılım Hermes | Yeni araştırma alanı | deny | — | — | — | — | — | — | Etkilemez | — |
+| Ürün ve Yazılım Hermes | Danışman stop kaldırma | deny | — | — | — | — | — | — | Etkilemez | — |
+| Operasyon Hermes | Görev atama (iç) | deny | — | — | — | — | — | — | Etkilemez | — |
+| Operasyon Hermes | Release onayı | deny | — | — | — | — | — | — | Etkilemez | — |
+| Operasyon Hermes | Denetim kaydı okuma | allow | Müşteri kurulum, sürüm, sağlık, destek meta verisi | İlgili tenantlar | Yok | Yok | Yetkili insan | Müşteri kurulum, sürüm, destek, SLA olayları | Etkilemez | Belirsiz yetki → yetkili insana |
+| Operasyon Hermes | PDP politikası inceleme | deny | — | — | — | — | — | — | Etkilemez | — |
+| Operasyon Hermes | Stop tetikleme | deny | — | — | — | — | — | — | Etkilemez | — |
+| Operasyon Hermes | GitHub kod değişikliği | deny | — | — | — | — | — | — | Etkilemez | — |
+| Operasyon Hermes | Doküman yayın | deny | — | — | — | — | — | — | Etkilemez | — |
+| Operasyon Hermes | Müşteri onboarding | allow | Müşteri kurulum, sürüm, sağlık, destek meta verisi | İlgili tenantlar | Yok | Yok | Yetkili insan | Müşteri kurulum, sürüm, destek, SLA olayları | Etkilemez | Belirsiz yetki → yetkili insana |
+| Operasyon Hermes | Destek erişimi (süreli) | allow (insan onayı) | Müşteri kurulum, sürüm, sağlık, destek meta verisi | İlgili tenantlar | Yok | Yok | Yetkili insan | Müşteri kurulum, sürüm, destek, SLA olayları | Etkilemez | Belirsiz yetki → yetkili insana |
+| Operasyon Hermes | Politikaya sahip olma | deny | — | — | — | — | — | — | Etkilemez | — |
+| Operasyon Hermes | Müşteri terminal/shell erişimi | deny | — | — | — | — | — | — | Etkilemez | — |
+| Operasyon Hermes | Doğrudan müşteri DB erişimi | deny | — | — | — | — | — | — | Etkilemez | — |
+| Operasyon Hermes | Politikaya yazma | deny | — | — | — | — | — | — | Etkilemez | — |
+| Operasyon Hermes | Yeni araştırma alanı | deny | — | — | — | — | — | — | Etkilemez | — |
+| Operasyon Hermes | Danışman stop kaldırma | deny | — | — | — | — | — | — | Etkilemez | — |
+| Araştırma ve İş Geliştirme Hermes | Görev atama (iç) | deny | — | — | — | — | — | — | Etkilemez | — |
+| Araştırma ve İş Geliştirme Hermes | Release onayı | deny | — | — | — | — | — | — | Etkilemez | — |
+| Araştırma ve İş Geliştirme Hermes | Denetim kaydı okuma | deny | — | — | — | — | — | — | Etkilemez | — |
+| Araştırma ve İş Geliştirme Hermes | PDP politikası inceleme | deny | — | — | — | — | — | — | Etkilemez | — |
+| Araştırma ve İş Geliştirme Hermes | Stop tetikleme | deny | — | — | — | — | — | — | Etkilemez | — |
+| Araştırma ve İş Geliştirme Hermes | GitHub kod değişikliği | deny | — | — | — | — | — | — | Etkilemez | — |
+| Araştırma ve İş Geliştirme Hermes | Doküman yayın | deny | — | — | — | — | — | — | Etkilemez | — |
+| Araştırma ve İş Geliştirme Hermes | Müşteri onboarding | deny | — | — | — | — | — | — | Etkilemez | — |
+| Araştırma ve İş Geliştirme Hermes | Destek erişimi (süreli) | deny | — | — | — | — | — | — | Etkilemez | — |
+| Araştırma ve İş Geliştirme Hermes | Politikaya sahip olma | deny | — | — | — | — | — | — | Etkilemez | — |
+| Araştırma ve İş Geliştirme Hermes | Müşteri terminal/shell erişimi | deny | — | — | — | — | — | — | Etkilemez | — |
+| Araştırma ve İş Geliştirme Hermes | Doğrudan müşteri DB erişimi | deny | — | — | — | — | — | — | Etkilemez | — |
+| Araştırma ve İş Geliştirme Hermes | Politikaya yazma | deny | — | — | — | — | — | — | Etkilemez | — |
+| Araştırma ve İş Geliştirme Hermes | Yeni araştırma alanı | allow (insan onayı) | Kamu/araştırma verisi | Tüm tenantlar | Araştırma bütçesi; onay gerektiren harcamalar | Araştırma ve İş Geliştirme Hermes | Yetkili insan | Araştırma raporu, fırsat, kaynak referansı | Etkilemez | Belirsiz fırsat → ürün yöneticisine |
+| Araştırma ve İş Geliştirme Hermes | Danışman stop kaldırma | deny | — | — | — | — | — | — | Etkilemez | — |
 
 Koşullu notlar:
 - `allow (insan onayı)`: işlem, yetkili insanın açık onayı olmadan başlatılamaz.
 - `deny`: işlem asla yürütülemez; geçici istisna için insan onayı ve kapsamlı audit gereklidir.
 - Tüm `allow` işlemleri tenant kapsamı içinde sınırlıdır; çapraz tenant erişim DENY.
+- `—` (tire): işlem o rol için tanımlı değildir / uygulanmaz.
 
 ---
 
