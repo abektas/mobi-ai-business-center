@@ -1,6 +1,6 @@
 # MAI-01 / Workers İmzalı Talimat ve Onay Protokolü
 
-**Durum:** DRAFT — NOT APPROVED FOR IMPLEMENTATION
+**Durum:** DRAFT — NOT APPROVED FOR IMPLEMENTATION (rev. 2 — P0 zorunlu teknik düzeltme)
 **Tarih:** 2026-12-20
 **Görev:** BC-SaaS-P0-GAP-CLOSURE — Paket D (P0-D)
 **Repo:** `abektas/mobi-ai-business-center`
@@ -19,17 +19,27 @@ Bu belge uygulama kodu, SQL, migration, altyapı veya deployment değişikliği 
 
 ## 2. Talimat İmzası ve Anahtar Yönetimi
 
-| Alan | Açıklama |
-|---|---|
-| **İmza algoritması** | RS256 / ES256 / Ed25519 (seçim henüz yapılmamış — PROPOSED) |
-| **Anahtar kimliği** | `kid` (key imanı) her imzalı talimatta belirtilmelidir |
-| **Anahtar rotasyonu** | Anahtar rotasyon süresi ve yöntemi henüz tanımlanmamış — PROPOSED |
-| **Anahtar iptali** | İptal edilen anahtarın talimat imzasını geçersiz kılar; iptal listesi audit ile korunur |
-| **İmza doğrulama** | PDP (müşteri tarafında) imzayı doğrular; geçersiz imza → DENY |
+### 2.1 İmza algoritması (güvenli varsayılan önerisi)
 
----
+| Öğe | Öneri | Durum |
+|---|---|---|
+| **İmza algoritması** | Ed25519 (EdDSA); alternatif RS256 (2048 bit) veya ES256 (P-256) | PROPOSED — kararlaştırılmadı |
+| **Canonical payload biçimi** | RFC 8785 (JCS) JSON kanonikleştirmesi | PROPOSED |
+| **Hash algoritması** | SHA-512 (Ed25519 ile) / SHA-256 (RS256/ES256 ile) | PROPOSED |
+| **Anahtar türü / uzunluğu** | Ed25519: 32 bayt; RS256: 2048 bit; ES256: P-256 | PROPOSED |
 
-## 3. Bağlantı ve Bağlama Alanları
+### 2.2 Anahtar yaşam döngüsü
+
+| Öğe | Gereksinim | Durum |
+|---|---|---|
+| **Anahtar üretimi** | HSM veya şifreli anahtar deposu; parola ile korunan PEM dışarı aktarımı yok | PROPOSED |
+| **Anahtar saklama** | Tenant/ortam ayrı anahtar havuzları; ortam değişkeni veya secret store üzerinden erişim | PROPOSED |
+| **Anahtar rotasyonu** | Azami 90 gün; rotasyonda çift-anhtar penceresi (eski+yeni birlikte geçerli) | PROPOSED |
+| **Anahtar iptali** | İptal listesi (CRL/OCSP stili) audit ile korunur; iptal edilmiş `kid` imzayı geçersiz kılar | PROPOSED |
+| **Tenant / ortam ayrımı** | Her tenant için ayrı `kid` alanları; production/staging anahtarları karıştırılmaz | PROPOSED |
+| **Key-id doğrulaması** | `kid` zorunlu; bilinmeyen `kid` → DENY; `kid` rotasyon penceresi dışında → DENY | PROPOSED |
+
+### 2.3 İmzalanan alanlar
 
 | Alan | Açıklama |
 |---|---|
@@ -41,93 +51,123 @@ Bu belge uygulama kodu, SQL, migration, altyapı veya deployment değişikliği 
 
 ---
 
-## 4. Zaman ve Tekrar Koruması
+## 3. Zaman ve Tekrar Koruması
 
-| Özellik | Davranış |
-|---|---|
-| **TTL** | Talimatın geçerlilik süresi; süresi dolan talimat reddedilir |
-| **Nonce** | Her talimat için tek seferlik nonce; replay koruması |
-| **Replay store** | Kullanılmış nonce / action_id listesi; tekrar çalıştırma engellenir |
-| **Idempotency** | Aynı `request_id` / `action_id` tek işlenme garantisi |
-| **Expired / revoked** | Süresi dolmuş veya iptal edilmiş talimat / onay, reconnect sonrasında hiçbir koşulda otomatik çalışmaz |
-
----
-
-## 5. Onay Akışı (REQUIRE_APPROVAL)
-
-| Öğe | Açıklama |
-|---|---|
-| **Kapsamlı onay kaydı** | `action_id`, `scope`, `valid_until`, `max_amount`, `consumed_at` (tek kullanım) |
-| **Yetkili insan kimliği** | Onay veren kişinin kimliği audit kaydına kaydedilir |
-| **Politika sürümü** | Uygulanan politika sürümü kaydedilir |
-| **Tek kullanım** | Onay kaydı tükendikten sonra yeniden kullanılamaz |
+| Özellik | Davranış | Durum |
+|---|---|---|
+| **TTL** | Talimatın geçerlilik süresi; önerilen varsayılan 15 dakika; süresi dolan talimat reddedilir | PROPOSED (süre kararlaştırılmadı) |
+| **Nonce** | Her talimat için tek seferlik nonce; replay koruması | PROPOSED |
+| **Replay store** | Kullanılmış nonce / action_id listesi; tekrar çalıştırma engellenen; azami boyut ve temizleme politikası belirlenmemiş | PROPOSED |
+| **Idempotency** | Aynı `request_id` / `action_id` tek işlenme garantisi; ikinci istek aynı sonucu döndürür, işlem tekrar çalıştırılmaz | PROPOSED |
+| **Expired / revoked** | Süresi dolmuş veya iptal edilmiş talimat / onay, reconnect sonrasında hiçbir koşulda otomatik çalışmaz | KESİN |
 
 ---
 
-## 6. PDP Yeniden Değerlendirme ve Danışman Stop
+## 4. Onay Akışı (REQUIRE_APPROVAL)
 
-| Akış | Davranış |
+| Öğe | Gereksinim | Durum |
+|---|---|---|
+| **Kapsamlı onay kaydı** | `action_id`, `scope` (tenant/agent/task/action), `payload_hash`, `policy_version`, `valid_until`, `max_amount`, `consumed_at`, `human_approver_id` | PROPOSED |
+| **Yetkili insan kimliği** | Onay veren kişinin kimliği audit kaydına kaydedilir; anonim onay yok | KESİN |
+| **Politika sürümü** | Uygulanan politika sürümü kaydedilir; sürüm eşleşmezse DENY | PROPOSED |
+| **Tek kullanım** | Onay kaydı tükendikten sonra yeniden kullanılamaz; `consumed_at` doldurulduktan sonra tekrar ihtiyaç varsa yeni onay gerekir | KESİN |
+| **Tek kullanımlık onayın replay koruması** | `action_id` bir kez tüketilir; aynı `action_id` ile ikinci istek RED | KESİN |
+| **Atomik tüketim** | Onay tüketimi ve işlem başlatma atomik; race condition'da yalnızca bir işlem başarılı | PROPOSED |
+| **Idempotency davranışı** | Aynı `action_id` ile tekrar yapılan istek, önceki sonucu aynen döndürür; işlem iki kez çalıştırılmaz | PROPOSED |
+
+### Onay kapsamı (zorunlu alanlar)
+
+| Kapsam alanı | Açıklama |
 |---|---|
-| **Yürütme öncesi PDP** | Müşteri tarafındaki PDP her eylem öncesi yeniden değerlendirilir |
-| **Danışman stop** | Tüm yürütme yollarını keser; ajanlar/müşteri/Danışman'ın kendisi kaldıramaz; yalnızca önceden yetkilendirilmiş insan tanımlı reversal süreciyle kaldırabilir |
-| **DENY** | Eylem yürütülmez; kural ve neden denetim kaydına yazılır |
-| **REQUIRE_APPROVAL** | Eylem bekletilir; insan onayı beklenir |
+| `tenant` | Hangi tenant için geçerli |
+| `agent` | Hangi ajan için yetkili |
+| `task` | Hangi görev kapsamında |
+| `action` | Hangi eylem tipi (örn. oluştur, iptal, rol-değişikliği) |
+| `payload_hash` | İlgili payload'ın kanonik hash'i |
+| `policy_version` | Uygulanan politika sürümü |
+| `TTL` | Onayın geçerlilik süresi |
+| `human_approver_id` | Onay veren yetkili insan kimliği |
 
 ---
 
-## 7. Olay Sırası ve Audit Korelasyonu
+## 5. PDP Yeniden Değerlendirme ve Danışman Stop
 
-| Özellik | Davranış |
-|---|---|
-| **Olay sıra numarası** | Olaylar kronolojik sırayla işlenir |
-| **Duplicate / gap recovery** | Kayıp olay tespiti ve tekrar çalıştırma koruması |
-| **Audit korelasyonu** | `event_id`, `tenant_id`, `agent_id`, `task_id`, `action_id`, `decision`, `rule_id`, `timestamp`, `actor`, `reason`, `prev_hash`, `signature` |
-| **Yalnızca INSERT** | Audit kaydı yalnızca INSERT; `prev_hash` zinciri |
-
----
-
-## 8. Bağlantı Kesintisi ve Offline Davranış
-
-| Senaryo | Davranış |
-|---|---|
-| **Offline queue** | Bağlantı kesildiğinde görevler yerelde kuyruğa alınır |
-| **Reconnect** | Bağlantı geri döndüğünde işleme devam eder |
-| **Expiry** | Süresi dolan talimat / onay reconnect sonrasında otomatik çalışmaz |
+| Akış | Davranış | Durum |
+|---|---|---|
+| **Yürütme öncesi PDP** | Müşteri tarafındaki PDP her eylem öncesi yeniden değerlendirilir; karar değişirse DENY | KESİN |
+| **Danışman stop** | Tüm yürütme yollarını keser; ajanlar/müşteri/Danışman'ın kendisi kaldıramaz; yalnızca önceden yetkilendirilmiş insan tanımlı reversal süreciyle kaldırabilir | KESİN |
+| **DENY** | Eylem yürütülmez; kural ve neden denetim kaydına yazılır | KESİN |
+| **REQUIRE_APPROVAL** | Eylem bekletilir; insan onayı beklenir | KESİN |
+| **Danışman stop kaldırma** | Yalnızca önceden yetkilendirilmiş insan, tanımlı kapsam ve audit kaydıyla; süreli/kapsamlı erişim | KESİN |
 
 ---
 
-## 9. Güvenli Telemetry / Summary Allowlist
+## 6. Olay Sırası ve Audit Korelasyonu
+
+| Özellik | Davranış | Durum |
+|---|---|---|
+| **Olay sıra numarası** | Olaylar kronolojik sırayla işlenir; monoton artan cursor | PROPOSED |
+| **Event ordering** | Her tenant için ayrı sıra; çapraz tenant olay karıştırması yok | PROPOSED |
+| **Sequence / cursor** | Her olay `seq_no` ile işaretlenir; sonraki işlenen olay öncekinden büyük olmalı | PROPOSED |
+| **Gap detection / recovery** | Kayıp `seq_no` tespit edildiğinde işlem durur; gap onayı için insan müdahalesi gerekir | PROPOSED |
+| **Duplicate event** | Aynı `event_id` iki kez geldiğinde ikinci işlem görmez; ilk sonucun tekrarı döndürülür | PROPOSED |
+| **Audit korelasyonu** | `event_id`, `tenant_id`, `agent_id`, `task_id`, `action_id`, `decision`, `rule_id`, `timestamp`, `actor`, `reason`, `prev_hash`, `signature` | KESİN |
+| **Yalnızca INSERT** | Audit kaydı yalnızca INSERT; `prev_hash` zinciri, değiştirme/silme yok | KESİN |
+
+---
+
+## 7. Bağlantı Kesintisi ve Offline Davranış
+
+| Senaryo | Davranış | Durum |
+|---|---|---|
+| **Offline queue** | Bağlantı kesildiğinde görevler yerelde kuyruğa alınır; sırayla işlenir | PROPOSED |
+| **Reconnect** | Bağlantı geri döndüğünde kuyruktaki her komut için aşağıdaki kontroller tekrar yapılır: imza, TTL, tenant, replay, güncel PDP, Danışman stop, idempotency | KESİN |
+| **Expiry** | Süresi dolan talimat / onay reconnect sonrasında otomatik çalışmaz | KESİN |
+| **İptal / expired komut** | Kuyrukta beklerken süresi dolmuş veya iptal edilmiş komut, çalıştırılmadan düşürülür; audit kaydı oluşturulur | KESİN |
+| **Yeniden PDP** | Reconnect sırasında PDP yeniden değerlendirilir; karar DENY ise komut düşürülür | KESİN |
+
+---
+
+## 8. Güvenli Telemetry / Summary Allowlist
 
 Merkezi SaaS'a yalnızca aşağıdaki asgari metadata aktarılır:
 
-| İzinli alan | Açıklama |
-|---|---|
-| `agent_id` | Ajan kimliği |
-| `agent_role` | Ajan rolü |
-| `task_id` | Görev kimliği |
-| `task_status` | Görev durumu |
-| `task_started_at` | Görev başlangıç zamanı |
-| `task_finished_at` | Görev bitiş zamanı |
-| `decision` | PDP kararı |
-| `error_code` | Hata kodu |
-| `security_event_category` | Güvenlik olayı kategorisi |
-| `permission_metrics` | İzin metrikleri |
-| `usage_cost_summary` | Kullanım ve maliyet özeti |
+| İzinli alan | Tür | Maks. uzunluk | Format | Redaction | Durum |
+|---|---|---|---|---|---|
+| `agent_id` | string | 64 | lowercase alfanumerik + tire | yok | KESİN |
+| `agent_role` | string | 32 | sabit sözlük (yönetici/danışman/ürün/operasyon/araştırma) | yok | KESİN |
+| `task_id` | string | 64 | UUID formatı | yok | KESİN |
+| `task_status` | string | 16 | sabit sözlük (beklemede/onaylandı/reddedildi/tamamlandı/hata) | yok | KESİN |
+| `task_started_at` | datetime | 32 | ISO 8601 UTC | yok | KESİN |
+| `task_finished_at` | datetime | 32 | ISO 8601 UTC | yok | KESİN |
+| `decision` | string | 16 | sabit sözlük (DENY/REQUIRE_APPROVAL/ALLOW) | yok | KESİN |
+| `error_code` | string | 32 | sabit sözlük | yok | KESİN |
+| `security_event_category` | string | 32 | sabit sözlük | yok | KESİN |
+| `permission_metrics` | integer | 10 | sayısal, negatif değil | yok | KESİN |
+| `usage_cost_summary` | decimal | 32 | para birimi + miktar | yok | KESİN |
 
 ### Boyut / format sınırları
-- Her telemetry alanı için maksimum boyut sınırı tanımlanmalı (henüz belirlenmemiş — PROPOSED)
-- Format: JSON, şema doğrulaması zorunlu
+- Her telemetry alanı için maksimum boyut sınırı yukarıdaki tabloda belirtilmiştir; aşım durumunda alanı kısaltmak yerine mesajı RED
+- Format: JSON, şema doğrulaması zorunlu; şema sürümü imzalanır
 
 ### Redaction
 - Restricted müşteri verisi, dosyalar, hafıza, sırlar ve MCP / OAuth tokenları redact edilir veya aktarılmaz
+- Redaction kuralı: `***REDACTED***` ile değiştir, alan adını koru, değeri sil
 
-### Egress test gereksinimleri
-- Her egress alanı için test gereklidir
-- Yasak alanların merkeze aktarılmadığı test edilmelidir
+### Egress test gereksinimleri (negatif testler)
+| Test ID | Senaryo | Beklenen sonuç |
+|---|---|---|
+| EG-01 | `restricted` müşteri içeriği egress alanına yazılmaya çalışılır | Mesaj RED; audit kaydı |
+| EG-02 | `max_uzunluk` aşan `agent_id` (65+ karakter) | Mesaj RED; şema doğrulama hatası |
+| EG-03 | `task_id` UUID formatında değil | Mesaj RED |
+| EG-04 | Yasak alan (`musteri_hafiza`, `prompt_icerigi`, `oauth_token`) egress'te | Mesaj RED; alarm |
+| EG-05 | `decision` alanı sabit sözlük dışında değer | Mesaj RED |
+| EG-06 | `permission_metrics` negatif değer | Mesaj RED |
+| EG-07 | JSON şema dışı ek alan | Mesaj RED |
 
 ---
 
-## 10. Kaynak Kod Durumu (Doğrulanamadı)
+## 9. Kaynak Kod Durumu (Doğrulanamadı)
 
 | Öğe | Durum | Gerekçe |
 |---|---|---|
@@ -141,7 +181,7 @@ Kaynak kodun varlığını, main/release durumunu veya CI başarısını yeniden
 
 ---
 
-## 11. Değişmez Güvenlik ve Ürün Sınırları
+## 10. Değişmez Güvenlik ve Ürün Sınırları
 
 - MAI-01 müşteri tarafı PDP tek politika otoritesidir; Cloudflare yalnızca bağlantı / erişim katmanıdır.
 - Danışman stop bağımsız güvenlik kontrolüdür.
@@ -154,7 +194,7 @@ Kaynak kodun varlığını, main/release durumunu veya CI başarısını yeniden
 
 ---
 
-## 12. Kesinlikle Yapılmayacaklar
+## 11. Kesinlikle Yapılmayacaklar
 
 - Uygulama kodu, SQL, migration, altyapı veya deployment değişikliği.
 - Canlı müşteri bağlantısı, gerçek token / secret kullanımı veya uzaktan komut.
@@ -166,15 +206,15 @@ Kaynak kodun varlığını, main/release durumunu veya CI başarısını yeniden
 
 ---
 
-## 13. Teslimatlar
+## 12. Teslimatlar
 
 - `docs/architecture/mai01-workers-signed-command-and-approval-protocol.md` (bu belge)
 
 ---
 
-## 14. Doğrulama ve Raporlama
+## 13. Doğrulama ve Raporlama
 
 - Mevcut belgelerle çelişki taraması yapıldı; çelişki sessizce çözülmedi.
-- İmzalı talimat, PDP onayı, insan onayı, audit ve egress sınırları tanımlanmış.
+- İmzalı talimat, PDP onayı, insan onayı, audit ve egress sınırları normatif gereksinime dönüştürüldü.
 - Kaynak kod durumu DOĞRULANAMADI olarak işaretlenmiş.
 - Durum: `DOCUMENTATION_DELIVERED — INDEPENDENT REVIEW REQUIRED`.

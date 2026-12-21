@@ -1,8 +1,8 @@
 # Müşteri Veri Saklama ve İletişim İzinleri
 
-**Durum:** DRAFT — NOT APPROVED FOR IMPLEMENTATION
+**Durum:** DRAFT — NOT APPROVED FOR IMPLEMENTATION (rev. 2 — P0 zorunlu teknik düzeltme)
 **Tarih:** 2026-12-20
-**Görev:** BC-SaaS-P0-GAP-CLOSURE — Paket B (P0-F)
+**Görev:** BC-SaaS-P0-GAP-CLOSURE — Paket C (P0-F)
 **Repo:** `abektas/mobi-ai-business-center`
 **Dal:** `feature/business-center-saas-product-plan`
 **Uygulama izni:** YOK
@@ -17,14 +17,15 @@ Bu belge uygulama kodu, SQL, migration, altyapı veya deployment değişikliği 
 
 ---
 
-## 2. Veri Sınıflandırma Tablosu
+## 2. Veri Sınıflandırma Tablosu (tam)
 
-| Sınıf | Örnek | Veri sahibi | Müşteri altyapısında mı | Merkeze aktarım | Erişim sınırı | Hukuki / sözleşmeler onay |
-|---|---|---|---|---|---|---|
-| `restricted` | Sözleşme, fiyat listesi, müşteri kayıtı, e-posta içeriği, şirket hafızası | Müşteri | Evet | Hayır | Müşteri owner / admin | İnsan onayı |
-| `internal` | İşçi rolü, iş akışı tanımı, araç izni | Müşteri | Evet | Hayır (meta veri dışında) | Müşteri owner / admin | İnsan onayı |
-| `telemetry` | Görev durumu, onay durumu, hata kodu, sağlık metrikleri | Müşteri | Evet | Evet (asgari) | Müşteri owner / admin / approver | Gerekli |
-| `control` | Müşteri kaydı, lisans, sürüm, sağlık | Merkezi (Mobi AI) | Hayır (merkezi) | Evet (kontrol düzlemi) | Müşteri owner / admin | Gerekli |
+| Sınıf | Amaç | Veri sahibi / konum | Erişim rolü | Saklama başlangıç tetikleyicisi | Saklama bitiş tetikleyicisi | Silme / anonimleştirme | Yedeklerden silinme | Hukuki dayanak / onay sahibi | Audit kanıtı |
+|---|---|---|---|---|---|---|---|---|---|
+| `restricted` | Sözleşme, fiyat listesi, müşteri kayıtı, e-posta içeriği, şirket hafızası | Müşteri / müşteri altyapısı | Müşteri owner / admin | Kayıt oluşturma | Müşteri ilişkisi sonu + yasal saklama | Kontrollü silme | Yasal saklama ile hold | İnsan onayı / hukuk departmanı | Her erişim, değişiklik, silme |
+| `internal` | İşçi rolü, iş akışı tanımı, araç izni | Müşteri / müşteri altyapısı | Müşteri owner / admin | Kayıt oluşturma | Rol değişimi veya ilişki sonu | Kontrollü silme | Yasal saklama ile hold | İnsan onayı | Her erişim, değişiklik |
+| `telemetry` | Görev durumu, onay durumu, hata kodu, sağlık metrikleri | Müşteri / müşteri altyapısı | Müşteri owner / admin / approver | Olay üretimi | İlişki sonu + müşteri talep | Kontrollü silme | Yasal saklama ile hold | Gerekli / sistem | Her olay |
+| `control` | Müşteri kaydı, lisans, sürüm, sağlık | Merkezi (Mobi AI) / kontrol düzlemi | Müşteri owner / admin | Müşteri kayıt oluşturma | Lisans sonu | Kontrollü silme | Yasal saklama ile hold | Gerekli / sistem | Her değişiklik |
+| `audit` | Denetim olakası, erişim günlüğü, PDP kararı, onay kaydı | Merkezi (Mobi AI) / denetim düzlemi | Müşteri owner / admin / auditor | Olay üretimi | Yasal saklama süresi | Değiştirilemez (sadece ekleme) | Yasal saklama ile korunan | Gerekli / denetim | Her olay (kendisi) |
 
 ---
 
@@ -38,6 +39,7 @@ Sabit iki yıllık saklama süresi onaylanmış karar olarak **kullanılmayacak*
 | `internal` | PENDING_HUMAN_LEGAL_APPROVAL | Kontrollü silme | Yasal saklama ile hold | Bekliyor |
 | `telemetry` | PENDING_HUMAN_LEGAL_APPROVAL | Kontrollü silme | Yasal saklama ile hold | Bekliyor |
 | `control` | PENDING_HUMAN_LEGAL_APPROVAL | Kontrollü silme | Yasal saklama ile hold | Bekliyor |
+| `audit` | PENDING_HUMAN_LEGAL_APPROVAL | Değiştirilemez (sadece ekleme) | Yasal saklama ile korunan | Bekliyor |
 
 - Süre uydurma veya hukuki uygunluk iddiasında bulunulmayacak.
 - Hukuki / sözleşmeler onayı gereken her alan için yetkili insan kararı beklenir.
@@ -45,7 +47,20 @@ Sabit iki yıllık saklama süresi onaylanmış karar olarak **kullanılmayacak*
 
 ---
 
-## 4. CRM Ajanı İletişim İzni Yetki Kaydı
+## 4. Audit / Telemetry Ayrı Sınıfı
+
+Audit ve telemetry kayıtları, `restricted` müşteri içeriğini taşımamalıdır:
+
+| İlkeler | Açıklama |
+|---|---|
+| **Hassas içerik taşıma yok** | Prompt, output, müşteri dosyası, ham konuşma, ticari içerik audit/telemetry alanında yer almaz |
+| **Allowlist ilkesi** | Yalnızca §3'te listelenen audit sınıfı alanları toplanır; dışarıdan alan eklenemez |
+| **Değiştirilemezlik** | Audit kaydı yalnızca INSERT; `prev_hash` zinciri; silme veya değişiklik yok |
+| **Egress sınırı** | Audit/telemetry, merkezi SaaS'a §8'de tanımlanan allowlist alanlarıyla aktarılır; diğer alanlar redact edilir |
+
+---
+
+## 5. CRM Ajanı İletişim İzni Yetki Kaydı
 
 İletişim izni tek bir genel izin değildir. Şu alanlar yapılandırılmış bir yetki kaydı olarak tanımlanır:
 
@@ -63,18 +78,65 @@ Sabit iki yıllık saklama süresi onaylanmış karar olarak **kullanılmayacak*
 | `grant_zamani` | İzin verme zamanı |
 | `revoke_zamani` | İzin iptal zamanı |
 | `audit_referans` | Audit referansı |
+| `durum` | aktif / iptal_edildi / süresi_doldu |
 
 ---
 
-## 5. İzin İptali
+## 6. İletişim İzni Grant / Revoke Durum Makinesi
 
-- İptalden sonra yeni iletişim başlatılmaz.
-- İptal, audit kaydına kaydedilir.
-- **AÇIK KARAR — `NOT VERIFIED — HUMAN DECISION REQUIRED`:** iptalin mevcut kuyruktaki, planlanmış ve gönderilmekte olan iletişimde nasıl uygulanacağı henüz kararlaştırılmamıştır. Öneri (PROPOSED): bekleyen/planlanmış mesajlar gönderim öncesi kontrolde iptal edilir; gönderilmekte olan tek mesaj tamamlanır. Alternatifler ve kesin semantik çapraz denetim bulgusu F-5'te listelenmiştir; P3 onay/iletişim görevi ve hukuki inceleme karar verir.
+| Durum | Geçiş tetikleyicisi | Geçiş sonrası davranış |
+|---|---|---|
+| **aktif** | İzin verildi (grant) | Yeni iletişim başlatılabilir; rate limit uygulanır |
+| **aktif → iptal_edildi** | Müşteri iptal isteği veya yetkili insan iptali | Yeni gönderim engellenir; kuyruktaki mesajlar gönderim öncesi kontrolle durdurulur; gönderim anında atomik yetki kontrolü yapılır |
+| **iptal_edildi → aktif** | Yeniden yetkilendirme (re-authorize) | Yeni grant süreci; tüm alanlar tekrar doğrulanır; eski alıcı allowlist otomatik kabul edilmez |
+| **aktif → süresi_doldu** | `baslangic_bitis` bitiş tarihi geçti | Yeni gönderim engellenir; yeniden yetkilendirme gerekir |
+
+### Revoke uygulanışı (mesaj akışında)
+
+| Aşama | Revoke sonrası davranış |
+|---|---|
+| **Kuyruktaki mesaj** | Gönderim öncesi yetki kontrolünde iptal edilir; gönderilmez |
+| **Zamanlanmış mesaj** | Zamanlayıcıdan çıkarılır; gönderilmez |
+| **Gönderim öncesi** | Atomik yetki kontrolü; izin yoksa mesaj düşürülür; audit kaydı |
+| **Gönderim sırasında** | Yarış durumu: en az bir kez garantisi varsa mesaj tamamlanabilir; ancak iptal sonrası yeni mesaj başlatılmaz; durum audit'e yazılır |
+
+- İptal sonrası yeni gönderim engellenir.
+- Gönderim anında atomik yetki kontrolü yapılır; race condition'da yalnızca bir işlem başarılı olabilir (idempotency).
+- İptal, audit kaydına kaydedilir (`revoke_zamani`, `yetkili_kisi`, `neden`).
 
 ---
 
-## 6. Yetkili İnsan Onayı Sınırları
+## 7. Test Kriterleri (kanal, allowlist, kapsam, rate limit, yetkili insan, audit, yeniden yetkilendirme)
+
+| Test ID | Senaryo | Beklenen sonuç |
+|---|---|---|
+| CI-01 | Kanal doğrulama: desteklenmeyen kanal (örn. SMS) ile gönderim denemesi | Mesaj RED; kanal desteklenmiyor hatası |
+| CI-02 | Alıcı allowlist doğrulama: allowlist'te olmayan alıcıya gönderim | Mesaj RED; alıcı onaylı değil hatası |
+| CI-03 | Konu / amaç kapsamı: izin verilen konu dışında mesaj | Mesaj RED; kapsam dışı hatası |
+| CI-04 | Rate limit: izin verilen sıklık aşılır | Mesaj RED; rate limit hatası; bekletilmez |
+| CI-05 | İzin süresi: `baslangic_bitis` bitiş tarihi geçmiş | Mesaj RED; süresi dolmuş izin hatası |
+| CI-06 | Yetkili insan: onay vermiş kişi dışında grant denemesi | RED; yetkisiz işlem hatası |
+| CI-07 | Audit: her grant/revoke/gönderim audit kaydı oluşturulur | `audit_referans` ile eşleşen kayıt mevcut |
+| CI-08 | Yeniden yetkilendirme: iptal edilmiş izin tekrar etkinleştirme | Yeni grant süreci; eski allowlist otomatik kabul edilmez |
+| CI-09 | Revoke sonrası yeni gönderim: iptal edilen izinle mesaj denemesi | Mesaj RED; izin iptal edilmiş hatası |
+| CI-10 | Gönderim anında atomik yetki kontrolü: eşzamanlı iki gönderim denemesi | Yalnızca bir işlem başarılı; diğer RED |
+
+---
+
+## 8. İnsan Kararı Gereken Seçenekler (karar verilmedi)
+
+| Madde | Seçenek A | Seçenek B | Seçenek C | Etki | Öneri | Karar durumu |
+|---|---|---|---|---|---|---|
+| **Saklama süresi** | İlişki süresince | 1 yıl | 5 yıl | Depolama maliyeti, hukuki uygunluk | Hukuk departmanı belirse | PENDING_HUMAN_LEGAL_APPROVAL |
+| **SLA (destek yanıt süresi)** | 4 saat iş günü | 24 saat | 48 saat | Müşteri memnuniyeti, işletim maliyeti | Müşteri segmentine göre | PENDING_HUMAN_LEGAL_APPROVAL |
+| **Hukuki dayanak** | Gizlilik sözleşmesi | Hükümet mevzuatı | Şirket içi politika | Uygunluk, taşınabilirlik | Hukuk incelemesi gerekir | PENDING_HUMAN_LEGAL_APPROVAL |
+| **Kanal kapsamı** | Yalnızca Business Center | BC + e-posta | BC + e-posta + mesajlaşma | Erişilebilirlik, güvenlik yüzeyi | En kısalı olanı başlangıçta | PENDING_HUMAN_LEGAL_APPROVAL |
+
+Karar verilmediği sürece bu değerler varsayılan olarak kullanılmaz.
+
+---
+
+## 9. Yetkili İnsan Onayı Sınırları
 
 Aşağıdaki konular yetkili insan onayına tabi kalıyor:
 
@@ -88,7 +150,7 @@ Aşağıdaki konular yetkili insan onayına tabi kalıyor:
 
 ---
 
-## 7. Değişmez Güvenlik ve Ürün Sınırları
+## 10. Değişmez Güvenlik ve Ürün Sınırları
 
 - MAI-01 müşteri tarafı PDP tek politika otoritesidir.
 - Danışman stop bağımsız güvenlik kontrolüdür.
@@ -101,7 +163,7 @@ Aşağıdaki konular yetkili insan onayına tabi kalıyor:
 
 ---
 
-## 8. Kesinlikle Yapılmayacaklar
+## 11. Kesinlikle Yapılmayacaklar
 
 - Uygulama kodu, SQL, migration, altyapı veya deployment değişikliği.
 - Canlı müşteri bağlantısı, gerçek token / secret kullanımı veya uzaktan komut.
@@ -113,15 +175,17 @@ Aşağıdaki konular yetkili insan onayına tabi kalıyor:
 
 ---
 
-## 9. Teslimatlar
+## 12. Teslimatlar
 
 - `docs/architecture/customer-data-retention-and-communication-permissions.md` (bu belge)
 
 ---
 
-## 10. Doğrulama ve Raporlama
+## 13. Doğrulama ve Raporlama
 
 - Mevcut belgelerle çelişki taraması yapıldı; çelişki sessizce çözülmedi.
 - Veri sınıflandırması, saklama süresi, iletişim izni yetki kaydı ve insan onay sınırları tanımlanmış.
 - Saklama süreleri `PENDING_HUMAN_LEGAL_APPROVAL` olarak işaretlenmiş.
+- Audit/telemetry ayrı sınıf olarak tanımlanmış; hassas içerik taşıma yok.
+- Grant/revoke durum makinesi ve test kriterleri eklendi.
 - Durum: `DOCUMENTATION_DELIVERED — INDEPENDENT REVIEW REQUIRED`.

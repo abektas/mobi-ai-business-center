@@ -80,3 +80,19 @@ Bu denetim Hermes tarafından yapılmış bir öz-denetimdir; bağımsız incele
 | 3 | retention §5 | F-5 ek notu aşağıda işlendi | Görev gereği |
 
 Retention §5'e F-5 doğruluk düzeltmesi işleniyor (iddia → `NOT VERIFIED` etiketi), çünkü belge kendi kendine "belirtilir" diye yanlış iddia içeriyordu.
+
+---
+
+## 5. Section A…G sonrası güncel durum (rev. 5)
+
+| Bulgu | Önceki durum | Son durum | Açıklama |
+|---|---|---|---|
+| F-1 | PARTIAL — veri sınıfı eşlemesi yok | PARTIAL (azaltılmış) | Matrix'te `restricted/internal/telemetry/control` eşleme sütunu eklenmedi; rol matrisindeki "İç Mobi AI operasyon verisi" gibi serbest metinler hâlâ var. Karar gereksinimi yok (mekanik eşleme). |
+| F-2 | Yüksek — audit veri sınıfı yok | DÜZELTİLDİ (öneri olarak) | Retention belgesine `audit` sınıfı eklendi (yer: müşteri tarafı + merkez, süre `PENDING_HUMAN_LEGAL_APPROVAL`, değiştirilemezlik `prev_hash`). Süre henüz insan kararı. |
+| F-3 | Orta — break-glass matriste yok | DÜZELTİLDİ (öneri olarak) | Matrix'e break-glass satırı eklendi (iki kişili onay, süre, gerekçe, audit, Danışman stop'u atlayamaz). Q-5 kararıyla kesinleşir. |
+| F-4 | DÜZELTİLDİ | DÜZELTİLDİ | Yinelenen bölüm numaralandırması düzeltildi (## 12/13/14). |
+| F-5 | Yüksek — kuyruk semantiği tanımlanmamış | DÜZELTİLDİ (öneri olarak) | Grant/revoke durum makinesi eklendi; revoke kuyruktaki/zamanlanmış/gönderim öncesindeki/sırasındaki mesajlarda nasıl uygulanacağı belirtildi; atomik yetki kontrolü ve yarış durumu tanımlı. Hangi alternatifin seçileceği P3/hukuk kararı. |
+| F-6 | Düşük — sağlık metriği eşlemesi eksik | DÜZELTİLDİ (öneri olarak) | Egress allowlist tür/maks. uzunluk/format/redaction/negatif test kriterleriyle genişletildi. `health_summary` allowlist'e eklenmedi; "sağlık metrikleri control düzlemi verisidir" kararı bekliyor (IR-Q3). |
+
+**Tüm bulgular öneri niteliğinde; hiçbiri insan kararı gerektiren bir değeri kesinleştirmedi.** ADR'ler hâlâ taslak; P1–P5 blokeli; P0-H `BLOCKED`.
+

@@ -131,20 +131,40 @@ Bazı tenant'lar kendi IdP'siyle doğru token alır (Seçenek 1 gibi), bazılar�
 
 ## 7. Açık kararlar (insan kararı bekleyen sorular)
 
-| # | Soru | Karar sahibi | Etkilenen ADR / görev |
-|---|---|---|---|
-| Q-1 | Seçenek 1/2/3'ten hangisi? | Yetkili ürün sahibi | ADR-002 (korunur veya değişir); P1.1, P1.2 |
-| Q-2 | IdP oturumu düşerse BC oturumu da düşsün mü (single-logout zorunluluğu)? | Ürün sahibi + güvenlik | P1.1 |
-| Q-3 | BC session idle/absolute süreleri (§3 tablosu) kabul? | Ürün sahibi | P1.1 |
-| Q-4 | Yerel yedek hesapta SMS kurtarma açık olacak mı? | Güvenlik inceleyicisi + ürün | P1.1 |
-| Q-5 | Break-glass listesi sahibi ve onay mekanizması? | Ürün sahibi | P1.1, P4.3 |
-| Q-6 | IdP fallback politikası: kim, hangi koşulda, azami süre? | Güvenlik inceleyicisi | P1.1 |
-| Q-7 | E-posta claim'i otomatik linking için güvenilir mi (domain-verified şartı)? | Güvenlik inceleyicisi | P1.1, P1.3 |
-| Q-8 | Müşteri IdP yoksa MFA yöntemi seti (TOTP/passkey)? | Güvenlik inceleyicisi | P1.1 |
-| Q-9 | Personel tarafında passkey zorunluluğu? | Güvenlik inceleyicisi | P1.1 |
-| Q-10 | Seçenek 2/3 seçilirse merkezi PII hukuki değerlendirmesi kimin sorumluluğunda? | Hukuk + ürün | ADR-002 revizyonu |
+Her madde için: mevcut durum, güvenlik etkisi, uygulanabilir seçenekler, önerilen seçenek, insan kararı gerekip gerekmediği. Karar verilmediği sürece OPEN / PENDING_HUMAN_DECISION olarak kalır.
+
+| # | Soru | Mevcut durum | Güvenlik etkisi | Uygulanabilir seçenekler | Önerilen seçenek | İnsan kararı gerekli | Karar sahibi |
+|---|---|---|---|---|---|---|---|
+| Q-1 | Seçenek 1/2/3'ten hangisi? | ADR-002 (müşteri OIDC birincil) zorunlu; merkezi oturum brokarı seçeneği açık | Yüksek — kimlik mimarisi tüm güvenlik kararlarını etkiler | Seçenek 1 (ADR-002 devam), Seçenek 2 (merkezi IdP), Seçenek 3 (hibrit) | Seçenek 1 (yalnızca PROPOSED) | Evet | Yetkili ürün sahibi |
+| Q-2 | IdP oturumu düşerse BC oturumu da düşsün mü (single-logout)? | Belirsiz; RP-initiated logout varsayılan | Orta — oturum süresi determines saldırı yüzeyini | Evet (single-logout), Hayır (RP-initiated yeterli) | Hayır (daha basit, IdP'ye bağımlılık azaltır) | Evet | Ürün sahibi + güvenlik |
+| Q-3 | BC session idle/absolute süreleri | idle 8 saat / absolute 24 saat (öneri) | Orta — uzun oturum = çalınan çerezin geçerlilik süresi | idle 2-8 saat / absolute 8-24 saat | idle 4 saat / absolute 12 saat | Evet | Ürün sahibi |
+| Q-4 | Yerel yedek hesapta SMS kurtarma açık olacak mı? | SMS varsayılan kapalı | Yüksek — SMS SIM swap'a karşı zayıf | Evet, Hayır | Hayır (TOTP/passkey tercih) | Evet | Güvenlik inceleyicisi + ürün |
+| Q-5 | Break-glass listesi sahibi ve onay mekanizması | Belirlenmemiş | Yüksek — break-glass en riskli erişim yolu | İki kişili onay, tek kişili onay, otomatik | İki kişili onay + zorunlu audit | Evet | Ürün sahibi |
+| Q-6 | IdP fallback politikası: kim, koşul, süre | Belirlenmemiş | Yüksek — fallback, kimlik doğrulamayı atlatabilir | Belirtilen personel, tenant admin, otomatik | Belirtilen personel + tenant admin onayı | Evet | Güvenlik inceleyicisi |
+| Q-7 | E-posta claim'i otomatik linking için güvenilir mi (domain-verified)? | Belirlenmemiş | Orta — sahte e-posta ile hesap bağlanabilir | Evet (domain-verified ile), Hayır (davet zorunlu) | Hayır (davet + domain-verified gerekli) | Evet | Güvenlik inceleyicisi |
+| Q-8 | Müşteri IdP yoksa MFA yöntemi seti | Belirlenmemiş | Yüksek — MFA yöntemi saldırı yüzeyini belirler | TOTP, passkey, SMS, e-posta kodu | TOTP + passkey | Evet | Güvenlik inceleyicisi |
+| Q-9 | Personel tarafında passkey zorunluluğu | Belirlenmemiş | Yüksek — personel erişimi yüksek risklidir | Evet, Hayır | Evet (personel için zorunlu) | Evet | Güvenlik inceleyicisi |
+| Q-10 | Seçenek 2/3 seçilirse merkezi PII hukuki değerlendirmesi kimin sorumluluğunda? | Belirlenmemiş | Yüksek — merkezi PII, veri aktarım hukukunu tetikler | Hukuk departmanı, ürün sahibi, dış danışman | Hukuk departmanı | Evet | Hukuk + ürün |
 
 Kararlar alınmadan ADR statüsü değişmez; P1.1 `PLANNED_BLOCKED_BY_P0_AND_HUMAN_APPROVAL` kalır.
+
+## 8. Kimlik / oturum karar matrisi
+
+| Karar alanı | Seçenek 1 (ADR-002 devam) | Seçenek 2 (merkezi IdP) | Seçenek 3 (hibrit) | Karar durumu |
+|---|---|---|---|---|
+| Merkezi SaaS oturumu | BC kendi oturum brokarı (sid çerezi) | BC IdP yönetir oturumu | BC broker veya BC IdP tenant'a göre | OPEN |
+| Müşteri OIDC | Birincil kimlik kaynağı | Upstream federasyon (BC IdP üzerinden) | Tenant'a göre seçilir | OPEN |
+| Fallback (IdP çöküş) | Yerel yedek hesap + davet | BC IdP yerel hesap | Yol A'da yerel yedek, Yol B'da BC IdP | OPEN |
+| Issuer / audience | Müşteri IdP Issuer | BC IdP Issuer | İkisi de (tenant'a göre) | OPEN |
+| Tenant / session binding | `sid` = {user_id, tenant_id, ...} | `sid` = BC IdP sub + tenant | `auth_path` bağlamı ile | OPEN |
+| Hesap bağlama (account linking) | `sub` + `iss` → identity_links | BC IdP iç linking | Yol A'da sub+iss, Yol B'da BC IdP | OPEN |
+| MFA | IdP sorumluluğu (Seçenek 1) | Merkezi IdP zorlar | Yol/tenant'a göre | OPEN |
+| Recovery / break-glass | Yerel yedek + iki kişili onay | Merkezi IdP kurtarma | Yol'a göre farklı | OPEN |
+| Personel / müşteri ayrımı | Ayrı realm + ayrı cookie scope | Ayrı IdP/realm | Ayrı realm, ortak routing | OPEN |
+| ADR-002 uyumu | Değişiklik yok | ADR revizyonu gerekir | Kısmi değişiklik | OPEN |
+
+Karar durumu tüm alanlar için `OPEN / PENDING_HUMAN_DECISION` şeklinde kalır; hiçbiri `ACCEPTED` değildir.
+
 
 ## 8. Önceki sürümle fark
 

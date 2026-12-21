@@ -138,7 +138,7 @@ Eski "37" ve "44" ifadeleri farklı/eksik kapsamları sayıyordu; artık yalnız
 
 ### 10.1 Doğrulama kanıtları (bu görev)
 
-- **Envanter sayımı:** `docs/.hermes/cache/scratch/count_p0_inventory.sh` (tekrarlanabilir betik) ile A=32, B=5, C=21, A+B+C=58 yeniden üretildi. Tüm 58 dosya `git cat-file` ile commit HEAD'te doğrulandı.
+- **Envanter sayımı:** `docs/scripts/count_p0_inventory.sh` (repo içinde, tekrarlanabilir betik) ile A=32, B=5, C=21, A+B+C=58 yeniden üretildi. Tüm 58 dosya `git cat-file` ile commit HEAD'te doğrulandı. Betik `docs/.hermes/cache/scratch/` dışında repo içinde kalıcıdır.
 - **"35 regex" ifadesi:** commit `24170b1`'de regex `bc-saas-p[0-5]|business-center-saas-p[0-5]-|tenant-office-digital-workforce-visual-task` 32 Scope A dosyası + 3 Scope B koordinasyon dosyası (gap-closure, reconciliation, independent-review-request) = 35 verebildi. "B" etiketi yanlıdı: regex 5'den sadece 3'ünü yakalar. `HEAD`'de (`f9d49f7`) `final-evidence-verification-task.md` eklendiğiyle regex 36 olur. Doğru sayım: açık liste A=32, B=5, C=21, toplam 58.
 - **D-01/D-01.1 diff:** `git diff --name-only 6003db3c1cb535e4f6df8551448bea2e4b59a00c HEAD` → boş. `mai01-d01` ailesi hiçbir yolda değişiklik göstermedi. D-01 dosya sayısı HEAD'te 38 (değişmedi).
 
@@ -184,3 +184,20 @@ Bu kayıt defterindeki P0 durumları, yalnızca dokümanların varlığına gör
 - P5.1–P5.4 → P0-H kapanışı, onaylı veri saklama/RPO/RTO hedefleri ve bağımsız test planı.
 
 **Sonuç:** P0-H BLOCKED. P1–P5 görevleri planlı/blokeli kalır. Uygulama izni yoktur.
+
+---
+
+### 10.3 Section A…G zorunlu teknik düzeltme bulguları (rev. 5)
+
+| ID | Önceki durum | Yapılan düzeltme | Doğrulama | Kalan risk | Yeni durum | Sorumlu |
+|---|---|---|---|---|---|---|
+| F-01 | Envanter betiği sabit yoldu; B/C sayısı otomatik doğrulanmıyordu; D-01 sayısı manuel | `docs/scripts/count_p0_inventory.sh` yeniden yazıldı: dinamik repo yolu, B/C beklenen-değer kontrolü, D-01 otomatik sayım, fail-closed diff | `count_p0_inventory.sh HEAD` → A=32, B=5, C=21, toplam 58, D-01=38, diff boş | Betik yeni dosyalar eklendiğinde listeleri güncellemeyi unutabilir | DÜZELTİLDİ | Hermes |
+| F-02 | Negatif test yok | 5 negatif test (geçersiz base SHA, geçersiz target SHA, D-01 grep, duplicate path, missing path) | Tüm negatif testler çıkış kodu 1 döndürdü | Negatif test senaryoları kısımlı | DÜZELTİLDİ | Hermes |
+| F-03 | P0-D imza algoritması, anahtar yaşam döngüsü, offline queue kontrolleri yüksek seviyedeydi | `mai01-workers-signed-command-and-approval-protocol.md` rev.2: Ed25519 varsayılan önerisi, anahtar rotasyon/iptal, replay store, atomik tüketim, event ordering, gap detection, egress negatif testleri | Belge inceleme; uygulama kodu yok | Algoritma seçimi henüz PROPOSED (insan kararı) | DÜZELTİLDİ (öneri olarak) | Hermes |
+| F-04 | P0-F saklama süresinde "2 yıl" gibi sabit varsayılan vardı | `customer-data-retention-*` ve `customer-relations-memory-*` rev.2: tüm süreler `PENDING_HUMAN_LEGAL_APPROVAL`; grant/revoke durum makinesi; test kriterleri CI-01…CI-10 | Belge inceleme; kod yok | Saklama süresi henüz insan kararı | DÜZELTİLDİ | Hermes |
+| F-05 | P0-G Q-1…Q-10 sadece soru sahibi ile sınırlıydı | `business-center-identity-options-and-adr-resolution.md` rev.3: her Q için mevcut durum, güvenlik etkisi, seçenekler, öneri, karar sahibi; karar matrisi eklendi | Belge inceleme; kod yok | Tüm Q kararları OPEN | DÜZELTİLDİ | Hermes |
+| F-06 | İç Hermes matrisinde detaylı allow/deny/onay yoktu; break-glass eksikti | `mobi-ai-internal-hermes-permission-and-operating-matrix.md` rev.2: detaylı izin matrisi, break-glass (iki kişili onay), Danışman stop teknik enforcement | Belge inceleme; kod yok | Break-glass POLICY henüz PROPOSED | DÜZELTİLDİ | Hermes |
+| F-07 | Workers kaynak/CI kanıtı eski phrasing ileydi | `mai01-workers-source-provenance-audit.md` rev.2: entegrasyon durumu özeti, main/release/CI BLOCKED, kaynak main'e taşınmayacak | `git ls-remote` kanıtı; kaynak erişimi engelli | Kaynak/CI hâlâ NOT_VERIFIED | GÜNCELLENDİ | Hermes |
+
+**Tüm bulgular öneri niteliğinde; hiçbiri insan kararı gerektiren bir değeri kesinleştirmedi.** ADR'ler hâlâ taslak; P1–P5 blokeli; P0-H `BLOCKED`. Resmi bağımsız inceleyici atanmamış.
+

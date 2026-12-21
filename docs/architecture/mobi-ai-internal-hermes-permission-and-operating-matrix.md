@@ -1,6 +1,6 @@
 # Mobi AI İç Hermes Yetki ve İşletim Matrisi
 
-**Durum:** DRAFT — NOT APPROVED FOR IMPLEMENTATION
+**Durum:** DRAFT — NOT APPROVED FOR IMPLEMENTATION (rev. 2 — P0 zorunlu teknik düzeltme)
 **Tarih:** 2026-12-20
 **Görev:** BC-SaaS-P0-GAP-CLOSURE — Paket A (P0-A + P0-E)
 **Repo:** `abektas/mobi-ai-business-center`
@@ -35,42 +35,84 @@ Her rol için: görev ve sorumluluk, izin verilen / yasak araçlar, erişebilece
 
 ---
 
-## 3. Danışman Stop Kuralı (Normatif)
+## 3. Detaylı İzin Matrisi (allow / deny / onay)
 
-| Kural | İçerik |
-|---|---|
-| **Stop'u kaldıramayanlar** | Yönetici Hermes, uzman ajan, müşteri, Danışman kendi başına. |
-| **Stop'u kaldırabilecek** | Yalnızca önceden yetkilendirilmiş insan, tanımlı kapsam ve audit kaydıyla. |
-| **Yönetici sınırı** | Politikaya sahip olmaz, genişletemez veya tek başına Danışman stop'unu geçersiz kılamaz. |
-| **Danışman sınırı** | Kendi stop kararını tek başına onaylayıp kaldıramaz. |
-| **Stop tetikleme koşulu** | Güvenlik ihlali, yetki artırma, veri sızıntısı riski, PDP DENY zinciri. |
-| **Stop kaldırma akışı** | İnsan yetkisi → tanımlı kapsam → audit kaydı → süreli / kapsamlı erişim → işleme devam. |
+| İzin | Yönetici Hermes | Danışman Hermes | Ürün ve Yazılım Hermes | Operasyon Hermes | Araştırma ve İş Geliştirme Hermes |
+|---|---|---|---|---|---|
+| Görev atama (iç) | allow | deny | deny | deny | deny |
+| Release onayı | allow (insan onayı) | deny | allow (insan onayı) | deny | deny |
+| Denetim kaydı okuma | allow | allow | allow | allow | deny |
+| PDP politikası inceleme | deny | allow | deny | deny | deny |
+| Stop tetikleme | deny | allow | deny | deny | deny |
+| GitHub kod değişikliği | deny | deny | allow (insan onayı) | deny | deny |
+| Doküman yayın | deny | deny | allow (insan onayı) | deny | deny |
+| Müşteri onboarding | deny | deny | deny | allow | deny |
+| Destek erişimi (süreli) | deny | deny | deny | allow (insan onayı) | deny |
+| Politikaya sahip olma | deny | deny | deny | deny | deny |
+| Müşteri terminal/shell erişimi | deny | deny | deny | deny | deny |
+| Doğrudan müşteri DB erişimi | deny | deny | deny | deny | deny |
+| Politikaya yazma | deny | deny | deny | deny | deny |
+| Yeni araştırma alanı | deny | deny | deny | deny | allow (insan onayı) |
+| Danışman stop kaldırma | deny (Yönetici de yapamaz) | deny (kendi stopunu da kaldıramaz) | deny | deny | deny |
+
+Koşullu notlar:
+- `allow (insan onayı)`: işlem, yetkili insanın açık onayı olmadan başlatılamaz.
+- `deny`: işlem asla yürütülemez; geçici istisna için insan onayı ve kapsamlı audit gereklidir.
+- Tüm `allow` işlemleri tenant kapsamı içinde sınırlıdır; çapraz tenant erişim DENY.
 
 ---
 
-## 4. İşletim Akışları
+## 4. Break-Glass (Acil Erişim) — Öneri
 
-### 4.1 Görev Atama
+| Öğe | Gereksinim | Durum |
+|---|---|---|
+| **Onay modeli** | İki kişili insan onayı (yetkili kişi A + yetkili kişi B) | PROPOSED |
+| **Kapsam** | Tanımlı ve sınırlı; yalnızca acil senaryo | PROPOSED |
+| **Süre** | Azami süre sınırı (örn. 4 saat); süre dolunca otomatik iptal | PROPOSED |
+| **Gerekçe** | Yazılı gerekçe zorunlu; audit kaydına kaydedilir | PROPOSED |
+| **Audit** | Tüm break-glass işlemleri, onaylayanlar, süre ve sonuç audit kaydına yazılır | PROPOSED |
+| **Danışman stop etkisi** | Break-glass, Danışman stop'u atlayamaz | KESİN |
+| **Politika / rol / bütçe** | İnsan onayı olmadan yeni politika, rol veya bütçe değeri belirlenemez | KESİN |
+
+---
+
+## 5. Danışman Stop — Teknik Enforcement Gereksinimi
+
+| Öğe | Gereksinim | Durum |
+|---|---|---|
+| **Kaldırılamayanlık** | Yönetici Hermes, uzman ajan, müşteri ve Danışman kendi başına Danışman stop'u kaldıramaz | KESİN |
+| **Kaldırabilirlik** | Yalnızca önceden yetkilendirilmiş insan, tanımlı kapsam ve audit kaydıyla | KESİN |
+| **Yönetici sınırı** | Politikaya sahip olmaz, genişletemez veya tek başına Danışman stop'unu geçersiz kılamaz | KESİN |
+| **Danışman sınırı** | Kendi stop kararını tek başına onaylayıp kaldıramaz | KESİN |
+| **Tetikleme koşulu** | Güvenlik ihlali, yetki artırma, veri sızıntısı riski, PDP DENY zinciri | KESİN |
+| **Kaldırma akışı** | İnsan yetkisi → tanımlı kapsam → audit kaydı → süreli / kapsamlı erişim → işleme devam | KESİN |
+| **Teknik enforcement** | Danışman stop, tüm yürütme yollarını kod seviyesinde keser; işlem geri alınamaz (insan onayı hariç) | KESİN |
+
+---
+
+## 6. İşletim Akışları
+
+### 6.1 Görev Atama
 Yönetici Hermes → uzman iç Hermes ajanı → görev dosyası oluşturulur → kanıt toplanır → review → insan onayı → commit/push/release zinciri.
 
-### 4.2 Onay Kuyruğu
+### 6.2 Onay Kuyruğu
 Her kritik işlem (kod değişikliği, doküman yayın, release, müşteri veri erişimi) insan onayı kuyruğuna girer. Onay verilmezse işlem başlamaz.
 
-### 4.3 Stop / Escalation
+### 6.3 Stop / Escalation
 Danışman stop tetikler → tüm yürütme yolları kesilir → audit kaydı → insan onayı ile yalnızca tanımlı kapsamda kaldırma → işleme devam.
 
-### 4.4 Release Onayı
+### 6.4 Release Onayı
 Ürün ve Yazılım Hermes kanıtı hazırlar → test → review → insan onayı → release.
 
-### 4.5 Olay Yönetimi
+### 6.5 Olay Yönetimi
 CI başarısızlığı, güvenlik ihlali, müşteri etkisi, bütçe aşımı, belirsiz yetki → escalation → ilgili rol / yönetici.
 
-### 4.6 İnsan Devri
+### 6.6 İnsan Devri
 Tamamlanan görev → insan inceleme → onay → kapatma. İnsan devri eksikse görev tamamlanmış sayılmaz.
 
 ---
 
-## 5. KPI'lar ve Ölçüm Tanımı
+## 7. KPI'lar ve Ölçüm Tanımı
 
 | KPI | Ölçüm tanımı | Veri kaynağı | Kabul kriteri notu |
 |---|---|---|---|
@@ -81,7 +123,7 @@ Tamamlanan görev → insan inceleme → onay → kapatma. İnsan devri eksikse 
 
 ---
 
-## 6. Değişmez Güvenlik ve Ürün Sınırları
+## 8. Değişmez Güvenlik ve Ürün Sınırları
 
 - MAI-01 müşteri tarafı PDP tek politika otoritesidir; Cloudflare yalnızca bağlantı / erişim katmanıdır.
 - Danışman stop bağımsız güvenlik kontrolüdür.
@@ -94,7 +136,7 @@ Tamamlanan görev → insan inceleme → onay → kapatma. İnsan devri eksikse 
 
 ---
 
-## 7. Kesinlikle Yapılmayacaklar
+## 9. Kesinlikle Yapılmayacaklar
 
 - Uygulama kodu, SQL, migration, altyapı veya deployment değişikliği.
 - Canlı müşteri bağlantısı, gerçek token / secret kullanımı veya uzaktan komut.
@@ -106,13 +148,13 @@ Tamamlanan görev → insan inceleme → onay → kapatma. İnsan devri eksikse 
 
 ---
 
-## 8. Teslimatlar
+## 10. Teslimatlar
 
 - `docs/architecture/mobi-ai-internal-hermes-permission-and-operating-matrix.md` (bu belge)
 
 ---
 
-## 9. Doğrulama ve Raporlama
+## 11. Doğrulama ve Raporlama
 
 - Mevcut belgelerle çelişki taraması yapıldı; çelişki sessizce çözülmedi.
 - Kabul kriterleri: rol sınırları açık, Danışman stop normatif, KPI'lar ölçüm tanımı ile belirtildi, uygulama izni yok.

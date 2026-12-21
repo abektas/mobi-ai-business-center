@@ -133,3 +133,20 @@ Durum etiketi: `EVIDENCE_RECONCILED — INDEPENDENT REVIEW PENDING`.
 
 **Kullanıcıdan beklenen tek sonraki adım:** Bağımsız inceleme paketini inceleyecek ayrı, yetkili bir mimari/güvenlik inceleyici atamak. İnceleyici atanmadan ve P0 kabul kriterleri kararlaştılmadan P0-H `BLOCKED` kalır; uygulama izni verilmez.
 
+---
+
+## 10. Section A…G zorunlu teknik düzeltme bulguları (rev. 5)
+
+| ID | Önceki durum | Yapılan düzeltme | Doğrulama | Kalan risk | Yeni durum | Sorumlu |
+|---|---|---|---|---|---|---|
+| F-01 | Envanter betiği sabit yoldu; B/C sayısı otomatik doğrulanmıyordu; D-01 sayısı manuel | `docs/scripts/count_p0_inventory.sh` yeniden yazıldı: dinamik repo yolu, B/C beklenen-değer kontrolü, D-01 otomatik sayım, fail-closed diff | `count_p0_inventory.sh HEAD` → A=32, B=5, C=21, toplam 58, D-01=38, diff boş | Betik yeni dosyalar eklendiğinde listeleri güncellemeyi unutabilir | DÜZELTİLDİ | Hermes |
+| F-02 | Negatif test yok | 5 negatif test (geçersiz base SHA, geçersiz target SHA, D-01 grep, duplicate path, missing path) | Tüm negatif testler çıkış kodu 1 döndürdü | Negatif test senaryoları kısımlı | DÜZELTİLDİ | Hermes |
+| F-03 | P0-D imza algoritması, anahtar yaşam döngüsü, offline queue kontrolleri yüksek seviyedeydi | `mai01-workers-signed-command-and-approval-protocol.md` rev.2: Ed25519 varsayılan önerisi, anahtar rotasyon/iptal, replay store, atomik tüketim, event ordering, gap detection, egress negatif testleri | Belge inceleme; uygulama kodu yok | Algoritma seçimi henüz PROPOSED (insan kararı) | DÜZELTİLDİ (öneri olarak) | Hermes |
+| F-04 | P0-F saklama süresinde "2 yıl" gibi sabit varsayılan vardı | `customer-data-retention-*` ve `customer-relations-memory-*` rev.2: tüm süreler `PENDING_HUMAN_LEGAL_APPROVAL`; grant/revoke durum makinesi; test kriterleri CI-01…CI-10 | Belge inceleme; kod yok | Saklama süresi henüz insan kararı | DÜZELTİLDİ | Hermes |
+| F-05 | P0-G Q-1…Q-10 sadece soru sahibi ile sınırlıydı | `business-center-identity-options-and-adr-resolution.md` rev.3: her Q için mevcut durum, güvenlik etkisi, seçenekler, öneri, karar sahibi; karar matrisi eklendi | Belge inceleme; kod yok | Tüm Q kararları OPEN | DÜZELTİLDİ | Hermes |
+| F-06 | İç Hermes matrisinde detaylı allow/deny/onay yoktu; break-glass eksikti | `mobi-ai-internal-hermes-permission-and-operating-matrix.md` rev.2: detaylı izin matrisi, break-glass (iki kişili onay), Danışman stop teknik enforcement | Belge inceleme; kod yok | Break-glass POLICY henüz PROPOSED | DÜZELTİLDİ | Hermes |
+| F-07 | Workers kaynak/CI kanıtı eski phrasing ileydi | `mai01-workers-source-provenance-audit.md` rev.2: entegrasyon durumu özeti, main/release/CI BLOCKED, kaynak main'e taşınmayacak | `git ls-remote` kanıtı; kaynak erişimi engelli | Kaynak/CI hâlâ NOT_VERIFIED | GÜNCELLENDİ | Hermes |
+
+**Tüm bulgular öneri niteliğinde; hiçbiri insan kararı gerektiren bir değeri kesinleştirmedi.** ADR'ler hâlâ taslak; P1–P5 blokeli; P0-H `BLOCKED`. Resmi bağımsız inceleyici atanmamış.
+
+
