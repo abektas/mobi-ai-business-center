@@ -1,14 +1,18 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-
-const __dirname = new URL('.', import.meta.url).pathname
+import { fileURLToPath, URL } from 'node:url'
 
 export default defineConfig({
   plugins: [react()],
   base: '/',
+  server: {
+    host: '0.0.0.0',
+    port: 3000,
+    allowedHosts: true,
+  },
   resolve: {
     alias: {
-      '@': __dirname + '/src',
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
 })

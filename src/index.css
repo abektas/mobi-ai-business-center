@@ -10,3 +10,67 @@
     @apply bg-background text-foreground antialiased;
   }
 }
+
+.font-editorial {
+  font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+}
+
+.crew-canvas-bg {
+  background-color: #faf6f1;
+  background-image:
+    radial-gradient(circle at 82% 18%, rgba(240, 78, 35, 0.08) 0%, rgba(240, 78, 35, 0) 44%),
+    radial-gradient(circle at 12% 84%, rgba(234, 88, 12, 0.045) 0%, rgba(234, 88, 12, 0) 40%),
+    radial-gradient(rgba(28, 25, 23, 0.09) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 20px 20px;
+}
+
+.agent-ring-boss {
+  box-shadow:
+    0 0 0 2.5px #f04e23,
+    0 0 0 7px rgba(240, 78, 35, 0.1),
+    0 18px 40px -10px rgba(240, 78, 35, 0.34);
+}
+
+.agent-ring-active {
+  box-shadow:
+    0 0 0 2.25px #f04e23,
+    0 0 0 5.5px rgba(240, 78, 35, 0.1),
+    0 12px 28px -8px rgba(240, 78, 35, 0.3);
+}
+
+.agent-ring-idle {
+  box-shadow:
+    0 0 0 1px rgba(28, 25, 23, 0.12),
+    0 8px 20px -12px rgba(28, 25, 23, 0.25);
+}
+
+@keyframes crewPulseFlow {
+  from {
+    stroke-dashoffset: 160;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.crew-flow-line {
+  stroke-dasharray: 18 142;
+  animation: crewPulseFlow 3.2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crew-flow-line {
+    animation: none;
+    stroke-dasharray: none;
+    opacity: 0;
+  }
+}
+
+.tasks-orbit-bg {
+  background-color: #f3f6fc;
+  background-image:
+    radial-gradient(ellipse 68% 58% at 50% 62%, rgba(37, 99, 235, 0.11) 0%, rgba(59, 130, 246, 0.04) 45%, rgba(243, 246, 252, 0) 78%),
+    radial-gradient(circle at 15% 18%, rgba(234, 88, 12, 0.05) 0%, rgba(234, 88, 12, 0) 38%),
+    radial-gradient(rgba(30, 41, 59, 0.075) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 22px 22px;
+}
