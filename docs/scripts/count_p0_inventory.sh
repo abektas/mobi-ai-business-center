@@ -2,34 +2,29 @@
 set -euo pipefail
 # BC-SaaS P0 envanter sayımı — tekrarlanabilir, kapsam açık, dosya listesi bazlı
 # Kullanım: ./count_p0_inventory.sh [commit]
+# Yeri: repo’nun herhangi bir alt dizininden calistirilir; REPO_DIR otomatik cozulur.
 COMMIT="${1:-HEAD}"
-REPO_DIR="/home/selam/roller/mobi-ai-business-center"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+REPO_DIR="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)"
 cd "$REPO_DIR"
 
 echo "============================================================"
 echo "BC-SaaS P0 Envanter Sayımı — commit: $COMMIT"
-echo "Yöntem: açık dosya listeleri (regex dosya sayısı degil)"
+echo "Repo: $REPO_DIR"
+echo "Yöntem: açık dosya listeleri (regex dosya sayısı değil)"
 echo "============================================================"
 echo ""
 
+EXPECT_A=32
+EXPECT_B=5
+EXPECT_C=21
+EXPECT_D01=38
+
 # =====================================================================
 # KAPSAM A — P0–P5 is gorev dosyalari (32)
-# Gercek is gorevleri; koordinasyon dosyalari (gap-closure, reconciliation,
-# independent-review-request, final-evidence-verification) HARIC.
-# Kaynak: git ls-tree docs/tasks/ dogrulanmis.
+# Gercek is gorevleri; koordinasyon dosyalari HARIC.
 # =====================================================================
-echo "----- Scope A: P0-P5 is gorev dosyalari (32) -----"
-SCOPE_A=$(cat <<'EOF'
-docs/tasks/bc-saas-p0-a-internal-org-task.md
-docs/tasks/bc-saas-p0-b-crm-agent-task.md
-docs/tasks/bc-saas-p0-c-two-zone-console-task.md
-docs/tasks/bc-saas-p0-core-alignment-task.md
-docs/tasks/bc-saas-p1-core-saas-1-identity-task.md
-docs/tasks/bc-saas-p1-core-saas-2-tenant-isolation-test-task.md
-docs/docs/tasks/bc-saas-p1-core-saas-3-onboarding-task.md
-EOF
-)
-# NOT: yukaridaki 'docs/docs' yanlis yazimli; asagidaki duzgun liste kullanilir.
+echo "----- Scope A: P0-P5 is gorev dosyalari ($EXPECT_A) -----"
 SCOPE_A=$(cat <<'EOF'
 docs/tasks/bc-saas-p0-a-internal-org-task.md
 docs/tasks/bc-saas-p0-b-crm-agent-task.md
@@ -76,16 +71,20 @@ for f in $SCOPE_A; do
     exit 1
   fi
 done
+if [ "$COUNT_A" -ne "$EXPECT_A" ]; then
+  echo "HATA: Scope A=$COUNT_A, bekleniyor $EXPECT_A" >&2
+  exit 1
+fi
 echo ""
-echo "Scope A sayisi: $COUNT_A (beklenen 32)"
+echo "Scope A sayisi: $COUNT_A (OK)"
 echo ""
 
 # =====================================================================
 # KAPSAM B — koordinasyon dosyalari (5)
-# Ayni yollarla listelenir; isim kalipiyla sayilmaz (3 dosya karisir).
+# Ayni yollarla listelenir; isim kalipiyla sayilmaz.
 # final-evidence-verification-task.md bu dogrulama aracidir, envantere dahil degil.
 # =====================================================================
-echo "----- Scope B: koordinasyon dosyalari (5) -----"
+echo "----- Scope B: koordinasyon dosyalari ($EXPECT_B) -----"
 SCOPE_B=$(cat <<'EOF'
 docs/tasks/business-center-saas-plan-alignment-task.md
 docs/tasks/business-center-saas-p0-gap-closure-hermes-task.md
@@ -105,14 +104,18 @@ for f in $SCOPE_B; do
     echo "YOK   $f"
   fi
 done
+if [ "$COUNT_B" -ne "$EXPECT_B" ]; then
+  echo "HATA: Scope B=$COUNT_B, bekleniyor $EXPECT_B" >&2
+  exit 1
+fi
 echo ""
-echo "Scope B sayisi: $COUNT_B (beklenen 5)"
+echo "Scope B sayisi: $COUNT_B (OK)"
 echo ""
 
 # =====================================================================
 # KAPSAM C — BC-SaaS mimari belgeleri (21)
 # =====================================================================
-echo "----- Scope C: BC-SaaS mimari belgeleri (21) -----"
+echo "----- Scope C: BC-SaaS mimari belgeleri ($EXPECT_C) -----"
 SCOPE_C=$(cat <<'EOF'
 docs/architecture/business-center-saas-product-plan.md
 docs/architecture/business-center-saas-alignment-report.md
@@ -148,22 +151,27 @@ for f in $SCOPE_C; do
     echo "YOK   $f"
   fi
 done
+if [ "$COUNT_C" -ne "$EXPECT_C" ]; then
+  echo "HATA: Scope C=$COUNT_C, bekleniyor $EXPECT_C" >&2
+  exit 1
+fi
 echo ""
-echo "Scope C sayisi: $COUNT_C (beklenen 21)"
+echo "Scope C sayisi: $COUNT_C (OK)"
 echo ""
 
 # =====================================================================
 # TOPLAM
 # =====================================================================
 TOTAL=$((COUNT_A + COUNT_B + COUNT_C))
+EXPECT_TOTAL=$((EXPECT_A + EXPECT_B + EXPECT_C))
 echo "============================================================"
 echo "SONUC: A=$COUNT_A  B=$COUNT_B  C=$COUNT_C  A+B+C=$TOTAL"
 echo "============================================================"
-if [ "$TOTAL" -ne 58 ]; then
-  echo "UYARI: toplam 58 degil!" >&2
+if [ "$TOTAL" -ne "$EXPECT_TOTAL" ]; then
+  echo "HATA: toplam $TOTAL, bekleniyor $EXPECT_TOTAL" >&2
   exit 1
 fi
-echo "Toplam 58 ile uyusuyor."
+echo "Toplam $EXPECT_TOTAL ile uyusuyor."
 echo ""
 
 # =====================================================================
@@ -172,53 +180,58 @@ echo ""
 echo "----- '35 regex' ifadesinin aciklamasi -----"
 echo "Kullanilan regex: bc-saas-p[0-5]|business-center-saas-p[0-5]-|tenant-office-digital-workforce-visual-task"
 echo ""
-echo "Bu regex Scope A'daki 32 gorev dosyasina EK olarak, isiminde 'p0-'"
+echo "Bu regex Scope A'daki $EXPECT_A gorev dosyasina EK olarak, isiminde 'p0-'"
 echo "veya 'p1-'... 'p5-' iceren koordinasyon dosyalari da yakalar."
 REGEX_A=$(git ls-tree -r --name-only "$COMMIT" docs/tasks/ \
   | grep -E "bc-saas-p[0-5]|business-center-saas-p[0-5]-|tenant-office-digital-workforce-visual-task" \
   | sort)
 REGEX_COUNT=$(echo "$REGEX_A" | wc -l)
-echo "Regex eslesme sayisi (HEAD): $REGEX_COUNT"
+echo "Regex eslesme sayisi: $REGEX_COUNT"
 echo ""
-echo "Regex'in Scope B'ye sizdirkan 4 dosyasini yakaladigi icin buyuk:"
+echo "Regex'in Scope B'ye sizdirkan dosyalari yakaladigi icin buyuk:"
 echo "  1. business-center-saas-p0-gap-closure-hermes-task.md            (koordinasyon)"
 echo "  2. business-center-saas-p0-reconciliation-and-independent-review-task.md  (koordinasyon)"
 echo "  3. business-center-saas-p0-independent-review-request.md          (koordinasyon)"
 echo "  4. business-center-saas-p0-final-evidence-verification-task.md   (bu dogrulama aracı)"
 echo ""
-echo "Islem: $REGEX_COUNT regex - 4 koordinasyon dosyasi = $((REGEX_COUNT - 4)) = Scope A (32)"
+echo "Islem: $REGEX_COUNT regex - 4 koordinasyon dosyasi = $((REGEX_COUNT - 4)) = Scope A ($EXPECT_A)"
 echo ""
-echo "Onceki '35' (commit 24170b1): bu dosyada final-evidence-verification-task.md"
+echo "Onceki '35' (commit 24170b1): final-evidence-verification-task.md"
 echo "henuz yoktu, bu yuzden regex 32 + 3 koordinasyon = 35 verebildi."
 echo "Su anki HEAD'de o dosya eklendigi icin regex 36 olur."
 echo ""
 echo "Sonuc: '35 = 32 A + 3 B' ifadesi commit 24170b1'de dogrudur ama;"
 echo "       'B' ifadesi yanliddir (regex 3 Scope B dosyasini yakaladi, 5'ini degil)."
-echo "       Dogru sayim: acik liste A=32, B=5, C=21, toplam 58."
+echo "       Dogru sayim: acik liste A=$EXPECT_A, B=$EXPECT_B, C=$EXPECT_C, toplam $EXPECT_TOTAL."
 echo ""
 
 # =====================================================================
 # D-01 / D-01.1 diff kontrolu: 6003db3..COMMIT
 # =====================================================================
+BASE="6003db3c1cb535e4f6df8551448bea2e4b59a00c"
 echo "============================================================"
-echo "D-01 / D-01.1 diff kontrolu: 6003db3..$COMMIT"
+echo "D-01 / D-01.1 diff kontrolu: $BASE..$COMMIT"
 echo "============================================================"
-DIFF_D01=$(git diff --name-only 6003db3c1cb535e4f6df8551448bea2e4b59a00c "$COMMIT" | grep -E "mai01-d01" || true)
+DIFF_D01=$(git diff --name-only "$BASE" "$COMMIT" | grep -E "mai01-d01" || true)
 if [ -z "$DIFF_D01" ]; then
-  echo "SONUC: bos — 6003db3..$COMMIT araliginda D-01/D-01.1 degisiklik YOK."
+  echo "SONUC: bos — $BASE..$COMMIT araliginda D-01/D-01.1 degisiklik YOK."
 else
   echo "UYARI: D-01 degisiklik var: $DIFF_D01" >&2
   exit 1
 fi
 
-DIFF_ALL=$(git diff --name-only 6003db3c1cb535e4f6df8551448bea2e4b59a00c "$COMMIT")
+DIFF_ALL=$(git diff --name-only "$BASE" "$COMMIT")
 echo ""
-echo "6003db3..$COMMIT degisen tum yollar:"
+echo "$BASE..$COMMIT degisen tum yollar:"
 echo "$DIFF_ALL"
 echo ""
 
 D01_TOTAL=$(git ls-tree -r --name-only "$COMMIT" | grep -c "mai01-d01" || true)
-echo "D-01 dosya sayisi HEAD'te: $D01_TOTAL (degismemeli, 38 olmali)"
+if [ "$D01_TOTAL" -ne "$EXPECT_D01" ]; then
+  echo "HATA: D-01 dosya sayisi $D01_TOTAL, bekleniyor $EXPECT_D01" >&2
+  exit 1
+fi
+echo "D-01 dosya sayisi HEAD'te: $D01_TOTAL (OK, degismedi)"
 
 echo ""
 echo "============================================================"
