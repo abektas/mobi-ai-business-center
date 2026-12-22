@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import {
   APPROVALS as SEED_APPROVALS,
   AUDIT_LOG,
@@ -26,6 +26,8 @@ export interface ActivityEvent {
   targetRef?: { kind: 'approval' | 'task'; id: string }
   isNew?: boolean
 }
+
+const DEMO_STORAGE_KEY = 'mobi_ai_demo_state_v1'
 
 function buildSeedEvents(): ActivityEvent[] {
   const workerIdByName = new Map(SEED_WORKERS.map((w) => [w.name, w.id]))
@@ -91,12 +93,59 @@ const INITIAL: DemoState = {
   activityEvents: buildSeedEvents(),
 }
 
+function hydrateMemory(items: MemoryItem[]): MemoryItem[] {
+  const seedById = new Map(SEED_MEMORY.map((m) => [m.id, m]))
+  return items.map((m) => {
+    const seed = seedById.get(m.id)
+    if (!seed) {
+      return {
+        ...m,
+        status: m.status ?? 'active',
+        pinned: m.pinned ?? false,
+      }
+    }
+    return {
+      ...seed,
+      ...m,
+      summary: m.summary ?? seed.summary,
+      usage: m.usage ?? seed.usage,
+      goldenRule: m.goldenRule ?? seed.goldenRule,
+      exampleScenario: m.exampleScenario ?? seed.exampleScenario,
+      status: m.status ?? seed.status ?? 'active',
+      pinned: m.pinned ?? seed.pinned ?? false,
+      title: m.title || seed.title,
+    }
+  })
+}
+
+function loadDemoState(): DemoState {
+  try {
+    const raw = window.localStorage.getItem(DEMO_STORAGE_KEY)
+    if (!raw) return INITIAL
+    const parsed = JSON.parse(raw) as Partial<DemoState>
+    const workers = Array.isArray(parsed.workers) && parsed.workers.length ? parsed.workers : SEED_WORKERS
+    const tasks = Array.isArray(parsed.tasks) ? parsed.tasks : SEED_TASKS
+    const approvals = Array.isArray(parsed.approvals) ? parsed.approvals : SEED_APPROVALS
+    const memory = Array.isArray(parsed.memory) ? hydrateMemory(parsed.memory) : SEED_MEMORY
+    const activityEvents = Array.isArray(parsed.activityEvents)
+      ? parsed.activityEvents.slice(0, 40)
+      : buildSeedEvents()
+    return { workers, tasks, approvals, memory, activityEvents }
+  } catch {
+    return INITIAL
+  }
+}
+
 interface DemoStore extends DemoState {
   approve: (id: string, note?: string) => void
   reject: (id: string, note?: string) => void
   reopenApproval: (id: string) => void
   reset: () => void
   pushEvent: (event: Omit<ActivityEvent, 'id' | 'at'>) => void
+  addMemory: (item: Omit<MemoryItem, 'id' | 'date' | 'isCustom'>) => void
+  updateMemory: (id: string, patch: Partial<Omit<MemoryItem, 'id' | 'isCustom'>>) => void
+  togglePinMemory: (id: string) => void
+  removeMemory: (id: string) => void
 }
 
 const DemoContext = createContext<DemoStore | null>(null)
@@ -104,7 +153,15 @@ const DemoContext = createContext<DemoStore | null>(null)
 const DECIDER = 'İşletme Yetkilisi'
 
 export function DemoProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<DemoState>(INITIAL)
+  const [state, setState] = useState<DemoState>(() => loadDemoState())
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(state))
+    } catch {
+      // Depolama kotası dolarsa veya gizli moddaysa sessizce devam et.
+    }
+  }, [state])
 
   const decide = useCallback((id: string, status: 'approved' | 'rejected', note?: string) => {
     const stamp = new Date().toISOString()
@@ -170,6 +227,72 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     }))
   }, [])
 
+  const addMemory = useCallback((item: Omit<MemoryItem, 'id' | 'date' | 'isCustom'>) => {
+    const today = new Date().toISOString().slice(0, 10)
+    const id = `m-${Date.now().toString(36)}`
+    const newItem: MemoryItem = {
+      ...item,
+      id,
+      date: today,
+      status: item.status ?? 'active',
+      pinned: item.pinned ?? false,
+      isCustom: true,
+    }
+    const nextEvent: ActivityEvent = {
+      id: `evt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      at: new Date().toISOString(),
+      kind: 'company',
+      actor: item.source || DECIDER,
+      title: 'Şirket hafızasına yeni kayıt eklendi',
+      detail: item.title,
+      tone: 'info',
+      isNew: true,
+    }
+    setState((prev) => ({
+      ...prev,
+      memory: [newItem, ...prev.memory],
+      activityEvents: [nextEvent, ...prev.activityEvents].slice(0, 40),
+    }))
+  }, [])
+
+  const updateMemory = useCallback((id: string, patch: Partial<Omit<MemoryItem, 'id' | 'isCustom'>>) => {
+    const today = new Date().toISOString().slice(0, 10)
+    setState((prev) => {
+      const target = prev.memory.find((m) => m.id === id)
+      const nextEvent: ActivityEvent = {
+        id: `evt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        at: new Date().toISOString(),
+        kind: 'company',
+        actor: DECIDER,
+        title: 'Şirket hafızası kaydı güncellendi',
+        detail: patch.title ?? target?.title ?? id.toUpperCase(),
+        tone: 'info',
+        isNew: true,
+      }
+      return {
+        ...prev,
+        memory: prev.memory.map((m) =>
+          m.id === id ? { ...m, ...patch, date: patch.date ?? today } : m,
+        ),
+        activityEvents: [nextEvent, ...prev.activityEvents].slice(0, 40),
+      }
+    })
+  }, [])
+
+  const togglePinMemory = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      memory: prev.memory.map((m) => (m.id === id ? { ...m, pinned: !m.pinned } : m)),
+    }))
+  }, [])
+
+  const removeMemory = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      memory: prev.memory.filter((m) => m.id !== id),
+    }))
+  }, [])
+
   const approve = useCallback((id: string, note?: string) => decide(id, 'approved', note), [decide])
   const reject = useCallback((id: string, note?: string) => decide(id, 'rejected', note), [decide])
   const reset = useCallback(() => {
@@ -183,12 +306,28 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       tone: 'info',
       isNew: true,
     }
+    try {
+      window.localStorage.removeItem(DEMO_STORAGE_KEY)
+    } catch {
+      // ignore
+    }
     setState({ ...INITIAL, activityEvents: [resetEvent, ...buildSeedEvents()] })
   }, [])
 
   const value = useMemo(
-    () => ({ ...state, approve, reject, reopenApproval, reset, pushEvent }),
-    [state, approve, reject, reopenApproval, reset, pushEvent]
+    () => ({
+      ...state,
+      approve,
+      reject,
+      reopenApproval,
+      reset,
+      pushEvent,
+      addMemory,
+      updateMemory,
+      togglePinMemory,
+      removeMemory,
+    }),
+    [state, approve, reject, reopenApproval, reset, pushEvent, addMemory, updateMemory, togglePinMemory, removeMemory]
   )
 
   return <DemoContext.Provider value={value}>{children}</DemoContext.Provider>

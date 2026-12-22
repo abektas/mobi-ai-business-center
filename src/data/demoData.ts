@@ -36,6 +36,8 @@ export interface Approval {
   decidedBy: string | null
 }
 
+export type MemoryStatus = 'active' | 'review' | 'inactive'
+
 export interface MemoryItem {
   id: string
   title: string
@@ -43,6 +45,13 @@ export interface MemoryItem {
   source: string
   date: string
   access: string
+  summary?: string
+  usage?: string
+  goldenRule?: string
+  exampleScenario?: string
+  status?: MemoryStatus
+  pinned?: boolean
+  isCustom?: boolean
 }
 
 export interface Integration {
@@ -328,7 +337,7 @@ export const APPROVALS: Approval[] = [
   },
 ]
 
-export const MEMORY_ITEMS = [
+export const MEMORY_ITEMS: MemoryItem[] = [
   {
     id: 'm-1',
     title: 'Tedarikçi tercihi — Orman Ahşap',
@@ -336,6 +345,12 @@ export const MEMORY_ITEMS = [
     source: 'Satın Alma Sorumlusu',
     date: '2026-11-20',
     access: 'satın-alma, yonetici',
+    goldenRule: 'Ahşap alımlarında ilk önce Orman Ahşap kontrol edilir.',
+    summary: 'Ana masif ahşap ve iskelet alımlarında birincil tedarikçi olarak Orman Ahşap tercih edilir; teslimat süresi ortalama 5 iş günüdür.',
+    usage: 'Satın alma teklifleri hazırlanırken önce bu tedarikçinin fiyat ve stok bilgisi kontrol edilir.',
+    exampleScenario: 'Yeni bir sandalye siparişi için ahşap gerektiğinde → AI önce Orman Ahşap fiyatını ve 5 günlük terminini önerir.',
+    status: 'active',
+    pinned: false,
   },
   {
     id: 'm-2',
@@ -344,38 +359,68 @@ export const MEMORY_ITEMS = [
     source: 'Finans Sorumlusu',
     date: '2026-10-05',
     access: 'finans, yonetici',
+    goldenRule: 'Standart satışta en fazla 30 gün vade uygulanır.',
+    summary: 'Standart kurumsal satışlarda azami ödeme vadesi 30 gündür. Daha uzun vade talepleri mutlaka işletme yetkilisi onayına sunulur.',
+    usage: 'Teklif ve tahsilat takibi sırasında geciken faturalar bu vadeye göre otomatik işaretlenir.',
+    exampleScenario: 'Müşteri 45 gün vade isterse → AI teklifi otomatik göndermeyip Onay Merkezi’ne düşürür.',
+    status: 'active',
+    pinned: true,
   },
   {
     id: 'm-3',
-    title: 'Kumaş rengi standarı — İnegöl serisi',
+    title: 'Kumaş rengi standardı — İnegöl serisi',
     category: 'urun',
     source: 'Satış Sorumlusu',
     date: '2026-09-15',
     access: 'satis, uretim',
+    goldenRule: 'Standart renkler bej, antrasit ve taş grisidir.',
+    summary: 'İnegöl serisi koltuklarda standart stok renkleri bej, antrasit ve taş grisidir. Özel renk siparişleri ekstra 10 gün termin gerektirir.',
+    usage: 'Müşteri talepleri yanıtlanırken stok renkleri ve teslim süreleri bu standarda göre bildirilir.',
+    exampleScenario: 'Müşteri özel yeşil kumaş sorarsa → AI ek +10 gün üretim süresini otomatik hatırlatır.',
+    status: 'active',
+    pinned: false,
   },
   {
     id: 'm-4',
-    title: 'Karar: 10.000 TL üzeri satın almada iki imza',
+    title: '10.000 TL üzeri satın almada iki imza',
     category: 'karar',
     source: 'İşletme Yetkilisi',
     date: '2026-08-22',
     access: 'yonetici, satin-alma',
+    goldenRule: '10.000 TL üzeri siparişler çift onaysız geçilemez.',
+    summary: 'Toplam tutarı 10.000 TL üzerindeki tüm satın alma siparişleri çift onay gerektirir; AI ajanları tek başına sipariş geçemez.',
+    usage: 'Satın alma talepleri eşiği aştığında otomatik olarak Onay Merkezi’ne yönlendirilir.',
+    exampleScenario: '27.000 TL’lik Orman Ahşap siparişi oluşursa → işlem durdurulup işletme yetkilisine onay açılır.',
+    status: 'active',
+    pinned: true,
   },
   {
     id: 'm-5',
-    title: "Deneyim: gecikmeli teslimatların %70'i hammadde gecikmesinden",
+    title: "Gecikmeli teslimatların %70'i hammadde kaynaklı",
     category: 'deneyim',
     source: 'Üretim Planlama Sorumlusu',
     date: '2026-07-30',
     access: 'uretim, satin-alma, yonetici',
+    goldenRule: 'Sünger ve kumaş kritik seviyesi erken takip edilmeli.',
+    summary: 'Son dönem üretim analizlerine göre teslimat gecikmelerinin büyük bölümü sünger ve kumaş tedarikindeki aksamalardan kaynaklanıyor.',
+    usage: 'Üretim planlanırken kritik hammadde stokları için erken uyarı ve alternatif tedarikçi hatırlatması yapılır.',
+    exampleScenario: 'Sünger stoğu 3 günün altına indiğinde → AI üretim planlamada gecikme riski uyarısı üretir.',
+    status: 'active',
+    pinned: false,
   },
   {
     id: 'm-6',
-    title: 'Karar: yeni müşteriye ilk teklifte %5 esneklik',
+    title: 'Yeni müşteriye ilk teklifte %5 esneklik',
     category: 'karar',
     source: 'Satış Sorumlusu',
     date: '2026-06-11',
     access: 'satis, yonetici',
+    goldenRule: 'İlk teklifte en fazla %5 indirim uygulanabilir.',
+    summary: 'İlk kez çalışılacak kurumsal müşterilerde liste fiyatı üzerinden en fazla %5 indirim esnekliği uygulanabilir; üzeri onay gerektirir.',
+    usage: 'Satış teklif taslakları hazırlanırken indirim sınırı bu karara göre kontrol edilir.',
+    exampleScenario: 'Yeni müşteri %8 indirim talep ederse → AI taslağı %5’te sınırlar ve kalan %3 için onay ister.',
+    status: 'review',
+    pinned: false,
   },
 ]
 

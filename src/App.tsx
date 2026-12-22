@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   LayoutDashboard,
   Users,
@@ -12,8 +12,11 @@ import {
   LogOut,
   Menu,
   X,
-  Search,
   TrendingUp,
+  ChevronDown,
+  KeyRound,
+  ArrowLeftRight,
+  UserPlus,
 } from 'lucide-react'
 import { DashboardPage } from '@/components/pages/Dashboard'
 import { WorkersPage, WorkerProfilePage } from '@/components/pages/Workers'
@@ -23,6 +26,10 @@ import { MemoryPage } from '@/components/pages/Memory'
 import { ReportsPage } from '@/components/pages/Reports'
 import { ChatPage } from '@/components/pages/Chat'
 import { SettingsPage } from '@/components/pages/Settings'
+import { LoginPage } from '@/components/auth/LoginPage'
+import { AccountSwitcherModal } from '@/components/auth/AccountSwitcherModal'
+import { GlobalSearch } from '@/components/GlobalSearch'
+import { getUserInitials, useAuth } from '@/store/AuthStore'
 
 type Page = 'dashboard' | 'workers' | 'tasks' | 'approvals' | 'memory' | 'reports' | 'chat' | 'settings'
 
@@ -57,19 +64,71 @@ function writeUrl(next: { page: Page; worker: string | null }) {
 }
 
 export default function App() {
+  const { ready, users, currentUser, signOut } = useAuth()
   const initial = readUrl()
   const [page, setPage] = useState<Page>(initial.page)
   const [workerId, setWorkerId] = useState<string | null>(initial.worker)
   // Masaüstünde açık, mobilde kapalı başlar.
   const [open, setOpen] = useState(() => window.innerWidth >= 1024)
-  const searchRef = useRef<HTMLInputElement>(null)
+  const [userMenuOpen, setUserMenuOpen] = useState(false)
+  const [switcherState, setSwitcherState] = useState<{
+    open: boolean
+    tab: 'switch' | 'create'
+    targetUserId: string | null
+  }>({ open: false, tab: 'switch', targetUserId: null })
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  const openSwitcher = (tab: 'switch' | 'create' = 'switch', targetUserId: string | null = null) => {
+    setOpen(false)
+    setUserMenuOpen(false)
+    setSwitcherState({ open: true, tab, targetUserId })
+  }
+
+  useEffect(() => {
+    if (!userMenuOpen) return
+    const handleClick = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setUserMenuOpen(false)
+      }
+    }
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setUserMenuOpen(false)
+    }
+    document.addEventListener('mousedown', handleClick)
+    document.addEventListener('keydown', handleKey)
+    return () => {
+      document.removeEventListener('mousedown', handleClick)
+      document.removeEventListener('keydown', handleKey)
+    }
+  }, [userMenuOpen])
 
   const go = (next: Page, worker: string | null = null) => {
     setPage(next)
     setWorkerId(worker)
     writeUrl({ page: next, worker })
     setOpen(false)
+    setUserMenuOpen(false)
   }
+
+  const handleSignOut = () => {
+    setOpen(false)
+    setUserMenuOpen(false)
+    signOut()
+  }
+
+  if (!ready) {
+    return (
+      <div className="min-h-screen tasks-orbit-bg flex items-center justify-center">
+        <div className="text-sm text-muted-foreground">Yükleniyor…</div>
+      </div>
+    )
+  }
+
+  if (!currentUser) {
+    return <LoginPage />
+  }
+
+  const initials = getUserInitials(currentUser.name)
 
   const content = (() => {
     if (page === 'workers' && workerId) {
@@ -115,9 +174,13 @@ export default function App() {
           </div>
           <span className="font-semibold tracking-tight text-sm">Mobi AI</span>
         </div>
-        <div className="h-7 w-7 rounded-full bg-primary text-white flex items-center justify-center text-[11px] font-bold">
-          A
-        </div>
+        <button
+          onClick={() => openSwitcher('switch')}
+          title={`${currentUser.name} · Hesap Değiştir`}
+          className="h-7 w-7 rounded-full bg-primary text-white flex items-center justify-center text-[11px] font-bold"
+        >
+          {initials}
+        </button>
       </div>
 
       {open && (
@@ -184,32 +247,152 @@ export default function App() {
             </span>
           </div>
           <button
-            onClick={() => setOpen(false)}
+            onClick={() => openSwitcher('switch')}
+            className="w-full flex items-center justify-between gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted rounded-lg transition-colors"
+          >
+            <span className="flex items-center gap-3">
+              <ArrowLeftRight size={16} className="text-muted-foreground" />
+              Hesap Değiştir
+            </span>
+            <span className="text-[11px] font-medium text-muted-foreground tabular-nums">
+              {users.length}
+            </span>
+          </button>
+          <button
+            onClick={handleSignOut}
             className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-destructive hover:bg-destructive/10 rounded-lg transition-colors"
           >
-            <LogOut size={16} /> Çıkış
+            <LogOut size={16} /> Çıkış ({currentUser.name.split(' ')[0]})
           </button>
         </div>
       </aside>
 
       {/* İçerik */}
       <div className="lg:pl-64 flex flex-col min-h-screen">
-        <header className="hidden lg:flex h-16 border-b border-border bg-card/95 backdrop-blur items-center justify-between px-6 sticky top-0 z-20">
-          <label className="flex items-center gap-3">
-            <Search className="h-4 w-4 text-muted-foreground" />
-            <input
-              ref={searchRef}
-              type="search"
-              placeholder="Ara…"
-              aria-label="Uygulamada ara"
-              className="border-none bg-transparent focus:ring-0 text-sm text-foreground placeholder:text-muted-foreground w-48 sm:w-64"
-              autoComplete="off"
-            />
-          </label>
-          <div className="flex items-center gap-4">
+        <header className="hidden lg:flex h-16 border-b border-border bg-card/95 backdrop-blur items-center justify-between gap-6 px-6 sticky top-0 z-20">
+          <GlobalSearch onNavigate={(targetPage, targetWorkerId) => go(targetPage, targetWorkerId ?? null)} />
+          <div className="flex items-center gap-4 shrink-0">
             <span className="text-xs font-medium text-muted-foreground">İşletme Merkezi · Demo</span>
-            <div className="h-8 w-8 rounded-full bg-primary text-white flex items-center justify-center text-xs font-bold shadow-sm">
-              A
+            <div className="relative" ref={menuRef}>
+              <button
+                type="button"
+                onClick={() => setUserMenuOpen((v) => !v)}
+                aria-expanded={userMenuOpen}
+                aria-haspopup="menu"
+                className="flex items-center gap-2.5 rounded-full pl-1 pr-2.5 py-1 hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <div className="h-8 w-8 rounded-full bg-primary text-white flex items-center justify-center text-xs font-bold shadow-sm">
+                  {initials}
+                </div>
+                <div className="text-left leading-tight">
+                  <div className="text-xs font-semibold text-foreground">{currentUser.name}</div>
+                  <div className="text-[10px] text-muted-foreground">{currentUser.role}</div>
+                </div>
+                <ChevronDown size={14} className="text-muted-foreground" />
+              </button>
+
+              {userMenuOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 mt-2 w-72 rounded-xl border border-border bg-card shadow-lg py-1.5 z-50"
+                >
+                  <div className="px-3.5 py-2.5 border-b border-border flex items-center gap-2.5">
+                    <div className="h-8 w-8 rounded-full bg-primary text-white flex items-center justify-center text-[11px] font-bold shrink-0">
+                      {initials}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-foreground truncate">
+                        {currentUser.name}
+                      </div>
+                      <div className="text-[11px] text-muted-foreground truncate">
+                        {currentUser.username} · {currentUser.role}
+                      </div>
+                    </div>
+                  </div>
+
+                  {users.length > 1 && (
+                    <div className="py-1.5 border-b border-border">
+                      <div className="px-3.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        Kayıtlı Hesaplar
+                      </div>
+                      {users
+                        .filter((u) => u.id !== currentUser.id)
+                        .slice(0, 4)
+                        .map((u) => (
+                          <button
+                            key={u.id}
+                            type="button"
+                            role="menuitem"
+                            onClick={() => openSwitcher('switch', u.id)}
+                            className="w-full flex items-center justify-between gap-2 px-3.5 py-1.5 text-left hover:bg-muted transition-colors"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <div className="h-6 w-6 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center text-[10px] font-bold shrink-0">
+                                {getUserInitials(u.name)}
+                              </div>
+                              <div className="min-w-0">
+                                <div className="text-xs font-medium text-foreground truncate">
+                                  {u.name}
+                                </div>
+                                <div className="text-[10px] text-muted-foreground truncate">
+                                  {u.role}
+                                </div>
+                              </div>
+                            </div>
+                            <ArrowLeftRight size={12} className="text-muted-foreground shrink-0" />
+                          </button>
+                        ))}
+                    </div>
+                  )}
+
+                  <div className="py-1">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => openSwitcher('switch')}
+                      className="w-full flex items-center justify-between gap-2 px-3.5 py-2 text-xs text-foreground hover:bg-muted transition-colors"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <ArrowLeftRight size={14} className="text-muted-foreground" />
+                        Hesap Değiştir
+                      </span>
+                      <span className="text-[10px] text-muted-foreground tabular-nums">
+                        {users.length} kayıtlı
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => openSwitcher('create')}
+                      className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-foreground hover:bg-muted transition-colors"
+                    >
+                      <UserPlus size={14} className="text-muted-foreground" />
+                      Yeni Hesap Oluştur
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => go('settings')}
+                      className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-foreground hover:bg-muted transition-colors"
+                    >
+                      <KeyRound size={14} className="text-muted-foreground" />
+                      Kullanıcılar ve Şifre
+                    </button>
+                  </div>
+
+                  <div className="border-t border-border pt-1">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={handleSignOut}
+                      className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-destructive hover:bg-destructive/10 transition-colors"
+                    >
+                      <LogOut size={14} />
+                      Oturumu Kapat
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </header>
@@ -227,6 +410,13 @@ export default function App() {
           Mobi AI İşletme Merkezi · Demo prototip · Gerçek müşteri verisi içermez
         </footer>
       </div>
+
+      <AccountSwitcherModal
+        open={switcherState.open}
+        initialTab={switcherState.tab}
+        initialTargetUserId={switcherState.targetUserId}
+        onClose={() => setSwitcherState((s) => ({ ...s, open: false }))}
+      />
     </div>
   )
 }

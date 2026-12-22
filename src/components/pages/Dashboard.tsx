@@ -223,7 +223,7 @@ export function DashboardPage() {
   const rTickOut = 115
   const rTickMajor = 120
   const rWedgeIn = 128
-  const rWedgeOut = 186
+  const rWedgeOut = 194
 
   const ticks = useMemo(() => {
     return Array.from({ length: 60 }, (_, idx) => {
@@ -373,8 +373,8 @@ export function DashboardPage() {
             />
 
             <svg
-              viewBox="0 0 360 390"
-              className="w-full max-w-[360px] h-auto select-none"
+              viewBox="0 0 368 394"
+              className="w-full max-w-[368px] h-auto select-none"
               role="group"
               aria-label="İşletme görev ve onay dağılım kadranı"
             >
@@ -436,20 +436,22 @@ export function DashboardPage() {
               {/* Merkez Büyük Sayı ve Etiket */}
               <text
                 x={cx}
-                y={cy - 4}
+                y={cy - 18}
                 textAnchor="middle"
                 dominantBaseline="central"
                 fill="#1E293B"
                 className="font-editorial tabular-nums"
-                fontSize="56"
+                style={{ fontVariantNumeric: 'lining-nums tabular-nums' }}
+                fontSize="52"
                 fontWeight="500"
               >
                 {activeCenterCount}
               </text>
               <text
                 x={cx}
-                y={cy + 34}
+                y={cy + 28}
                 textAnchor="middle"
+                dominantBaseline="central"
                 fill={activeSectorMeta.color}
                 fontSize="10.5"
                 fontWeight="700"
@@ -459,10 +461,11 @@ export function DashboardPage() {
               </text>
               <text
                 x={cx}
-                y={cy + 50}
+                y={cy + 47}
                 textAnchor="middle"
+                dominantBaseline="central"
                 fill="#64748B"
-                fontSize="9.5"
+                fontSize="10"
                 fontWeight="500"
               >
                 {tasks.length} toplam görev
@@ -472,7 +475,7 @@ export function DashboardPage() {
               {SECTORS.map((sec) => {
                 const isActive = activeSector === sec.id
                 const midDeg = (sec.startDeg + sec.endDeg) / 2
-                const numPos = polar(cx, cy, rWedgeIn + 19, midDeg)
+                const numPos = polar(cx, cy, rWedgeIn + 18, midDeg)
                 const lblPos = polar(cx, cy, rWedgeOut - 18, midDeg)
                 const path = wedgePath(cx, cy, rWedgeIn, rWedgeOut, sec.startDeg, sec.endDeg)
                 const rot = midDeg + 90
