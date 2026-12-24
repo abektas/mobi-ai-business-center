@@ -29,6 +29,7 @@ import { SettingsPage } from '@/components/pages/Settings'
 import { LoginPage } from '@/components/auth/LoginPage'
 import { AccountSwitcherModal } from '@/components/auth/AccountSwitcherModal'
 import { GlobalSearch } from '@/components/GlobalSearch'
+import { NotificationBell, NotificationProvider, ToastViewport } from '@/components/NotificationCenter'
 import { getUserInitials, useAuth } from '@/store/AuthStore'
 
 type Page = 'dashboard' | 'workers' | 'tasks' | 'approvals' | 'memory' | 'reports' | 'chat' | 'settings'
@@ -157,6 +158,7 @@ export default function App() {
   })()
 
   return (
+    <NotificationProvider>
     <div className="min-h-screen bg-background">
       {/* Mobil üst bar */}
       <div className="lg:hidden sticky top-0 z-30 flex items-center justify-between h-14 px-4 border-b border-border bg-card">
@@ -174,13 +176,16 @@ export default function App() {
           </div>
           <span className="font-semibold tracking-tight text-sm">Mobi AI</span>
         </div>
-        <button
-          onClick={() => openSwitcher('switch')}
-          title={`${currentUser.name} · Hesap Değiştir`}
-          className="h-7 w-7 rounded-full bg-primary text-white flex items-center justify-center text-[11px] font-bold"
-        >
-          {initials}
-        </button>
+        <div className="flex items-center gap-2">
+          <NotificationBell onNavigate={(targetPage) => go(targetPage)} />
+          <button
+            onClick={() => openSwitcher('switch')}
+            title={`${currentUser.name} · Hesap Değiştir`}
+            className="h-7 w-7 rounded-full bg-primary text-white flex items-center justify-center text-[11px] font-bold"
+          >
+            {initials}
+          </button>
+        </div>
       </div>
 
       {open && (
@@ -271,8 +276,9 @@ export default function App() {
       <div className="lg:pl-64 flex flex-col min-h-screen">
         <header className="hidden lg:flex h-16 border-b border-border bg-card/95 backdrop-blur items-center justify-between gap-6 px-6 sticky top-0 z-20">
           <GlobalSearch onNavigate={(targetPage, targetWorkerId) => go(targetPage, targetWorkerId ?? null)} />
-          <div className="flex items-center gap-4 shrink-0">
-            <span className="text-xs font-medium text-muted-foreground">İşletme Merkezi · Demo</span>
+          <div className="flex items-center gap-3 shrink-0">
+            <span className="hidden xl:inline text-xs font-medium text-muted-foreground">İşletme Merkezi · Demo</span>
+            <NotificationBell onNavigate={(targetPage) => go(targetPage)} />
             <div className="relative" ref={menuRef}>
               <button
                 type="button"
@@ -417,6 +423,8 @@ export default function App() {
         initialTargetUserId={switcherState.targetUserId}
         onClose={() => setSwitcherState((s) => ({ ...s, open: false }))}
       />
+      <ToastViewport onNavigate={(targetPage) => go(targetPage)} />
     </div>
+    </NotificationProvider>
   )
 }

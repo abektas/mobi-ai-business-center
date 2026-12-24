@@ -146,6 +146,20 @@ interface DemoStore extends DemoState {
   updateMemory: (id: string, patch: Partial<Omit<MemoryItem, 'id' | 'isCustom'>>) => void
   togglePinMemory: (id: string) => void
   removeMemory: (id: string) => void
+  addTask: (input: {
+    title: string
+    ownerId: string
+    priority: Task['priority']
+    description?: string
+  }) => Task
+  updateTaskStatus: (id: string, status: Task['status']) => void
+  addApproval: (input: {
+    title: string
+    requestedBy: string
+    requestedByRole?: string
+    amount?: number | null
+    scope?: string
+  }) => Approval
 }
 
 const DemoContext = createContext<DemoStore | null>(null)
@@ -293,6 +307,143 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     }))
   }, [])
 
+  const addTask = useCallback(
+    (input: {
+      title: string
+      ownerId: string
+      priority: Task['priority']
+      description?: string
+    }): Task => {
+      const owner = state.workers.find((w) => w.id === input.ownerId) ?? state.workers[0]
+      const nextIdNum =
+        state.tasks.reduce((max, t) => {
+          const n = Number(t.id.replace(/\D/g, ''))
+          return Number.isFinite(n) ? Math.max(max, n) : max
+        }, 0) + 1
+      const stamp = new Date().toISOString()
+      const newTask: Task = {
+        id: `t-${nextIdNum}`,
+        title: input.title.trim(),
+        ownerId: owner.id,
+        ownerName: owner.name,
+        status: 'open',
+        priority: input.priority,
+        startedAt: stamp,
+        completedAt: null,
+        description: input.description?.trim() || 'İletişim Merkezi üzerinden atandı.',
+        result: null,
+      }
+      const nextEvent: ActivityEvent = {
+        id: `evt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        at: stamp,
+        kind: 'agent',
+        actor: owner.name,
+        workerId: owner.id,
+        title: 'Yeni görev atandı',
+        detail: `${newTask.title} (${newTask.id.toUpperCase()})`,
+        tone: 'info',
+        targetRef: { kind: 'task', id: newTask.id },
+        isNew: true,
+      }
+      setState((prev) => ({
+        ...prev,
+        tasks: [newTask, ...prev.tasks],
+        workers: prev.workers.map((w) => (w.id === owner.id ? { ...w, tasks: w.tasks + 1 } : w)),
+        activityEvents: [nextEvent, ...prev.activityEvents].slice(0, 40),
+      }))
+      return newTask
+    },
+    [state.tasks, state.workers],
+  )
+
+  const updateTaskStatus = useCallback((id: string, status: Task['status']) => {
+    const stamp = new Date().toISOString()
+    setState((prev) => {
+      const target = prev.tasks.find((t) => t.id === id)
+      if (!target || target.status === status) return prev
+      const wasDone = target.status === 'done'
+      const isNowDone = status === 'done'
+      const nextEvent: ActivityEvent = {
+        id: `evt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        at: stamp,
+        kind: 'agent',
+        actor: target.ownerName,
+        workerId: target.ownerId,
+        title: isNowDone ? 'Görev tamamlandı' : status === 'pending' ? 'Görev beklemeye alındı' : 'Görev yeniden açıldı',
+        detail: target.title,
+        tone: isNowDone ? 'ok' : status === 'pending' ? 'pending' : 'info',
+        targetRef: { kind: 'task', id },
+        isNew: true,
+      }
+      return {
+        ...prev,
+        tasks: prev.tasks.map((t) =>
+          t.id === id
+            ? {
+                ...t,
+                status,
+                completedAt: isNowDone ? stamp : null,
+                result: isNowDone && !t.result ? 'İletişim Merkezi üzerinden tamamlandı olarak işaretlendi.' : t.result,
+              }
+            : t,
+        ),
+        workers: prev.workers.map((w) => {
+          if (w.id !== target.ownerId) return w
+          const delta = isNowDone && !wasDone ? 1 : !isNowDone && wasDone ? -1 : 0
+          return delta === 0 ? w : { ...w, completed: Math.max(0, w.completed + delta) }
+        }),
+        activityEvents: [nextEvent, ...prev.activityEvents].slice(0, 40),
+      }
+    })
+  }, [])
+
+  const addApproval = useCallback(
+    (input: {
+      title: string
+      requestedBy: string
+      requestedByRole?: string
+      amount?: number | null
+      scope?: string
+    }): Approval => {
+      const nextIdNum =
+        state.approvals.reduce((max, a) => {
+          const n = Number(a.id.replace(/\D/g, ''))
+          return Number.isFinite(n) ? Math.max(max, n) : max
+        }, 0) + 1
+      const stamp = new Date().toISOString()
+      const newApproval: Approval = {
+        id: `a-${nextIdNum}`,
+        title: input.title.trim(),
+        requestedBy: input.requestedBy,
+        requestedByRole: input.requestedByRole ?? 'Uzman AI çalışan',
+        amount: input.amount ?? null,
+        scope: input.scope ?? 'chat.request',
+        status: 'open',
+        requestedAt: stamp,
+        decidedAt: null,
+        decidedBy: null,
+      }
+      const nextEvent: ActivityEvent = {
+        id: `evt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        at: stamp,
+        kind: 'approval',
+        actor: input.requestedBy,
+        title: 'İnsan onayı talep edildi',
+        detail: `${newApproval.title}${newApproval.amount ? ` · ${newApproval.amount.toLocaleString('tr-TR')} TL` : ''}`,
+        tone: 'pending',
+        targetRef: { kind: 'approval', id: newApproval.id },
+        isNew: true,
+      }
+      setState((prev) => ({
+        ...prev,
+        approvals: [newApproval, ...prev.approvals],
+        activityEvents: [nextEvent, ...prev.activityEvents].slice(0, 40),
+      }))
+      return newApproval
+    },
+    [state.approvals],
+  )
+
   const approve = useCallback((id: string, note?: string) => decide(id, 'approved', note), [decide])
   const reject = useCallback((id: string, note?: string) => decide(id, 'rejected', note), [decide])
   const reset = useCallback(() => {
@@ -326,8 +477,25 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       updateMemory,
       togglePinMemory,
       removeMemory,
+      addTask,
+      updateTaskStatus,
+      addApproval,
     }),
-    [state, approve, reject, reopenApproval, reset, pushEvent, addMemory, updateMemory, togglePinMemory, removeMemory]
+    [
+      state,
+      approve,
+      reject,
+      reopenApproval,
+      reset,
+      pushEvent,
+      addMemory,
+      updateMemory,
+      togglePinMemory,
+      removeMemory,
+      addTask,
+      updateTaskStatus,
+      addApproval,
+    ],
   )
 
   return <DemoContext.Provider value={value}>{children}</DemoContext.Provider>
