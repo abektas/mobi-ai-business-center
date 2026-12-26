@@ -1,7 +1,7 @@
 # Main / SaaS Dalı Uzlaştırma Denetimi — BC-MAIN-SaaS-RECON-01
 
-**Durum:** Rapor teslim edildi · inceleme/onay bekliyor · **merge, rebase, cherry-pick veya deployment yok**  
-**Görev ID:** BC-MAIN-SaaS-RECON-01  
+**Durum:** RECON-01 raporu + RECON-02 çatışma önerileri · **READY_FOR_REVIEW** · merge/rebase/cherry-pick/deployment yok  
+**Görev ID:** BC-MAIN-SaaS-RECON-01 (bu raporda RECON-02 teslimi eklenmiştir)  
 **Öncelik:** P0 — entegrasyon öncesi zorunlu  
 **Repo:** `abektas/mobi-ai-business-center`  
 **Tarih:** 2026-12-26  
@@ -10,6 +10,8 @@
 **Görevde adı geçen SaaS tabanı:** `6a520cf684bd165151ad69dcaab1030ca0058550`  
 **Ortak taban:** `6faaecc97c0cd78ced8b3b3f46157df386907a07`  
 **Teslim dalı:** `recon/BC-MAIN-SaaS-RECON-01` (SaaS'tan türetildi; `main`'e doğrudan commit/push yok)
+
+**RECON-02:** 10 içerik çatışması için dosya bazlı çözüm önerisi/gerekçe/risk `business-center-main-saas-conflict-resolution-proposals.md` dosyasında. Bu rapor birleştirme uygulamadı; öneriler READY_FOR_REVIEW'dir.
 
 ---
 
@@ -235,9 +237,10 @@ Alternatif: `main`'den türetip SaaS'ı birleştirmek. Daha fazla API/docs içer
 ## 8. Kanıt dosyaları
 
 - `docs/architecture/business-center-main-saas-file-matrix.csv` — 203 dosyalık tam matris.
+- `docs/architecture/business-center-main-saas-conflict-resolution-proposals.md` — 10 content conflict için çözüm/gerekçe/risk (RECON-02).
 - `docs/tasks/business-center-main-saas-branch-reconciliation-task.md` — görev tanımı (SaaS'ta).
 - `docs/architecture/mai01-trusted-server-and-data-architecture.md` — PDP/tenant/demo sınırları.
 - `src/lib/pdp-connector.ts`, `business-center-api/src/index.ts` — fail-closed/PDP guard kanıtı.
 - `main:src/store/AuthStore.tsx` — localStorage/PBKDF2 demo auth kanıtı.
 
-**Sonraki adım:** Bu rapor ve matris incelemeden sonra birleştirme yönü ve çatışma sahipliği onaylanmalı; sonrasında `integrate/main-ui-into-saas` dalında planlı birleştirme/test/PR yürütülür. Bu kapsamda merge/deploy yapılmadı.
+**Sonraki adım:** RECON-02 çatışma önerileri incelemeye sunuldu; birleştirme yönü/sahiplik/onay bekliyor. Uygulama PR'sinde `integrate/main-ui-into-saas` dalında planlı birleştirme/test/PR yürütülür. Bu kapsamda merge/deploy yapılmadı.
